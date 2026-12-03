@@ -1,13 +1,25 @@
 # Study v5: analyses fixed before they are run on held-out data
 
 Written on 3 December 2026, before any of the analyses below was run. The settings here are not changed after
-they are run. Development data: the five Python history projects of study v2 (click, dateutil, itsdangerous,
-marshmallow, toolz). Held-out data: the three larger Python projects (sqlglot, rich, pygments), the
-multi-language pull requests of study v4, and the single-language and mixed-language histories of study v5.
-The authors had already seen the results of the v2 methods (static, sliding-window and adaptive calibration,
-risk-based abstention) on the larger Python projects; for those projects only the analyses below are new.
+they are run.
 
-All analyses reuse the per-change records, the risk model (trained leave-one-project-out), the first 40% of each
+## Language balance (applies to every analysis)
+
+1. No data set is used for development. Every value below (step sizes, CUSUM constants, budget window, batch
+   size) is fixed here from the cited methods' defaults or chosen in advance; none is tuned on any project.
+2. Every analysis is reported per language group: Python (history projects and larger projects), Go,
+   JavaScript/TypeScript, Rust, Java, PHP, C#, Ruby (where the data could be collected), and the mixed-language
+   repositories as their own group. The headline number of each analysis is the macro-average over groups,
+   each group weighted equally, so that a group with more projects does not dominate. Pooled (micro) numbers
+   are reported second.
+3. The test-level risk model is trained leave-one-language-out for every group, Python included: a group's
+   changes are scored only by a model trained on the other groups.
+4. Disclosure: the ideas behind these analyses came from the earlier results on Python projects, where the
+   authors saw that line coverage misses tests silently, that a once-fitted threshold can drift and that
+   co-changed tests often pass on the old code. Those results motivated the analyses but no setting below was
+   tuned on them.
+
+All analyses reuse the per-change records, the risk model (trained leave-one-language-out, point 3), the first 40% of each
 project's changes as calibration changes and the targets alpha in {0.05, 0.10, 0.20} of the earlier studies.
 
 ## A1 Coverage-anchored selection
