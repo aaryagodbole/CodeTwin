@@ -1,0 +1,73 @@
+name: CodeTwin study v5 (mixed Python and TypeScript repositories)
+
+# Records the commit history of two repositories that hold a Python code base and a TypeScript web front end
+# with tests in both, using CodeTwin's multi-language adapter (pilot/v5/mixed_collect.py). The data is
+# uploaded as workflow artifacts and analysed with pilot/v4/analyze_v4.py.
+on:
+  push:
+    branches: [study-v5]
+    paths: ["pilot/v5/mixed_collect.py", ".github/workflows/study-v5-mixed.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-v5-mixed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mitmproxy, locust]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable yarn (corepack)
+        run: corepack enable
+      - name: Install CodeTwin (dev at f90a9dc) and test tooling
+        run: |
+          python -m pip install -q --upgrade pip
+          pip install -q "codetwin @ git+https://github.com/aaryagodbole/CodeTwin@f90a9dca2c8f73a480f86ec6336ab2a3794d3e7f" \
+            "pytest>=8,<9" pytest-cov "coverage>=7.6" pytest-timeout pytest-asyncio hypothesis
+      - name: Clone ${{ matrix.project }} and install its Python dependencies
+        working-directory: pilot/v5
+        run: |
+          case "${{ matrix.project }}" in
+            mitmproxy) git clone -q https://github.com/mitmproxy/mitmproxy repos/mitmproxy ;;
+            locust) git clone -q https://github.com/locustio/locust repos/locust ;;
+          esac
+          cd repos/${{ matrix.project }}
+          pip install -q -e . || true
+          case "${{ matrix.project }}" in
+            mitmproxy) pip install -q --group dev || pip install -q pytest-asyncio hypothesis pytest-timeout ;;
+            locust) pip install -q --group test || pip install -q cryptography pyquery retry ;;
+          esac
+      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/16)
+        working-directory: pilot/v5
+        run: |
+          set -o pipefail
+          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/16 \
+            --max-tests 40 --out data 2>&1 | tee collect.log
+          mkdir -p data/mixed_${{ matrix.project }}/logs
+          cp collect.log data/mixed_${{ matrix.project }}/logs/collect_${{ matrix.shard }}.log
+      - name: Package data
+        if: always()
+        working-directory: pilot/v5
+        run: tar -czf data_mixed_${{ matrix.project }}_${{ matrix.shard }}.tar.gz data/mixed_${{ matrix.project }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: data_mixed_${{ matrix.project }}_${{ matrix.shard }}
+          path: pilot/v5/data_mixed_${{ matrix.project }}_${{ matrix.shard }}.tar.gz
+          retention-days: 90
