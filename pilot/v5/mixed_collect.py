@@ -48,6 +48,21 @@ PROJECTS = {
                           "javascript": {"source_dirs": ["locust/webui/src"], "tests_dir": "locust/webui/src"}}},
         "installs": [("locust/webui/yarn.lock", ["yarn", "install", "--immutable"], "locust/webui")],
     },
+    # Go back ends with a TypeScript / JavaScript front end
+    "authelia": {
+        "url": "https://github.com/authelia/authelia",
+        "toml": {"project": {"languages": ["go", "javascript"]},
+                 "lang": {"go": {"source_dirs": ["internal", "cmd"], "tests_dir": "internal"},
+                          "javascript": {"source_dirs": ["web/src"], "tests_dir": "web/src"}}},
+        "installs": [("web/pnpm-lock.yaml", ["pnpm", "install", "--frozen-lockfile"], "web")],
+    },
+    "navidrome": {
+        "url": "https://github.com/navidrome/navidrome",
+        "toml": {"project": {"languages": ["go", "javascript"]},
+                 "lang": {"go": {"source_dirs": ["."], "tests_dir": "."},
+                          "javascript": {"source_dirs": ["ui/src"], "tests_dir": "ui/src"}}},
+        "installs": [("ui/package-lock.json", ["npm", "ci", "--no-audit", "--no-fund"], "ui")],
+    },
 }
 
 

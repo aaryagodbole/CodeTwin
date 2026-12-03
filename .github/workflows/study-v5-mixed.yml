@@ -1,8 +1,10 @@
-name: CodeTwin study v5 (mixed Python and TypeScript repositories)
+name: CodeTwin study v5 (mixed-language repositories)
 
-# Records the commit history of two repositories that hold a Python code base and a TypeScript web front end
-# with tests in both, using CodeTwin's multi-language adapter (pilot/v5/mixed_collect.py). The data is
-# uploaded as workflow artifacts and analysed with pilot/v4/analyze_v4.py.
+# Records the commit history of four repositories that each hold two languages with tests in both: a Python
+# code base with a TypeScript front end (mitmproxy, locust) and a Go code base with a TypeScript/JavaScript
+# front end (authelia, navidrome). CodeTwin's multi-language adapter puts both languages into one run and one
+# calibration sequence (pilot/v5/mixed_collect.py). The data is uploaded as workflow artifacts and analysed
+# with pilot/v4/analyze_v4.py.
 on:
   push:
     branches: [study-v5]
@@ -23,41 +25,51 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [mitmproxy, locust]
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        project: [mitmproxy, locust, authelia, navidrome]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        include:
+          - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy"}
+          - {project: locust, url: "https://github.com/locustio/locust"}
+          - {project: authelia, url: "https://github.com/authelia/authelia"}
+          - {project: navidrome, url: "https://github.com/navidrome/navidrome"}
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
       - uses: actions/checkout@v4
+      - name: Clone ${{ matrix.project }}
+        run: git clone -q ${{ matrix.url }} pilot/v5/repos/${{ matrix.project }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Enable yarn (corepack)
+      - uses: actions/setup-go@v5
+        if: matrix.project == 'authelia' || matrix.project == 'navidrome'
+        with:
+          go-version-file: pilot/v5/repos/${{ matrix.project }}/go.mod
+          cache: false
+      - name: Enable yarn and pnpm (corepack)
         run: corepack enable
       - name: Install CodeTwin (dev at f90a9dc) and test tooling
         run: |
           python -m pip install -q --upgrade pip
           pip install -q "codetwin @ git+https://github.com/aaryagodbole/CodeTwin@f90a9dca2c8f73a480f86ec6336ab2a3794d3e7f" \
             "pytest>=8,<9" pytest-cov "coverage>=7.6" pytest-timeout pytest-asyncio hypothesis
-      - name: Clone ${{ matrix.project }} and install its Python dependencies
-        working-directory: pilot/v5
+      - name: Install the Python dependencies of ${{ matrix.project }}
+        if: matrix.project == 'mitmproxy' || matrix.project == 'locust'
+        working-directory: pilot/v5/repos/${{ matrix.project }}
         run: |
-          case "${{ matrix.project }}" in
-            mitmproxy) git clone -q https://github.com/mitmproxy/mitmproxy repos/mitmproxy ;;
-            locust) git clone -q https://github.com/locustio/locust repos/locust ;;
-          esac
-          cd repos/${{ matrix.project }}
           pip install -q -e . || true
           case "${{ matrix.project }}" in
             mitmproxy) pip install -q --group dev || pip install -q pytest-asyncio hypothesis pytest-timeout ;;
             locust) pip install -q --group test || pip install -q cryptography pyquery retry ;;
           esac
-      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/16)
+      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/12)
         working-directory: pilot/v5
         run: |
           set -o pipefail
-          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/16 \
+          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/12 \
             --max-tests 40 --out data 2>&1 | tee collect.log
           mkdir -p data/mixed_${{ matrix.project }}/logs
           cp collect.log data/mixed_${{ matrix.project }}/logs/collect_${{ matrix.shard }}.log
