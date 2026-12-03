@@ -46,6 +46,10 @@ PROJECTS = {
     "loguru":       ("https://github.com/Delgan/loguru",                 ".",   ["loguru"],       "tests",       ["loguru"]),
     "pvlib":        ("https://github.com/pvlib/pvlib-python",            ".",   ["pvlib"],        "tests",       ["pvlib"]),
     "seaborn":      ("https://github.com/mwaskom/seaborn",               ".",   ["seaborn"],      "tests",       ["seaborn"]),
+    # larger projects (study v5, history mode)
+    "sqlglot":      ("https://github.com/tobymao/sqlglot",               ".",   ["sqlglot"],      "tests",       ["sqlglot"]),
+    "rich":         ("https://github.com/Textualize/rich",               ".",   ["rich"],         "tests",       ["rich"]),
+    "pygments":     ("https://github.com/pygments/pygments",             ".",   ["pygments"],     "tests",       ["pygments"]),
 }
 
 MUTANTS_PER_CHANGE = 3

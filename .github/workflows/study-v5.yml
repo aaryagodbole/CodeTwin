@@ -1,0 +1,57 @@
+name: CodeTwin study v5 (larger Python projects)
+
+# Collects the same data as study v2 (history mode) for three larger Python projects, so that the
+# paper can report whether the main findings hold beyond small libraries. Triggered by a push to
+# study-v5 (pilot/collect.py or this file) or manually. The data is uploaded as workflow artifacts;
+# the analysis runs on the archived data together with the study v2 history projects.
+on:
+  push:
+    branches: [study-v5]
+    paths: ["pilot/collect.py", ".github/workflows/study-v5.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-v5-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sqlglot, rich, pygments]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tooling and project dependencies
+        run: |
+          pip install "pytest>=8,<9" pytest-cov "coverage>=7.6" pytest-timeout hypothesis attrs
+          case "${{ matrix.project }}" in
+            rich) pip install markdown-it-py pygments typing_extensions ;;
+            pygments) pip install wcag-contrast-ratio ;;
+          esac
+      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/20)
+        working-directory: pilot
+        run: |
+          set -o pipefail
+          python collect.py --project ${{ matrix.project }} --shard ${{ matrix.shard }}/20 --commits 150 2>&1 | tee collect.log
+          mkdir -p data/${{ matrix.project }}/logs
+          cp collect.log data/${{ matrix.project }}/logs/collect_${{ matrix.shard }}.log
+      - name: Package data
+        if: always()
+        working-directory: pilot
+        run: tar --exclude='_work' -czf data_${{ matrix.project }}_${{ matrix.shard }}.tar.gz data/${{ matrix.project }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: data_${{ matrix.project }}_${{ matrix.shard }}
+          path: pilot/data_${{ matrix.project }}_${{ matrix.shard }}.tar.gz
+          retention-days: 90
