@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [mitmproxy, locust, authelia, navidrome, gin, echo, h3, axios, serde_json, regex, jsoup,
+        project: [mitmproxy, locust, authelia, navidrome, mlflow, gin, echo, h3, axios, serde_json, regex, jsoup,
                   jackson-core, grape, carbon, polly]
         shard: [0]
         include:
@@ -33,6 +33,7 @@ jobs:
           - {project: locust, url: "https://github.com/locustio/locust", py: true}
           - {project: authelia, url: "https://github.com/authelia/authelia", go: true}
           - {project: navidrome, url: "https://github.com/navidrome/navidrome", go: true}
+          - {project: mlflow, url: "https://github.com/mlflow/mlflow", py: true, java: true}
           - {project: gin, url: "https://github.com/gin-gonic/gin", go: true}
           - {project: echo, url: "https://github.com/labstack/echo", go: true}
           - {project: h3, url: "https://github.com/unjs/h3"}
@@ -103,6 +104,7 @@ jobs:
           case "${{ matrix.project }}" in
             mitmproxy) pip install -q --group dev || pip install -q pytest-asyncio hypothesis pytest-timeout ;;
             locust) pip install -q --group test || pip install -q cryptography pyquery retry ;;
+            mlflow) pip install -q -r requirements/skinny-test-requirements.txt || true ;;
           esac
       - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/${{ env.NSHARDS }})
         working-directory: pilot/v5

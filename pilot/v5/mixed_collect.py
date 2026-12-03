@@ -63,6 +63,15 @@ PROJECTS = {
                           "javascript": {"source_dirs": ["ui/src"], "tests_dir": "ui/src"}}},
         "installs": [("ui/package-lock.json", ["npm", "ci", "--no-audit", "--no-fund"], "ui")],
     },
+    # three languages in one repository: Python, TypeScript/JavaScript (server UI) and Java (client)
+    "mlflow": {
+        "url": "https://github.com/mlflow/mlflow",
+        "toml": {"project": {"languages": ["python", "javascript", "java"]},
+                 "lang": {"python": {"source_dirs": ["mlflow"], "tests_dir": "tests"},
+                          "javascript": {"source_dirs": ["mlflow/server/js/src"], "tests_dir": "mlflow/server/js/src"},
+                          "java": {"source_dirs": ["mlflow/java"], "tests_dir": "mlflow/java"}}},
+        "installs": [("mlflow/server/js/yarn.lock", ["yarn", "install", "--frozen-lockfile"], "mlflow/server/js")],
+    },
 }
 
 # Single-language projects recorded with the same protocol (full history, fixed test universe, every test on
