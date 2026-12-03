@@ -213,7 +213,7 @@ The project has five objectives: (O1)~build an evidence graph that shows how fil
 \node[font=\scriptsize\itshape, below=1mm of f1] {future work (Sec.~\ref{sec:conclusion})};
 \end{tikzpicture}%
 }
-\caption{How this work was carried out. A survey of 32 works led to five gaps (G1--G5) and seven requirements (R1--R7), from which we designed CodeTwin AI. Only the core of the design, which selects tests, estimates their residual risk, calibrates it and abstains, was built as a research prototype and evaluated on 681 Python changes and \vNchanges{} pull requests in other languages (shaded). The evidence store, cross-repository evidence and the developer and agent interfaces are proposed and left to future work (dashed).}
+\caption{How this work was carried out. A survey of 32 works led to five gaps (G1--G5) and seven requirements (R1--R7), from which we designed CodeTwin AI. Only the core of the design, which selects tests, estimates their residual risk, calibrates it and abstains, was built as a research prototype and evaluated on 681 Python changes and \vNchanges{} pull requests in other languages (shaded). The evidence store, cross-repository evidence and the developer and agent interfaces are proposed and left to future work (dashed)}
 \label{fig:method}
 \end{figure}
 
@@ -236,13 +236,13 @@ The paper makes the following contributions.
 \subsection{Key concepts}
 Unlike RTS, \textit{test prioritisation} only reorders the tests and never drops one~\citep{yoo2012survey}. Finding the relevant tests requires \textit{change impact analysis}, which can be \textit{static}, reading the code, or \textit{dynamic}, observing it run. Static analysis cannot follow calls through \texttt{getattr} or \texttt{importlib}, and dynamic analysis sees only the paths that ran. \textit{Per-test coverage} records the lines each test runs.
 
-We define the \textit{miss rate} as the fraction of changes on which at least one test that should have run was left out. A risk estimate is \textit{calibrated} if changes estimated as 5\% risky are missed about 5\% of the time. \textit{Conformal risk control} finds a threshold on held-out data that keeps the expected miss rate below a target~\citep{angelopoulos2024crc}, provided calibration and future changes are exchangeable, which commits in time order need not be. \textit{Adaptive conformal inference} (ACI) therefore adjusts the level after each observed error, so that the long-run error rate follows the target under drift~\citep{gibbs2021aci}. \textit{Abstention} means that a system admits it is unsure~\citep{yadkori2024abstention}. Here it then asks for more tests. \textit{Mutation testing} seeds small faults (mutants), and a test kills a mutant if it fails on it, a common proxy for fault detection~\citep{jia2011mutation,just2014mutants}. Code that tests execute but would not notice breaking is \textit{covered but unchecked}, or pseudo-tested for whole methods~\citep{niedermayr2016will}. A \textit{semantic no-op} is a change that cannot alter what the program does, such as an edit to comments or formatting.
+We define the \textit{miss rate} as the fraction of changes on which at least one test that should have run was left out. A risk estimate is \textit{calibrated} if changes estimated as 5\% risky are missed about 5\% of the time. \textit{Conformal risk control} (CRC) finds a threshold on held-out data that keeps the expected miss rate below a target~\citep{angelopoulos2024crc}, provided calibration and future changes are exchangeable, which commits in time order need not be. \textit{Adaptive conformal inference} (ACI) therefore adjusts the level after each observed error, so that the long-run error rate follows the target under drift~\citep{gibbs2021aci}. \textit{Abstention} means that a system admits it is unsure~\citep{yadkori2024abstention}. Here it then asks for more tests. \textit{Mutation testing} seeds small faults (mutants), and a test kills a mutant if it fails on it, a common proxy for fault detection~\citep{jia2011mutation,just2014mutants}. Code that tests execute but would not notice breaking is \textit{covered but unchecked}, or pseudo-tested for whole methods~\citep{niedermayr2016will}. A \textit{semantic no-op} is a change that cannot alter what the program does, such as an edit to comments or formatting.
 \subsection{Motivating example}
 Fig.~\ref{fig:example} shows a small scenario. A pull request renames the field \texttt{price} of \texttt{orders.Order} in a shared library, and all of the library's tests pass. Four pieces of code depend on the field. \texttt{billing.total()} calls it statically, \texttt{vendor\_portal/pricing.py} in another repository uses it through an OpenAPI contract, \texttt{customer\_app/cart.py} is seen only at run time and has no tests, and \texttt{plugins.load()} reaches it through \texttt{getattr}, which static analysis cannot follow. A tool that follows only the static and declared links selects two tests and reports the change as ``verified''. The full design of CodeTwin AI would also point out the untested consumer and the unresolved call, report the risk they leave (here above a 5\% target) and suggest running more tests. The prototype we evaluate covers only the single-repository part of this, the static links, coverage and unresolved calls.
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=\linewidth]{figures/example.png}}
-\caption{Impact map for renaming \texttt{orders.Order.price} (red), an illustrative scenario for the full design. Line style shows how each link was found: static analysis (AST), a declared OpenAPI contract, runtime observation, or unresolved (dotted). Green nodes are the selected tests, the orange node is a consumer with no tests, and the dashed node, \texttt{plugins.load()}, uses \texttt{getattr}, so its target is unknown.}
+\caption{Impact map for renaming \texttt{orders.Order.price} (red), an illustrative scenario for the full design. Line style shows how each link was found: static analysis of the abstract syntax tree (AST), a declared OpenAPI contract, runtime observation, or unresolved (dotted). Green nodes are the selected tests, the orange node is a consumer with no tests, and the dashed node, \texttt{plugins.load()}, uses \texttt{getattr}, so its target is unknown}
 \label{fig:example}
 \end{figure}
 
@@ -313,7 +313,7 @@ NameRTS~\citep{wang2026namerts} & Python & Static names plus run-time probing & 
 Predictive test selection~\citep{machalica2019pts} & Any & Learned from test history & Change--test pair & Selection & Aggregate \\
 Conformal CI ranking~\citep{altinisik2026conformal} & Java & History plus adaptive conformal calibration & Test & Ranked candidate set & No \\
 TDAD~\citep{alonso2026tdad} & Python & Static code-to-test map & Test & Map for an agent & No \\
-\textbf{CodeTwin AI prototype} & Python (Go, Rust, JS/TS, Java in RQ6) & Previous coverage, static facts, learned and calibrated & Test file & Selection, $r(c)$, $q(c)$, abstention & Yes \\
+\textbf{CodeTwin AI prototype} & Python (Go, Rust, JavaScript/TypeScript and Java in RQ6) & Previous coverage, static facts, learned and calibrated & Test file & Selection, $r(c)$, $q(c)$, abstention & Yes \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -357,7 +357,7 @@ Abstain and Validate & --- & No & No & Model-based & No \\
 Table~\ref{tab:req} traces each gap of Section~\ref{sec:gap} to a requirement, the component meant to meet it, the research question that tests it and how far this paper goes (R7 comes from SQ4). The prototype meets R1, R2 and R4, meets R3, R5 and R6 in part, and leaves R7 as an unevaluated design.
 
 \begin{table}[htbp]
-\caption{Requirements derived from the gaps, and how far this paper goes}
+\caption{Requirements derived from the gaps, and how far this paper goes. RQ: research question (Section~\ref{sec:setup}); MCP: Model Context Protocol}
 \label{tab:req}
 \centering
 \footnotesize
@@ -416,7 +416,7 @@ The analysis runs locally, on the developer's machine or the CI runner, and no c
 \node[b] (cov)  at (4.1,-1.75)  {\textbf{Per-test coverage}\\ native test runners};
 \node[b] (hst)  at (-4.1,-2.85) {\textbf{Version history}\\ co-change};
 \node[p] (con)  at (0,-2.85)    {\textbf{Contracts}\\ manifests, OpenAPI};
-\node[p, fill=yellow!8] (llm) at (4.1,-2.85) {\textbf{LLM suggestions}\\ unresolved calls; verified first};
+\node[p, fill=yellow!8] (llm) at (4.1,-2.85) {\textbf{Model suggestions}\\ unresolved calls; verified first};
 % layer 2
 \node[b, text width=62mm] (grf) at (-2.05,-5.00) {\textbf{Import graph and line facts}\\ functions, dynamic calls, import-time lines};
 \node[p, text width=44mm] (sto) at (3.85,-5.00) {\textbf{Typed evidence store}\\ static, runtime, declared, suggested, unresolved};
@@ -463,7 +463,7 @@ The analysis runs locally, on the developer's machine or the CI runner, and no c
 \draw[ar, dashed] (ab.south) -- (L4.north -| ab.south);
 \end{tikzpicture}%
 }
-\caption{Architecture and decision flow of CodeTwin AI. Layer~1 collects evidence about a change, and Layer~2 links it in a graph: in the prototype an import graph with line-level facts, in the full design a typed evidence store. Layer~3 calculates a score for each test file and selects tests within a budget or above a threshold calibrated on recent commits; if the estimated residual risk is above the target, it abstains to a broader run (rule-based uncertainty triggers are evaluated as an alternative). Layer~4 delivers the decision. Solid boxes are part of the research prototype evaluated in this paper; dashed boxes are proposed designs that this paper does not evaluate. Language adapters (Python: \texttt{ast}, pytest and coverage.py; other languages: tree-sitter and each language's own test runner and coverage tool, Section~\ref{sec:impl}) provide the same evidence, and everything above them is shared.}
+\caption{Architecture and decision flow of CodeTwin AI. Layer~1 collects evidence about a change, and Layer~2 links it in a graph: in the prototype an import graph with line-level facts, in the full design a typed evidence store. Layer~3 calculates a score for each test file and selects tests within a budget or above a threshold calibrated on recent commits; if the estimated residual risk is above the target, it abstains to a broader run (rule-based uncertainty triggers are evaluated as an alternative). Layer~4 delivers the decision. Solid boxes are part of the research prototype evaluated in this paper; dashed boxes are proposed designs that this paper does not evaluate. Language adapters (Python: \texttt{ast}, pytest and coverage.py; other languages: tree-sitter and each language's own test runner and coverage tool, Section~\ref{sec:impl}) provide the same evidence, and everything above them is shared}
 \label{fig:arch}
 \end{figure}
 
@@ -644,7 +644,7 @@ pvlib$^\ast$ & 45 (18/27) & 35.3 & 55 & 78.0 & 4.4 & 69 & 2025 \\
 seaborn$^\ast$ & 47 (18/29) & 29.3 & 34 & 350.0 & 8.1 & 83 & 2023--2025 \\
 \bottomrule
 \end{tabular}
-\footnotetext{Changes = evaluated changes (calibration/test); Tests = mean test files; Suite = mean full-suite time with coverage (s); Aff.\ = mean affected test files per change; Mut.\ = seeded faults detected by at least one test. $^\ast$NameRTS commit pairs.}
+\footnotetext{Changes = evaluated changes (calibration/test); KLoC = thousands of lines of source code; Tests = mean test files; Suite = mean full-suite time with coverage (s); Aff.\ = mean affected test files per change; Mut.\ = seeded faults detected by at least one test. $^\ast$NameRTS commit pairs.}
 \end{table}
 
 \subsection{Ground truths}\label{sec:gt}
@@ -709,7 +709,7 @@ In Fig.~\ref{fig:tradeoff} the coverage baselines form the frontier of time save
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/tradeoff.pdf}
-\caption{Time saved against the share of changes with a missed affected test (history projects; vertical axis linear up to 5\%, then logarithmic). Circles: baselines; square: budget mode at 25\%; triangles: CodeTwin AI with static (open) or adaptive (filled) calibration; diamonds: adaptive calibration with risk-based abstention.}
+\caption{Time saved against the share of changes with a missed affected test (history projects; vertical axis linear up to 5\%, then logarithmic). Circles: baselines; square: budget mode at 25\%; triangles: CodeTwin AI with static (open) or adaptive (filled) calibration; diamonds: adaptive calibration with risk-based abstention}
 \label{fig:tradeoff}
 \end{figure}
 
@@ -743,7 +743,7 @@ $\alpha$ & Miss & Time & Miss & Time & Miss & Time \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{figures/calibration.pdf}
-\caption{Observed miss rate against the target $\alpha$ for the three calibration variants (history projects). Points below the dotted line meet the target.}
+\caption{Observed miss rate against the target $\alpha$ for the three calibration variants (history projects). Points below the dotted line meet the target}
 \label{fig:calib}
 \end{figure}
 
@@ -796,7 +796,7 @@ Risk $r(c)>\alpha$ & hybrid & 25.9 & 1.8 & 25.9 & 99.7 \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{figures/triggers.pdf}
-\caption{Share of unsafe and of safe changes (for line-coverage selection) that each abstention rule flags (history projects). A useful rule flags many unsafe and few safe changes.}
+\caption{Share of unsafe and of safe changes (for line-coverage selection) that each abstention rule flags (history projects). A useful rule flags many unsafe and few safe changes}
 \label{fig:triggers}
 \end{figure}
 
@@ -840,7 +840,7 @@ CodeTwin, budget 25\% & 75.0 & 41.8 & 55.7 & 95.0 \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{figures/namerts_gt.pdf}
-\caption{Share of NameRTS commits (79 test changes) on which each selection was safe, by our coverage ground truth (filled) and by the published NameRTS ground truth (open); a single ringed point means the two agree. The numbers on the right give the test time saved.}
+\caption{Share of NameRTS commits (79 test changes) on which each selection was safe, by our coverage ground truth (filled) and by the published NameRTS ground truth (open); a single ringed point means the two agree. The numbers on the right give the test time saved}
 \label{fig:namerts}
 \end{figure}
 
@@ -893,7 +893,7 @@ ACI 0.10 + line-trigger abstention & 0.0/74.0 & 0.0/88.5 & 3.8/48.0 & 1.4/70.3 \
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{languages.pdf}
-\caption{Observed miss rate against the target $\alpha$ for a threshold calibrated once (left) and for adaptive calibration (right), on the Python history projects and on the Go, Rust and JavaScript/TypeScript pull requests (test changes). Points on the dashed line meet the target exactly.}
+\caption{Observed miss rate against the target $\alpha$ for a threshold calibrated once (left) and for adaptive calibration (right), on the Python history projects and on the Go, Rust and JavaScript/TypeScript pull requests (test changes). Points on the dashed line meet the target exactly}
 \label{fig:languages}
 \end{figure}
 
