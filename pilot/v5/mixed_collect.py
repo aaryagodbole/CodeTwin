@@ -81,6 +81,7 @@ SINGLE = {
     "echo":        ("https://github.com/labstack/echo", "go", []),
     "h3":          ("https://github.com/unjs/h3", "javascript", [("pnpm-lock.yaml", ["pnpm", "install", "--frozen-lockfile"], ".")]),
     "axios":       ("https://github.com/axios/axios", "javascript", [("package-lock.json", ["npm", "ci", "--no-audit", "--no-fund"], ".")]),
+    "hanami":      ("https://github.com/hanami/hanami", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
     "serde_json":  ("https://github.com/serde-rs/json", "rust", []),
     "regex":       ("https://github.com/rust-lang/regex", "rust", []),
     "jsoup":       ("https://github.com/jhy/jsoup", "java", []),
@@ -91,6 +92,13 @@ SINGLE = {
 }
 for _name, (_url, _lang, _installs) in SINGLE.items():
     PROJECTS[_name] = {"url": _url, "toml": {"project": {"languages": [_lang]}}, "installs": _installs, "kind": "single"}
+# h3 declares pnpm as its package manager, so npm (npx) refuses to run its tools
+PROJECTS["h3"]["toml"]["runner"] = {"test_command": "pnpm exec vitest run --coverage.enabled=true --coverage.provider=v8 "
+                                                    "--coverage.reporter=lcov --coverage.reportsDirectory={cov_dir} {test}"}
+# axios: unit tests only (its browser tests need Chromium, Firefox and WebKit)
+PROJECTS["axios"]["dirs"] = (["lib"], "tests/unit")
+# grape starts SimpleCov in its spec helper, which stops the coverage that CodeTwin's Ruby runner records
+PROJECTS["grape"]["note"] = "excluded: SimpleCov in the spec helper conflicts with CodeTwin's Ruby coverage"
 
 
 def sh(cmd, cwd, timeout=3600):
@@ -108,8 +116,9 @@ def make_adapter(repo: Path, spec: dict, timeout: int):
     from codetwin import lang
     from codetwin.config import Config
     raw = json.loads(json.dumps(spec["toml"]))
-    raw["runner"] = {"timeout": timeout, "workers": 2}
-    a = lang.get(Config(root=repo, language="auto", source_dirs=["."], tests_dir=".", raw=raw))
+    raw["runner"] = {**raw.get("runner", {}), "timeout": timeout, "workers": 2}
+    src, tests = spec.get("dirs", (["."], "."))
+    a = lang.get(Config(root=repo, language="auto", source_dirs=list(src), tests_dir=tests, raw=raw))
     if not hasattr(a, "of"):                      # one language: no Multi wrapper
         a.of = lambda path, _a=a: _a if path.split("::", 1)[0].endswith(_a.extensions) else None
     return a

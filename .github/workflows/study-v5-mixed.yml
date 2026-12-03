@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [mitmproxy, locust, authelia, navidrome, mlflow, gin, echo, h3, axios, serde_json, regex, jsoup,
-                  jackson-core, grape, carbon, polly]
+                  jackson-core, hanami, carbon, polly]
         shard: [0]
         include:
           - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy", py: true}
@@ -42,7 +42,7 @@ jobs:
           - {project: regex, url: "https://github.com/rust-lang/regex", rust: true}
           - {project: jsoup, url: "https://github.com/jhy/jsoup", java: true}
           - {project: jackson-core, url: "https://github.com/FasterXML/jackson-core", java: true}
-          - {project: grape, url: "https://github.com/ruby-grape/grape", ruby: true}
+          - {project: hanami, url: "https://github.com/hanami/hanami", ruby: true}
           - {project: carbon, url: "https://github.com/briannesbitt/Carbon", php: true}
           - {project: polly, url: "https://github.com/App-vNext/Polly", dotnet: true}
     env:
