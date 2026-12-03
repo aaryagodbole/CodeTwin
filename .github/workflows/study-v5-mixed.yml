@@ -1,10 +1,10 @@
-name: CodeTwin study v5 (mixed-language repositories)
+name: CodeTwin study v5 (mixed-language and single-language histories)
 
-# Records the commit history of four repositories that each hold two languages with tests in both: a Python
-# code base with a TypeScript front end (mitmproxy, locust) and a Go code base with a TypeScript/JavaScript
-# front end (authelia, navidrome). CodeTwin's multi-language adapter puts both languages into one run and one
-# calibration sequence (pilot/v5/mixed_collect.py). The data is uploaded as workflow artifacts and analysed
-# with pilot/v4/analyze_v4.py.
+# Records the commit history of (a) four repositories that each hold two languages with tests in both
+# (Python + TypeScript: mitmproxy, locust; Go + TypeScript/JavaScript: authelia, navidrome) and (b) single-language
+# projects in Go, TypeScript/JavaScript, Rust, Java, Ruby, PHP and C#, all with the same protocol and CodeTwin's
+# language adapters (pilot/v5/mixed_collect.py). The data is uploaded as workflow artifacts and analysed with
+# pilot/v4/analyze_v4.py. SHARDS lists the shards; a smoke run uses one shard and --smoke (two changes).
 on:
   push:
     branches: [study-v5]
@@ -25,15 +25,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [mitmproxy, locust, authelia, navidrome]
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        project: [mitmproxy, locust, authelia, navidrome, gin, echo, h3, axios, serde_json, regex, jsoup,
+                  jackson-core, grape, carbon, polly]
+        shard: [0]
         include:
-          - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy"}
-          - {project: locust, url: "https://github.com/locustio/locust"}
-          - {project: authelia, url: "https://github.com/authelia/authelia"}
-          - {project: navidrome, url: "https://github.com/navidrome/navidrome"}
+          - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy", py: true}
+          - {project: locust, url: "https://github.com/locustio/locust", py: true}
+          - {project: authelia, url: "https://github.com/authelia/authelia", go: true}
+          - {project: navidrome, url: "https://github.com/navidrome/navidrome", go: true}
+          - {project: gin, url: "https://github.com/gin-gonic/gin", go: true}
+          - {project: echo, url: "https://github.com/labstack/echo", go: true}
+          - {project: h3, url: "https://github.com/unjs/h3"}
+          - {project: axios, url: "https://github.com/axios/axios"}
+          - {project: serde_json, url: "https://github.com/serde-rs/json", rust: true}
+          - {project: regex, url: "https://github.com/rust-lang/regex", rust: true}
+          - {project: jsoup, url: "https://github.com/jhy/jsoup", java: true}
+          - {project: jackson-core, url: "https://github.com/FasterXML/jackson-core", java: true}
+          - {project: grape, url: "https://github.com/ruby-grape/grape", ruby: true}
+          - {project: carbon, url: "https://github.com/briannesbitt/Carbon", php: true}
+          - {project: polly, url: "https://github.com/App-vNext/Polly", dotnet: true}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      SMOKE: "--smoke"
+      NSHARDS: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Clone ${{ matrix.project }}
@@ -44,20 +58,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Enable yarn and pnpm (corepack)
+        run: corepack enable
       - uses: actions/setup-go@v5
-        if: matrix.project == 'authelia' || matrix.project == 'navidrome'
+        if: matrix.go
         with:
           go-version-file: pilot/v5/repos/${{ matrix.project }}/go.mod
           cache: false
-      - name: Enable yarn and pnpm (corepack)
-        run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.rust
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+        if: matrix.rust
+      - uses: actions/setup-java@v4
+        if: matrix.java
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: ruby/setup-ruby@v1
+        if: matrix.ruby
+        with:
+          ruby-version: "3.3"
+      - uses: shivammathur/setup-php@v2
+        if: matrix.php
+        with:
+          php-version: "8.3"
+          coverage: pcov
+          tools: composer
+      - uses: actions/setup-dotnet@v4
+        if: matrix.dotnet
+        with:
+          global-json-file: pilot/v5/repos/${{ matrix.project }}/global.json
       - name: Install CodeTwin (dev at f90a9dc) and test tooling
         run: |
           python -m pip install -q --upgrade pip
           pip install -q "codetwin @ git+https://github.com/aaryagodbole/CodeTwin@f90a9dca2c8f73a480f86ec6336ab2a3794d3e7f" \
             "pytest>=8,<9" pytest-cov "coverage>=7.6" pytest-timeout pytest-asyncio hypothesis
       - name: Install the Python dependencies of ${{ matrix.project }}
-        if: matrix.project == 'mitmproxy' || matrix.project == 'locust'
+        if: matrix.py
         working-directory: pilot/v5/repos/${{ matrix.project }}
         run: |
           pip install -q -e . || true
@@ -65,21 +104,21 @@ jobs:
             mitmproxy) pip install -q --group dev || pip install -q pytest-asyncio hypothesis pytest-timeout ;;
             locust) pip install -q --group test || pip install -q cryptography pyquery retry ;;
           esac
-      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/12)
+      - name: Collect (${{ matrix.project }} ${{ matrix.shard }}/${{ env.NSHARDS }})
         working-directory: pilot/v5
         run: |
           set -o pipefail
-          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/12 \
-            --max-tests 40 --out data 2>&1 | tee collect.log
-          mkdir -p data/mixed_${{ matrix.project }}/logs
-          cp collect.log data/mixed_${{ matrix.project }}/logs/collect_${{ matrix.shard }}.log
+          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/$NSHARDS \
+            --max-tests 40 --out data $SMOKE 2>&1 | tee collect.log
+          d=$(ls -d data/*_${{ matrix.project }} | head -1)
+          mkdir -p $d/logs && cp collect.log $d/logs/collect_${{ matrix.shard }}.log
       - name: Package data
         if: always()
         working-directory: pilot/v5
-        run: tar -czf data_mixed_${{ matrix.project }}_${{ matrix.shard }}.tar.gz data/mixed_${{ matrix.project }}
+        run: tar -czf data_${{ matrix.project }}_${{ matrix.shard }}.tar.gz data
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: data_mixed_${{ matrix.project }}_${{ matrix.shard }}
-          path: pilot/v5/data_mixed_${{ matrix.project }}_${{ matrix.shard }}.tar.gz
+          name: data_${{ matrix.project }}_${{ matrix.shard }}
+          path: pilot/v5/data_${{ matrix.project }}_${{ matrix.shard }}.tar.gz
           retention-days: 90

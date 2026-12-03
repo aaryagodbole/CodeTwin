@@ -65,6 +65,24 @@ PROJECTS = {
     },
 }
 
+# Single-language projects recorded with the same protocol (full history, fixed test universe, every test on
+# both versions), so that every language has history data of the same kind as the Python study.
+SINGLE = {
+    "gin":         ("https://github.com/gin-gonic/gin", "go", []),
+    "echo":        ("https://github.com/labstack/echo", "go", []),
+    "h3":          ("https://github.com/unjs/h3", "javascript", [("pnpm-lock.yaml", ["pnpm", "install", "--frozen-lockfile"], ".")]),
+    "axios":       ("https://github.com/axios/axios", "javascript", [("package-lock.json", ["npm", "ci", "--no-audit", "--no-fund"], ".")]),
+    "serde_json":  ("https://github.com/serde-rs/json", "rust", []),
+    "regex":       ("https://github.com/rust-lang/regex", "rust", []),
+    "jsoup":       ("https://github.com/jhy/jsoup", "java", []),
+    "jackson-core": ("https://github.com/FasterXML/jackson-core", "java", []),
+    "grape":       ("https://github.com/ruby-grape/grape", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
+    "carbon":      ("https://github.com/briannesbitt/Carbon", "php", [("composer.json", ["composer", "install", "--no-interaction", "--no-progress"], ".")]),
+    "polly":       ("https://github.com/App-vNext/Polly", "csharp", []),
+}
+for _name, (_url, _lang, _installs) in SINGLE.items():
+    PROJECTS[_name] = {"url": _url, "toml": {"project": {"languages": [_lang]}}, "installs": _installs, "kind": "single"}
+
 
 def sh(cmd, cwd, timeout=3600):
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
@@ -82,7 +100,10 @@ def make_adapter(repo: Path, spec: dict, timeout: int):
     from codetwin.config import Config
     raw = json.loads(json.dumps(spec["toml"]))
     raw["runner"] = {"timeout": timeout, "workers": 2}
-    return lang.get(Config(root=repo, language="auto", source_dirs=["."], tests_dir=".", raw=raw))
+    a = lang.get(Config(root=repo, language="auto", source_dirs=["."], tests_dir=".", raw=raw))
+    if not hasattr(a, "of"):                      # one language: no Multi wrapper
+        a.of = lambda path, _a=a: _a if path.split("::", 1)[0].endswith(_a.extensions) else None
+    return a
 
 
 def hkey(path: str) -> int:
@@ -130,7 +151,8 @@ def snapshot(repo, spec, sha, universe_rule, out, installer, timeout):
     if target.exists():
         return json.loads(target.read_text())
     git(repo, "checkout", "-q", "-f", sha)
-    git(repo, "clean", "-q", "-fdx", "-e", "node_modules", "-e", ".yarn")
+    # -fd, not -fdx: ignored files hold the installed dependencies (node_modules, yarn's .pnp.cjs, egg-info)
+    git(repo, "clean", "-q", "-fd")
     installer.ensure()
     adapter = make_adapter(repo, spec, timeout)
     present = adapter.list_tests()
@@ -143,6 +165,11 @@ def snapshot(repo, spec, sha, universe_rule, out, installer, timeout):
         facts = {}
     run = adapter.run_suite(sha, universe, timeout=timeout * max(1, len(universe)) + 600)
     n_cov = sum(1 for t in run.covered.values() if t)
+    if n_cov == 0 and universe:
+        rl = repo / ".codetwin" / "runner.log"
+        tail = rl.read_text(errors="replace")[-3000:] if rl.exists() else "(no runner.log)"
+        print(f"[mixed] {sha[:10]}: no coverage; notes {run.notes[:5]}; failing {run.failing[:5]}", flush=True)
+        print("\n".join("[runner] " + x for x in tail.splitlines()[-40:]), flush=True)
     langs = {}
     for t in universe:
         a = adapter.of(t)
@@ -162,6 +189,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", required=True, choices=sorted(PROJECTS))
     ap.add_argument("--commits", type=int, default=80)
+    ap.add_argument("--smoke", action="store_true", help="record only the first two changes (pipeline check)")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--max-tests", type=int, default=40, help="sampled test files per language")
     ap.add_argument("--timeout", type=int, default=180, help="seconds per test file")
@@ -180,6 +208,8 @@ def main():
     adapter = make_adapter(repo, spec, args.timeout)
     commits = pick_commits(repo, adapter, args.commits)
     changes = list(zip(commits, commits[1:]))
+    if not changes:
+        sys.exit(f"[mixed] {args.project}: no commit before the cutoff changes a source file")
 
     # fixed universe: per-language hash sample (threshold set on the newest commit) + the window's changed tests
     git(repo, "checkout", "-q", "-f", commits[-1])
@@ -198,11 +228,12 @@ def main():
         name = a.name if a else "?"
         return t in window_tests or (name in cut and hkey(t) <= cut[name])
 
-    out = Path(args.out) / f"mixed_{args.project}"
+    prefix = "single" if spec.get("kind") == "single" else "mixed"
+    out = Path(args.out) / f"{prefix}_{args.project}"
     (out / "snap").mkdir(parents=True, exist_ok=True)
     (out / "commits").mkdir(parents=True, exist_ok=True)
     if i_sh == 0:
-        meta = {"project": f"mixed_{args.project}", "url": spec["url"], "mode": "history", "language": adapter.name,
+        meta = {"project": f"{prefix}_{args.project}", "url": spec["url"], "mode": "history", "language": adapter.name,
                 "spec": [spec["url"], ".", [], ".", ["."], spec["toml"]], "head": head,
                 "changes": [list(c) for c in changes], "sample_per_language": args.max_tests,
                 "window_tests": sorted(window_tests), "python": sys.version.split()[0]}
@@ -214,6 +245,8 @@ def main():
     from dataclasses import asdict
 
     lo, hi = len(changes) * i_sh // k, len(changes) * (i_sh + 1) // k
+    if args.smoke:
+        lo, hi = (len(changes) - 2, len(changes)) if i_sh == 0 else (0, 0)
     for i, (parent, sha) in enumerate(changes):
         if not lo <= i < hi:
             continue
