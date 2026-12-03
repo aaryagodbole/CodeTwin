@@ -242,7 +242,7 @@ Fig.~\ref{fig:example} shows a small scenario. A pull request renames the field 
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=\linewidth]{figures/example.png}}
-\caption{Impact map for renaming \texttt{orders.Order.price} (red), an illustrative scenario for the full design. Line style shows how each link was found: static analysis of the abstract syntax tree (AST), a declared OpenAPI contract, runtime observation, or unresolved (dotted). Green nodes are the selected tests, the orange node is a consumer with no tests, and the dashed node, \texttt{plugins.load()}, uses \texttt{getattr}, so its target is unknown}
+\caption{Impact map for renaming the field \texttt{orders.Order.price} (left), an illustrative scenario for the full design. Each link is labelled with how it was found: static analysis of the abstract syntax tree (AST), a declared OpenAPI contract, runtime observation, or unresolved (dotted line). The two test files marked ``selected'' are the selected tests, \texttt{cart.py} is a consumer in another repository that has no tests, and the node with a dashed border, \texttt{plugins.load()}, uses \texttt{getattr}, so its target is unknown}
 \label{fig:example}
 \end{figure}
 
