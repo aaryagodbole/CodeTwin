@@ -203,6 +203,79 @@ def snapshot(repo, spec, sha, universe_rule, out, installer, timeout):
     return s
 
 
+
+MUTANTS_PER_CHANGE = 3
+
+
+def evidence_checks(repo, spec, sha, parent, snap_new, diff, changed_tests, timeout, seed):
+    """Two language-neutral checks of the evidence for a change, both run through the language adapters:
+
+    fail_on_base: the test files the change adds or modifies, run on the parent version with only those files
+        taken from the change. True = fails or cannot run there (the test shows the change was needed),
+        False = passes there too (self-confirming), None = could not be run.
+    mutants: up to MUTANTS_PER_CHANGE changed functions of the new version get the adapter's extreme mutant
+        (the body replaced by an early return of a default value); the test files that executed the function in
+        the new version run against it. killers = those that passed on the new version and fail on the mutant.
+    """
+    import random
+    adapter = make_adapter(repo, spec, timeout)
+    out = {"fail_on_base": {}, "mutants": []}
+    # ---- fail-on-base
+    try:
+        git(repo, "checkout", "-q", "-f", parent)
+        git(repo, "clean", "-q", "-fd")
+        present = [t for t in changed_tests if git_ok(repo, "cat-file", "-e", f"{sha}:{t}")]
+        if present:
+            git(repo, "checkout", "-q", sha, "--", *present)
+            res = adapter.run_tests(repo, present, timeout)
+            out["fail_on_base"] = {t: (None if v is None else (not v)) for t, v in res.items()}
+    except Exception as e:  # noqa: BLE001
+        out["fail_on_base_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+    # ---- generic mutants on changed functions
+    git(repo, "checkout", "-q", "-f", sha)
+    git(repo, "clean", "-q", "-fd")
+    failing_new = {x.split("::", 1)[0] for x in snap_new["run"]["failing"]}
+    covered = snap_new["run"]["covered"]
+    cands = []
+    for f, d in diff.items():
+        if not adapter.is_source(f) or d.get("status") == "D":
+            continue
+        new_lines = set(d.get("new", []))
+        for fn in (snap_new["static"] or {}).get(f, {}).get("defs", []):
+            if new_lines & set(range(fn[0], fn[1] + 1)):
+                cands.append((f, fn))
+    random.Random(seed).shuffle(cands)
+    for f, fn in cands[:MUTANTS_PER_CHANGE]:
+        lines = set(range(fn[0], fn[1] + 1))
+        tests = sorted(t for t, files in covered.items() if lines & set(files.get(f, [])) and t not in failing_new)
+        rec = {"file": f, "line": fn[0], "function": fn, "tests": tests, "killers": []}
+        path = repo / f
+        try:
+            text = path.read_text(encoding="utf-8")
+            mutated = adapter.extreme_mutant(text, fn, f)
+        except Exception as e:  # noqa: BLE001
+            mutated, rec["error"] = None, f"{type(e).__name__}: {str(e)[:200]}"
+        if mutated is None or mutated == text:
+            rec["status"] = "no_mutant"
+        elif not tests:
+            rec["status"] = "not_covered"
+        else:
+            try:
+                path.write_text(mutated, encoding="utf-8")
+                res = adapter.run_tests(repo, tests, timeout)
+                rec["killers"] = sorted(t for t, v in res.items() if v is False)
+                rec["status"] = "killed" if rec["killers"] else ("survived" if any(v is True for v in res.values())
+                                                                 else "not_run")
+            finally:
+                git(repo, "checkout", "-q", "-f", "--", f)
+        out["mutants"].append(rec)
+    return out
+
+
+def git_ok(repo, *args):
+    return sh(["git", *args], repo).returncode == 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", required=True, choices=sorted(PROJECTS))
@@ -273,9 +346,11 @@ def main():
             continue
         try:
             snapshot(repo, spec, parent, universe_rule, out, installer, args.timeout)
-            snapshot(repo, spec, sha, universe_rule, out, installer, args.timeout)
+            s_new = snapshot(repo, spec, sha, universe_rule, out, installer, args.timeout)
             diff = changed_lines(repo, parent, sha, adapter.extensions)
             changed_tests = sorted(f for f in diff if adapter.is_test(f))
+            checks = evidence_checks(repo, spec, sha, parent, s_new, {f: asdict(d) for f, d in diff.items()},
+                                     changed_tests, args.timeout, seed=int(sha[:8], 16))
             history, cur, files = [], None, []
             for line in git(repo, "log", "-n", "300", "--format=@%H", "--name-only", parent).splitlines():
                 if line.startswith("@"):
@@ -292,7 +367,8 @@ def main():
                    "date": git(repo, "log", "-1", "--format=%cI", sha).strip(),
                    "subject": git(repo, "log", "-1", "--format=%s", sha).strip(),
                    "diff": {f: asdict(d) for f, d in diff.items()}, "pr_tests": changed_tests,
-                   "source_languages_changed": langs_changed, "namerts_gt": None, "mutants": [],
+                   "source_languages_changed": langs_changed, "namerts_gt": None, "mutants": checks["mutants"],
+                   "fail_on_base": checks["fail_on_base"], "evidence_check_error": checks.get("fail_on_base_error"),
                    "log": {"tests_used": 1}}
             target.write_text(json.dumps(rec))
             print(f"[mixed] change {i} {sha[:10]} ({'+'.join(langs_changed)}): recorded", flush=True)
