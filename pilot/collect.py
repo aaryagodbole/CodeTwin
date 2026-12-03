@@ -212,6 +212,16 @@ def test_env(repo, spec, workdir):
     env["MPLBACKEND"] = "Agg"
     return env
 
+def canon_test(f, repo):
+    """Test file path relative to the repository root. Some projects (rich) make pytest report test ids
+    relative to their tests directory; such a path does not exist at the root, so the directory is added."""
+    f = f.replace(os.sep, "/")
+    if f and not (repo / f).exists():
+        for d in ("tests", "test"):
+            if (repo / d / f).exists():
+                return f"{d}/{f}"
+    return f
+
 def junit_file_of(tc, repo):
     f = tc.get("file")
     if not f:
@@ -222,7 +232,7 @@ def junit_file_of(tc, repo):
             if (repo / cand).exists():
                 f = cand
                 break
-    return f.replace(os.sep, "/")
+    return canon_test(f, repo)
 
 def parse_junit(junit, repo):
     durations, failing, files = {}, set(), set()
@@ -276,7 +286,7 @@ def run_tests(repo, spec, timeout, workdir):
             if not c or "::" not in c:
                 import_lines.setdefault(src, set()).update(numbits_to_nums(bits))
                 continue
-            testfile = c.split("::")[0].replace(os.sep, "/")
+            testfile = canon_test(c.split("::")[0], repo)
             covered.setdefault(testfile, {}).setdefault(src, set()).update(numbits_to_nums(bits))
         covered = {t: {s: sorted(l) for s, l in d.items()} for t, d in covered.items()}
         import_lines = {s: sorted(l) for s, l in import_lines.items()}
