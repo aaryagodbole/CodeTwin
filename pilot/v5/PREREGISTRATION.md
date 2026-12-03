@@ -86,3 +86,12 @@ from the evidence available before m. The culprit set is {m : s_m >= q}, where q
 smallest culprit score s_j over the n batches whose culprit lies in the calibration changes (split conformal;
 the set contains the culprit with probability at least 1 - alpha under exchangeability). Reported: empirical
 coverage and mean set size for alpha in {0.05, 0.10, 0.20}, against the trivial set of all b changes.
+
+## Note added on 4 December 2026, before this file was made public
+
+The code of A3, A4 and A5 (pilot/v5/analyses_v5.py) was checked once on the Python projects (the five history
+projects and the three larger ones) with leave-one-project-out training, to see that it runs. No setting above
+was changed after that run. Its numbers are not reported; the reported run uses leave-one-language-out
+training on all language groups. In that check, the budget rule of A3 exceeded its budget in most windows at
+alpha = 0.05 (a budget of 1.5 missed changes per window), which is a property of the pre-registered rule and will
+be reported as such.
