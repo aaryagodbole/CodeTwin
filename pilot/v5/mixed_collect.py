@@ -81,7 +81,7 @@ SINGLE = {
     "echo":        ("https://github.com/labstack/echo", "go", []),
     "h3":          ("https://github.com/unjs/h3", "javascript", [("pnpm-lock.yaml", ["pnpm", "install", "--frozen-lockfile"], ".")]),
     "axios":       ("https://github.com/axios/axios", "javascript", [("package-lock.json", ["npm", "ci", "--no-audit", "--no-fund"], ".")]),
-    "hanami":      ("https://github.com/hanami/hanami", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
+    "rake":        ("https://github.com/ruby/rake", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
     "serde_json":  ("https://github.com/serde-rs/json", "rust", []),
     "regex":       ("https://github.com/rust-lang/regex", "rust", []),
     "jsoup":       ("https://github.com/jhy/jsoup", "java", []),
