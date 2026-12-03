@@ -25,8 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [mitmproxy, locust, authelia, navidrome, mlflow, gin, echo, h3, axios, serde_json, regex, jsoup,
-                  jackson-core, rake, carbon, polly]
+        project: [mitmproxy, locust, authelia, navidrome, mlflow, gin, echo, h3, axios, serde_json, regex, gson,
+                  jackson-core, rake, carbon, spectre]
         shard: [0]
         include:
           - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy", py: true}
@@ -40,11 +40,11 @@ jobs:
           - {project: axios, url: "https://github.com/axios/axios"}
           - {project: serde_json, url: "https://github.com/serde-rs/json", rust: true}
           - {project: regex, url: "https://github.com/rust-lang/regex", rust: true}
-          - {project: jsoup, url: "https://github.com/jhy/jsoup", java: true}
+          - {project: gson, url: "https://github.com/google/gson", java: true}
           - {project: jackson-core, url: "https://github.com/FasterXML/jackson-core", java: true}
           - {project: rake, url: "https://github.com/ruby/rake", ruby: true}
           - {project: carbon, url: "https://github.com/briannesbitt/Carbon", php: true}
-          - {project: polly, url: "https://github.com/App-vNext/Polly", dotnet: true}
+          - {project: spectre, url: "https://github.com/spectreconsole/spectre.console", dotnet: true}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
       SMOKE: "--smoke"
@@ -91,6 +91,9 @@ jobs:
         if: matrix.dotnet
         with:
           global-json-file: pilot/v5/repos/${{ matrix.project }}/global.json
+      - name: Install dotnet-coverage
+        if: matrix.dotnet
+        run: dotnet tool install --global dotnet-coverage
       - name: Install CodeTwin (dev at f90a9dc) and test tooling
         run: |
           python -m pip install -q --upgrade pip

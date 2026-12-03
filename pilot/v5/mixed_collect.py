@@ -84,19 +84,26 @@ SINGLE = {
     "rake":        ("https://github.com/ruby/rake", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
     "serde_json":  ("https://github.com/serde-rs/json", "rust", []),
     "regex":       ("https://github.com/rust-lang/regex", "rust", []),
-    "jsoup":       ("https://github.com/jhy/jsoup", "java", []),
+    "gson":        ("https://github.com/google/gson", "java", []),
     "jackson-core": ("https://github.com/FasterXML/jackson-core", "java", []),
     "grape":       ("https://github.com/ruby-grape/grape", "ruby", [("Gemfile", ["bundle", "install", "--jobs", "4"], ".")]),
     "carbon":      ("https://github.com/briannesbitt/Carbon", "php", [("composer.json", ["composer", "install", "--no-interaction", "--no-progress"], ".")]),
-    "polly":       ("https://github.com/App-vNext/Polly", "csharp", []),
+    "spectre":     ("https://github.com/spectreconsole/spectre.console", "csharp", []),
 }
 for _name, (_url, _lang, _installs) in SINGLE.items():
     PROJECTS[_name] = {"url": _url, "toml": {"project": {"languages": [_lang]}}, "installs": _installs, "kind": "single"}
 # h3 declares pnpm as its package manager, so npm (npx) refuses to run its tools
 PROJECTS["h3"]["toml"]["runner"] = {"test_command": "pnpm exec vitest run --coverage.enabled=true --coverage.provider=v8 "
                                                     "--coverage.reporter=lcov --coverage.reportsDirectory={cov_dir} {test}"}
-# axios: unit tests only (its browser tests need Chromium, Firefox and WebKit)
+# axios: unit tests only (its browser tests need Chromium, Firefox and WebKit), so only its "unit" Vitest project
 PROJECTS["axios"]["dirs"] = (["lib"], "tests/unit")
+PROJECTS["axios"]["toml"]["runner"] = {"test_command": "npx --no-install vitest run --project unit --coverage.enabled=true "
+                                                       "--coverage.provider=v8 --coverage.reporter=lcov "
+                                                       "--coverage.reportsDirectory={cov_dir} {test}"}
+# C#: dotnet-coverage wraps dotnet test, so test projects need no coverage package (spectre.console has none)
+PROJECTS["spectre"]["toml"]["runner"] = {"test_command": "dotnet-coverage collect -f cobertura "
+                                                         "-o {cov_dir}/coverage.cobertura.xml "
+                                                         "\"dotnet test --nologo --filter FullyQualifiedName~{test_class}\""}
 # grape starts SimpleCov in its spec helper, which stops the coverage that CodeTwin's Ruby runner records
 PROJECTS["grape"]["note"] = "excluded: SimpleCov in the spec helper conflicts with CodeTwin's Ruby coverage"
 
