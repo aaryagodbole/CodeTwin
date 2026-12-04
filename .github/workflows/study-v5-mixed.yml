@@ -27,13 +27,13 @@ jobs:
       matrix:
         project: [mitmproxy, locust, authelia, navidrome, mlflow, gin, echo, h3, axios, serde_json, regex, gson,
                   jackson-core, rake, carbon, spectre]
-        shard: [0]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
         include:
           - {project: mitmproxy, url: "https://github.com/mitmproxy/mitmproxy", py: true}
           - {project: locust, url: "https://github.com/locustio/locust", py: true}
-          - {project: authelia, url: "https://github.com/authelia/authelia", go: true}
+          - {project: authelia, url: "https://github.com/authelia/authelia", go: true, commits: 24}
           - {project: navidrome, url: "https://github.com/navidrome/navidrome", go: true}
-          - {project: mlflow, url: "https://github.com/mlflow/mlflow", py: true, java: true}
+          - {project: mlflow, url: "https://github.com/mlflow/mlflow", py: true, java: true, commits: 24}
           - {project: gin, url: "https://github.com/gin-gonic/gin", go: true}
           - {project: echo, url: "https://github.com/labstack/echo", go: true}
           - {project: h3, url: "https://github.com/unjs/h3"}
@@ -47,8 +47,8 @@ jobs:
           - {project: spectre, url: "https://github.com/spectreconsole/spectre.console", dotnet: true}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-      SMOKE: "--smoke"
-      NSHARDS: "1"
+      SMOKE: ""
+      NSHARDS: "12"
     steps:
       - uses: actions/checkout@v4
       - name: Clone ${{ matrix.project }}
@@ -113,7 +113,7 @@ jobs:
         working-directory: pilot/v5
         run: |
           set -o pipefail
-          python mixed_collect.py --project ${{ matrix.project }} --commits 80 --shard ${{ matrix.shard }}/$NSHARDS \
+          python mixed_collect.py --project ${{ matrix.project }} --commits ${{ matrix.commits || 80 }} --shard ${{ matrix.shard }}/$NSHARDS \
             --max-tests 40 --out data $SMOKE 2>&1 | tee collect.log
           d=$(ls -d data/*_${{ matrix.project }} | head -1)
           mkdir -p $d/logs && cp collect.log $d/logs/collect_${{ matrix.shard }}.log
