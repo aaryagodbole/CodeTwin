@@ -122,6 +122,22 @@ def main():
     m("vAncGainLang", LANGWORD[best])
     m("vAncGainFrom", pct(M["aci 0.1"][best]["saved"], 0))
     m("vAncGainTo", pct(M["aci anchored 0.1"][best]["saved"], 0))
+    # anchored and DtACI: (group, target) cases above the target, and by how much at most (percentage points)
+    for meth, tag in (("aci anchored", "Anc"), ("dtaci", "Dt")):
+        over = [(g, al) for al in (0.05, 0.1, 0.2) for g in hist if M[f"{meth} {al}"][g]["miss"] > al + 1e-9]
+        m(f"v{tag}OverCases", len(over))
+        m(f"v{tag}OverMax", pct(max((M[f"{meth} {al}"][g]["miss"] - al for g, al in over), default=0.0)))
+        names = sorted({LANGWORD[g] for g, _ in over})
+        m(f"v{tag}OverGroups", " and ".join(names) if names else "no group")
+    # exploratory (not pre-registered): abstention rate, and the misses of ACI alone that r(c) flagged
+    if "aci abstain rate 0.1" in M:
+        for alpha, tag in ((0.05, "Five"), (0.1, "Ten"), (0.2, "Twenty")):
+            m(f"vAbRate{tag}", pct(mac(f"aci abstain rate {alpha}")))
+            fl, si = mac(f"aci flagged miss {alpha}"), mac(f"aci silent miss {alpha}")
+            m(f"vAciFlagged{tag}", pct(fl / (fl + si), 0) if fl + si > 0 else "--")
+        worst = max(hist, key=lambda g: M["aci abstain rate 0.1"][g]["miss"])
+        m("vAbRateTenWorstLang", LANGWORD[worst])
+        m("vAbRateTenWorst", pct(M["aci abstain rate 0.1"][worst]["miss"], 0))
     # pull requests
     for g in pr:
         c = CAMEL[g.split(" ")[0]]

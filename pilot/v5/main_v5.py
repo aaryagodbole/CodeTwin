@@ -185,6 +185,12 @@ def evaluate(data, group, source):
                         if mode == "aci" and not anch:
                             rc = A.residual_risk(c, A.scores_of(m, c), sel, recal)
                             add(f"aci+abstain {a}", p, c, sel | file_cov(c) | A.forced(c) if rc > a else sel)
+                            # exploratory (not pre-registered): how often the rule abstains, and whether
+                            # the misses of ACI alone came with r(c) > alpha (flagged) or without (silent)
+                            ms = miss(c, sel)
+                            for nm, v in (("abstain rate", rc > a), ("flagged miss", ms and rc > a),
+                                          ("silent miss", ms and not rc > a)):
+                                rows.setdefault(f"aci {nm} {a}", {}).setdefault(p, []).append((float(v), 0.0))
     groups = sorted(set(group.values()))
     res = {"groups": {g: sorted(p for p in data if group[p] == g) for g in groups}, "methods": {}}
     for meth, per_p in rows.items():
