@@ -1,17 +1,19 @@
-\begin{tabular}{@{}llrrrrrrr@{}}
+\begin{tabular}{@{}llrrrrrrrr@{}}
 \toprule
-\textbf{Library $\rightarrow$ client} & \textbf{Lang.} & \textbf{Chg.} & \textbf{Vis.} & \textbf{Faults} & \textbf{Rand.} & \textbf{CT} & \textbf{Cost} & \textbf{Recall} \\
+\textbf{Library $\rightarrow$ client} & \textbf{Lang.} & \textbf{Chg.} & \textbf{Vis.} & \textbf{Faults} & \textbf{Rand.} & \textbf{CT} & \textbf{CT+A} & \textbf{Cost} & \textbf{Recall} \\
 \midrule
-attrs $\rightarrow$ cattrs & Python & 40 & 10 & 12 & 98 & 100 & 92 & 1.00 \\
-click $\rightarrow$ flask & Python & 40 & 16 & 18 & 92 & 100 & 81 & 0.72 \\
-jackson-core $\rightarrow$ databind & Java & 40 & 5 & 6 & 100 & 100 & 100 & 1.00 \\
-pflag $\rightarrow$ cobra & Go & 35 & 12 & 17 & 100 & 100 & 100 & 1.00 \\
-rack $\rightarrow$ sinatra & Ruby & 40 & 11 & 12 & 78 & 100 & 57 & 1.00 \\
-serilog $\rightarrow$ console & C\# & 7 & 7 & 12 & 100 & 100 & 86 & 0.86 \\
-urllib3 $\rightarrow$ requests & Python & 40 & 14 & 19 & 100 & 100 & 100 & 1.00 \\
-validator $\rightarrow$ gin & Go & 40 & 2 & 3 & 100 & 100 & 88 & 1.00 \\
-werkzeug $\rightarrow$ flask & Python & 38 & 15 & 18 & 99 & 100 & 81 & 0.93 \\
+attrs $\rightarrow$ cattrs & Python & 40 & 10 & 12 & 98 & 100 & 100 & 92 & 1.00 \\
+click $\rightarrow$ flask & Python & 40 & 16 & 18 & 92 & 100 & 100 & 81 & 0.72 \\
+esbuild $\rightarrow$ tsup & Go$\rightarrow$JS/TS & 40 & 6 & 7 & 0 & 0 & 100 & 0 & 0.00 \\
+jackson-core $\rightarrow$ databind & Java & 40 & 5 & 6 & 100 & 100 & 100 & 100 & 1.00 \\
+pflag $\rightarrow$ cobra & Go & 35 & 12 & 17 & 100 & 100 & 100 & 100 & 1.00 \\
+rack $\rightarrow$ sinatra & Ruby & 40 & 11 & 12 & 78 & 100 & 100 & 57 & 1.00 \\
+serde $\rightarrow$ json & Rust & 40 & 16 & 24 & 0 & 0 & 100 & 0 & 0.00 \\
+serilog $\rightarrow$ console & C\# & 7 & 7 & 12 & 100 & 100 & 100 & 86 & 0.86 \\
+urllib3 $\rightarrow$ requests & Python & 40 & 14 & 19 & 100 & 100 & 100 & 100 & 1.00 \\
+validator $\rightarrow$ gin & Go & 40 & 2 & 3 & 100 & 100 & 100 & 88 & 1.00 \\
+werkzeug $\rightarrow$ flask & Python & 38 & 15 & 18 & 99 & 100 & 100 & 81 & 0.93 \\
 \midrule
-Macro (9 pairs) & & 320 & 92 & 117 & 96 & 100 & 87 & 0.95 \\
+Macro (11 pairs) & & 400 & 114 & 148 & 79 & 82 & 100 & 71 & 0.77 \\
 \bottomrule
 \end{tabular}

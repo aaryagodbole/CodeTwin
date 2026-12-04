@@ -1,24 +1,24 @@
 {
  "summary": {
   "pairs": 12,
-  "pairs_with_client_visible_faults": 9,
+  "pairs_with_client_visible_faults": 11,
   "macro_catch": {
    "library_only_ci": 0.0,
    "all_client_tests": 1.0,
-   "codetwin": 1.0,
-   "random_same_size": 0.9633429118078917,
+   "codetwin": 0.8181818181818182,
+   "random_same_size": 0.7881896551155477,
    "codetwin_abstain": 1.0
   },
   "macro_cost": {
    "all_client_tests": 1.0,
-   "codetwin": 0.871678424456202,
-   "codetwin_abstain": 0.9841269841269842
+   "codetwin": 0.713191438191438,
+   "codetwin_abstain": 0.987012987012987
   },
-  "changes_with_client_visible_effect": 92,
-  "usable_changes": 360,
-  "misses_flagged": 0,
+  "changes_with_client_visible_effect": 114,
+  "usable_changes": 440,
+  "misses_flagged": 31,
   "misses_silent": 0,
-  "macro_test_recall": 0.9456375142649652,
+  "macro_test_recall": 0.7737034207622443,
   "silent_test_misses": 7
  },
  "pairs": [
@@ -91,32 +91,111 @@
    "lib_lang": "go",
    "client_lang": "javascript",
    "changes": 40,
-   "usable_changes": 0,
+   "usable_changes": 40,
    "universe": 10,
-   "changes_with_client_visible_effect": 0,
+   "changes_with_client_visible_effect": 6,
    "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
+   "client_visible_mutants": 7,
    "catch": {
     "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
+    "all_client_tests": 1.0,
+    "codetwin": 0.0,
+    "random_same_size": 0.0,
+    "codetwin_abstain": 1.0
    },
    "cost": {
     "all_client_tests": 1.0,
     "codetwin": 0.0,
-    "codetwin_abstain": 0.0
+    "codetwin_abstain": 1.0
    },
-   "test_recall": null,
-   "gt_tests": 0,
+   "test_recall": 0.0,
+   "gt_tests": 28,
    "silent_test_misses": 0,
    "behaviour_tests": 0,
    "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
-   "misses_flagged": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 7,
    "misses_silent": 0,
-   "misses": []
+   "misses": [
+    {
+     "change": "007_2b6452b5be.json",
+     "file": "internal/js_parser/js_parser.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "023_5e52b56fc7.json",
+     "file": "cmd/esbuild/service.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "024_a7cce5f3c8.json",
+     "file": "cmd/esbuild/service.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "026_c3a1e0cedf.json",
+     "file": "pkg/api/api_impl.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "038_1e4d41bfb1.json",
+     "file": "pkg/cli/cli_impl.go",
+     "killers": [
+      "test/index.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "038_1e4d41bfb1.json",
+     "file": "internal/resolver/tsconfig_json.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/index.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "039_b5d4d79d6b.json",
+     "file": "cmd/esbuild/service.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/shims.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    }
+   ]
   },
   {
    "pair": "jackson",
@@ -219,32 +298,351 @@
    "lib_lang": "rust",
    "client_lang": "rust",
    "changes": 40,
-   "usable_changes": 0,
+   "usable_changes": 40,
    "universe": 7,
-   "changes_with_client_visible_effect": 0,
+   "changes_with_client_visible_effect": 16,
    "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
+   "client_visible_mutants": 24,
    "catch": {
     "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
+    "all_client_tests": 1.0,
+    "codetwin": 0.0,
+    "random_same_size": 0.0,
+    "codetwin_abstain": 1.0
    },
    "cost": {
     "all_client_tests": 1.0,
     "codetwin": 0.0,
-    "codetwin_abstain": 0.0
+    "codetwin_abstain": 1.0
    },
-   "test_recall": null,
-   "gt_tests": 0,
+   "test_recall": 0.0,
+   "gt_tests": 106,
    "silent_test_misses": 0,
    "behaviour_tests": 0,
    "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
-   "misses_flagged": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 24,
    "misses_silent": 0,
-   "misses": []
+   "misses": [
+    {
+     "change": "000_840f6ec9b8.json",
+     "file": "serde/src/private/de.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "002_5b37e8a531.json",
+     "file": "serde_derive/src/lib.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "002_5b37e8a531.json",
+     "file": "serde_derive/src/de.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "003_69072f2423.json",
+     "file": "serde_derive/src/internals/attr.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "003_69072f2423.json",
+     "file": "serde_derive/src/ser.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "004_373b11dda7.json",
+     "file": "serde_derive/src/ser.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "004_373b11dda7.json",
+     "file": "serde_derive/src/internals/deprecated.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "007_2dbeefb11b.json",
+     "file": "serde_derive/src/de.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "009_502a065a4c.json",
+     "file": "serde_derive/src/de/enum_internally.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "010_aa2d9b208a.json",
+     "file": "serde_derive/src/de/identifier.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "010_aa2d9b208a.json",
+     "file": "serde_derive/src/de/unit.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "017_4e278703c6.json",
+     "file": "serde_derive/src/de/enum_externally.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "018_b517ec9fd7.json",
+     "file": "serde_derive/src/internals/attr.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "020_fae23fea97.json",
+     "file": "serde_derive/src/internals/attr.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "020_fae23fea97.json",
+     "file": "serde_derive/src/internals/attr.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "025_888de67921.json",
+     "file": "serde_derive/src/bound.rs",
+     "killers": [
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "026_3587aed5d4.json",
+     "file": "serde_derive/src/bound.rs",
+     "killers": [
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "026_3587aed5d4.json",
+     "file": "serde_derive/src/bound.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "029_9d17f29523.json",
+     "file": "serde_derive/src/internals/ast.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "030_e65b3e7420.json",
+     "file": "serde_derive/src/ser.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "030_e65b3e7420.json",
+     "file": "serde_derive/src/ser.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "031_dd18663450.json",
+     "file": "serde_derive/src/ser.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "034_6d6e9a1110.json",
+     "file": "serde_derive/src/bound.rs",
+     "killers": [
+      "tests/compiletest.rs",
+      "tests/debug.rs",
+      "tests/lexical.rs",
+      "tests/map.rs",
+      "tests/regression.rs",
+      "tests/stream.rs",
+      "tests/test.rs"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "034_6d6e9a1110.json",
+     "file": "serde_derive/src/internals/attr.rs",
+     "killers": [
+      "tests/test.rs"
+     ],
+     "flagged": true
+    }
+   ]
   },
   {
    "pair": "serilog-console",

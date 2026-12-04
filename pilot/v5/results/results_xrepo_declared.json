@@ -1,0 +1,138 @@
+{
+ "summary": {
+  "pairs": 2,
+  "pairs_with_client_visible_faults": 2,
+  "macro_catch": {
+   "library_only_ci": 0.0,
+   "all_client_tests": 1.0,
+   "codetwin": 0.7142857142857143,
+   "random_same_size": 0.9289965986394558,
+   "codetwin_abstain": 1.0
+  },
+  "macro_cost": {
+   "all_client_tests": 1.0,
+   "codetwin": 0.5357142857142858,
+   "codetwin_abstain": 0.7857142857142858
+  },
+  "changes_with_client_visible_effect": 22,
+  "usable_changes": 80,
+  "misses_flagged": 4,
+  "misses_silent": 0,
+  "macro_test_recall": 0.32345013477088946,
+  "silent_test_misses": 45
+ },
+ "pairs": [
+  {
+   "pair": "esbuild-tsup",
+   "lib_lang": "go",
+   "client_lang": "javascript",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 10,
+   "changes_with_client_visible_effect": 6,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 7,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 0.42857142857142855,
+    "random_same_size": 0.9115646258503401,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.5,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 0.07142857142857142,
+   "gt_tests": 28,
+   "silent_test_misses": 0,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 4,
+   "misses_silent": 0,
+   "misses": [
+    {
+     "change": "007_2b6452b5be.json",
+     "file": "internal/js_parser/js_parser.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "023_5e52b56fc7.json",
+     "file": "cmd/esbuild/service.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "024_a7cce5f3c8.json",
+     "file": "cmd/esbuild/service.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/example.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    },
+    {
+     "change": "026_c3a1e0cedf.json",
+     "file": "pkg/api/api_impl.go",
+     "killers": [
+      "test/css.test.ts",
+      "test/graphql.test.ts",
+      "test/svelte.test.ts",
+      "test/tsconfig.test.ts"
+     ],
+     "flagged": true
+    }
+   ]
+  },
+  {
+   "pair": "serde-json",
+   "lib_lang": "rust",
+   "client_lang": "rust",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 7,
+   "changes_with_client_visible_effect": 16,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 24,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 0.9464285714285715,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.5714285714285717,
+    "codetwin_abstain": 0.5714285714285717
+   },
+   "test_recall": 0.5754716981132075,
+   "gt_tests": 106,
+   "silent_test_misses": 45,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 0.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  }
+ ]
+}
