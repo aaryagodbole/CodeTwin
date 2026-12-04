@@ -23,12 +23,17 @@ jobs:
       fail-fast: false
       matrix:
         # run 47281962396 collected werkzeug-flask, urllib3-requests, attrs-cattrs, pflag-cobra, rack-sinatra and
-        # serilog-console; this run repeats only the two pairs whose client setup failed there
-        pair: [psr7-guzzle, esbuild-tsup]
+        # serilog-console. psr7-guzzle is dropped: composer refused the path repository twice (47281962396,
+        # 47308583739). This run repeats esbuild-tsup (npx refused pnpm's devEngines in 47308583739) and serde-json
+        # of study-v5-xrepo.yml (invalid [patch] lines in 47279717214).
+        # jackson and yargsparser-yargs of study-v5-xrepo.yml are repeated too (library not swapped into the client /
+        # mutants recorded as build failures in 47279717214; see crossrepo_more.py)
+        pair: [esbuild-tsup, serde-json, jackson, yargsparser-yargs]
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
         include:
-          - {pair: psr7-guzzle, php: true}
           - {pair: esbuild-tsup, go: true}
+          - {pair: serde-json, rust: true}
+          - {pair: jackson, java: true}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
@@ -62,6 +67,13 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+      - uses: actions/setup-java@v4
+        if: matrix.java
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.rust
       - name: Install CodeTwin (dev at f90a9dc) and test tooling
         run: |
           python -m pip install -q --upgrade pip

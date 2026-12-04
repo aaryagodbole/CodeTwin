@@ -73,6 +73,26 @@ MORE = {
                               ("lib", ["node", "scripts/esbuild.js", "./esbuild", "--neutral"])],
                      "client_env": {"ESBUILD_BINARY_PATH": "{lib}/esbuild"}},
 }
+# tsup declares pnpm as its package manager in devEngines, so npm (npx) refuses to run its tools (as for h3)
+MORE["esbuild-tsup"]["client_runner"] = {
+    "test_command": "pnpm exec vitest run --coverage.enabled=true --coverage.provider=v8 "
+                    "--coverage.reporter=lcov --coverage.reportsDirectory={cov_dir} {test}"}
+
+# serde-json (collected by study-v5-xrepo.yml) wrote its [patch] lines with doubled braces, which Pair.fmt does
+# not unescape, so Cargo.toml was invalid and no client test ran; it is collected again here with single braces
+SERDE_PATCH = ['serde = { path = "{lib}/serde" }', 'serde_derive = { path = "{lib}/serde_derive" }']
+
+_orig_adapter = X.Pair.adapter
+
+
+def adapter(self, which):
+    runner = self.spec.get(f"{which}_runner")
+    if not runner:
+        return _orig_adapter(self, which)
+    repo = self.lib if which == "lib" else self.client
+    lang = self.spec[f"{which}_lang"]
+    return X.MC.make_adapter(repo, {"toml": {"project": {"languages": [lang]}, "runner": dict(runner)}},
+                             self.timeout)
 
 _orig_setup = X.Pair.setup
 
@@ -93,7 +113,20 @@ def setup(self):
 
 
 X.Pair.setup = setup
+X.Pair.adapter = adapter
 X.PAIRS.update(MORE)
+X.PAIRS["serde-json"]["cargo_patch"] = SERDE_PATCH
+# jackson (47279717214): -D in MAVEN_OPTS is a JVM system property, which the POM's own jackson.version.core
+# overrides, so databind kept the released core and no library mutant reached it (65 of 65 survived). MAVEN_ARGS
+# passes it as a command-line (user) property, which wins over the POM.
+X.PAIRS["jackson"]["client_env"] = {"MAVEN_ARGS": "-Djackson.version.core={libver}"}
+# yargs-parser (47279717214): a mutant is often not type-correct, tsc then exits non-zero (it still emits), and
+# 54 of 57 mutants were recorded as build failures; npm's pack of the library also ran tsc again via "prepare"
+X.PAIRS["yargsparser-yargs"]["swap"] = [
+    ("lib", ["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"]),
+    ("lib", ["sh", "-c", "rm -rf build && (npx tsc; test -f build/lib/index.js)"]),
+    ("client", ["npm", "install", "--no-save", "--no-audit", "--no-fund", "--install-links", "--ignore-scripts",
+                "{lib}"])]
 
 if __name__ == "__main__":
     X.main()
