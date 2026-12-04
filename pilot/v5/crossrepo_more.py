@@ -134,7 +134,10 @@ X.PAIRS["jackson"]["client_env"] = {"MAVEN_ARGS": "-Djackson.version.core={libve
 # 54 of 57 mutants were recorded as build failures; npm's pack of the library also ran tsc again via "prepare"
 # 47326415789: yargs-parser commits no package-lock.json, so `npm ci` refused (EUSAGE) and the swap failed for 34
 # of 40 changes; install from package.json instead
-NPM_LIB_INSTALL = ["npm", "install", "--no-audit", "--no-fund", "--ignore-scripts", "--no-package-lock"]
+# 47379886648: without a lockfile, npm resolves today's typescript-eslint, whose eslint peer conflicts with the
+# library's old @typescript-eslint/eslint-plugin; the linters play no part in building the library
+NPM_LIB_INSTALL = ["npm", "install", "--no-audit", "--no-fund", "--ignore-scripts", "--no-package-lock",
+                   "--legacy-peer-deps"]
 X.PAIRS["yargsparser-yargs"]["lib_setup"] = [NPM_LIB_INSTALL]
 X.PAIRS["yargsparser-yargs"]["swap"] = [
     ("lib", NPM_LIB_INSTALL),
