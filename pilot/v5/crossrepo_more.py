@@ -35,10 +35,15 @@ MORE = {
                              ("client", ["go", "mod", "tidy"])]},
     "psr7-guzzle": {"lib": "https://github.com/guzzle/psr7", "client": "https://github.com/guzzle/guzzle",
                     "lib_lang": "php", "client_lang": "php", "max_tests": 60,
-                    "client_setup": [["composer", "config", "repositories.psr7",
-                                      '{"type": "path", "url": "{lib}", "options": {"symlink": true, '
-                                      '"versions": {"guzzlehttp/psr7": "9.99.0"}}}'],
-                                     ["composer", "require", "guzzlehttp/psr7:9.99.0", "--no-interaction", "-W"]],
+                    # the path repository takes its version from the library's composer.json, so a version inside
+                    # the client's constraint is written there for the install and restored afterwards
+                    "client_setup": [["python", "-c", "import json,sys; p=sys.argv[1]+'/composer.json'; "
+                                      "d=json.load(open(p)); d['version']='2.99.0'; "
+                                      "json.dump(d, open(p, 'w'), indent=4)", "{lib}"],
+                                     ["composer", "config", "repositories.psr7",
+                                      '{"type": "path", "url": "{lib}", "options": {"symlink": true}}'],
+                                     ["composer", "require", "guzzlehttp/psr7:2.99.0", "--no-interaction", "-W"],
+                                     ["git", "-C", "{lib}", "checkout", "--", "composer.json"]],
                     "swap": []},
     "rack-sinatra": {"lib": "https://github.com/rack/rack", "client": "https://github.com/sinatra/sinatra",
                      "lib_lang": "ruby", "client_lang": "ruby", "max_tests": 60,
@@ -52,12 +57,21 @@ MORE = {
                                          ["dotnet", "add", "src/Serilog.Sinks.Console/Serilog.Sinks.Console.csproj",
                                           "reference", "{lib}/src/Serilog/Serilog.csproj"]],
                         "swap": []},
-    # across languages: the Go bundler esbuild and the TypeScript build tool vite, which runs the esbuild binary
-    "esbuild-vite": {"lib": "https://github.com/evanw/esbuild", "client": "https://github.com/vitejs/vite",
+    # across languages: the Go bundler esbuild and the TypeScript bundler tsup, whose core calls esbuild. (vite
+    # was tried first; at the cutoff it bundles with rolldown and esbuild is only an optional peer dependency.)
+    # esbuild's JavaScript API refuses a binary of another version, so both the binary and the npm package are
+    # built from the library's working tree, and the client's esbuild package is linked to that build.
+    "esbuild-tsup": {"lib": "https://github.com/evanw/esbuild", "client": "https://github.com/egoist/tsup",
                      "lib_lang": "go", "client_lang": "javascript", "max_tests": 60,
-                     "client_setup": [["pnpm", "install", "--frozen-lockfile"]],
-                     "swap": [("lib", ["go", "build", "-o", "{lib}/esbuild-bin", "./cmd/esbuild"])],
-                     "client_env": {"ESBUILD_BINARY_PATH": "{lib}/esbuild-bin"}},
+                     "client_setup": [["pnpm", "install", "--frozen-lockfile"],
+                                      ["pnpm", "install", "--frozen-lockfile", "--dir", "test"],
+                                      ["pnpm", "run", "build"],
+                                      ["rm", "-rf", "node_modules/esbuild"],
+                                      ["ln", "-s", "{lib}/npm/esbuild", "node_modules/esbuild"]],
+                     "swap": [("lib", ["make", "esbuild"]),
+                              ("lib", ["node", "scripts/esbuild.js", "npm/esbuild/package.json", "--version"]),
+                              ("lib", ["node", "scripts/esbuild.js", "./esbuild", "--neutral"])],
+                     "client_env": {"ESBUILD_BINARY_PATH": "{lib}/esbuild"}},
 }
 
 _orig_setup = X.Pair.setup
