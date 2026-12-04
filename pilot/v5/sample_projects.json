@@ -1,0 +1,2492 @@
+{
+ "rule": {
+  "min_stars": 1000,
+  "min_commits_6mo": 20,
+  "min_tests": 20,
+  "active_since": "2026-08-10",
+  "max_size_kb": 150000,
+  "cutoff": "2026-11-10T00:00:00Z",
+  "per_language": 11
+ },
+ "languages": {
+  "Go": {
+   "query": "language:Go stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "avelino/awesome-go",
+     "dropped": "12 test files"
+    },
+    {
+     "repo": "ollama/ollama",
+     "dropped": null
+    },
+    {
+     "repo": "golang/go",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "kubernetes/kubernetes",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "JuliusBrussee/caveman",
+     "dropped": null
+    },
+    {
+     "repo": "microsoft/TypeScript",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "fatedier/frp",
+     "dropped": null
+    },
+    {
+     "repo": "infiniflow/ragflow",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "syncthing/syncthing",
+     "dropped": null
+    },
+    {
+     "repo": "gohugoio/hugo",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "gin-gonic/gin",
+     "dropped": "already in the study"
+    },
+    {
+     "repo": "junegunn/fzf",
+     "dropped": null
+    },
+    {
+     "repo": "jesseduffield/lazygit",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "netdata/netdata",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "caddyserver/caddy",
+     "dropped": null
+    },
+    {
+     "repo": "grafana/grafana",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "nektos/act",
+     "dropped": null
+    },
+    {
+     "repo": "moby/moby",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "prometheus/prometheus",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "traefik/traefik",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "rclone/rclone",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "router-for-me/CLIProxyAPI",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "go-gitea/gitea",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "multica-ai/multica",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "alibaba/open-code-review",
+     "dropped": null
+    },
+    {
+     "repo": "wagoodman/dive",
+     "dropped": "1 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "jesseduffield/lazydocker",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "QuantumNous/new-api",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "etcd-io/etcd",
+     "dropped": null
+    },
+    {
+     "repo": "ethereum/go-ethereum",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "MHSanaei/3x-ui",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "mudler/LocalAI",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "AlistGo/alist",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "hashicorp/terraform",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "gogs/gogs",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "cli/cli",
+     "dropped": null
+    },
+    {
+     "repo": "Wei-Shaw/sub2api",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "v2ray/v2ray-core",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "milvus-io/milvus",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "juanfont/headscale",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "charmbracelet/bubbletea",
+     "dropped": "19 test files"
+    },
+    {
+     "repo": "yetone/magpie",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "danielmiessler/Fabric",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "XTLS/Xray-core",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "ollama/ollama",
+    "JuliusBrussee/caveman",
+    "fatedier/frp",
+    "syncthing/syncthing",
+    "junegunn/fzf",
+    "caddyserver/caddy",
+    "nektos/act",
+    "alibaba/open-code-review",
+    "etcd-io/etcd",
+    "cli/cli",
+    "XTLS/Xray-core"
+   ]
+  },
+  "TypeScript": {
+   "query": "language:TypeScript stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "morluto/rea",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "freeCodeCamp/freeCodeCamp",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "openclaw/openclaw",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "nilbuild/developer-roadmap",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "deepseek-ai/deepseek-harness",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "anomalyco/opencode",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "firecrawl/firecrawl",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "n8n-io/n8n",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "microsoft/vscode",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "clash-verge-rev/clash-verge-rev",
+     "dropped": "9 test files"
+    },
+    {
+     "repo": "anthropics/claude-code",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "stablyai/orca",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "iptv-org/iptv",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "garrytan/gstack",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "excalidraw/excalidraw",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "shadcn-ui/ui",
+     "dropped": null
+    },
+    {
+     "repo": "earendil-works/pi",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "TauricResearch/TradingAgents",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "thedotmack/claude-mem",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "immich-app/immich",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "paperclipai/paperclip",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "supabase/supabase",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "nexu-io/open-design",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "google-gemini/gemini-cli",
+     "dropped": null
+    },
+    {
+     "repo": "microsoft/playwright",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "angular/angular",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ant-design/ant-design",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "OpenCut-app/OpenCut",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "tailwindlabs/tailwindcss",
+     "dropped": null
+    },
+    {
+     "repo": "Stirling-Tools/Stirling-PDF",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "puppeteer/puppeteer",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "heygen-com/hyperframes",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Egonex-AI/Understand-Anything",
+     "dropped": null
+    },
+    {
+     "repo": "OpenHands/OpenHands",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "modelcontextprotocol/servers",
+     "dropped": null
+    },
+    {
+     "repo": "cheaper-inference/OmniRoute",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "storybookjs/storybook",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "koala73/worldmonitor",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "mermaid-js/mermaid",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ChatGPTNextWeb/NextChat",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "pingdotgg/t3code",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "lobehub/lobehub",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "realworld-apps/realworld",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "vitejs/vite",
+     "dropped": null
+    },
+    {
+     "repo": "ruvnet/ruflo",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "toeverything/AFFiNE",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "hoppscotch/hoppscotch",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "coder/code-server",
+     "dropped": null
+    },
+    {
+     "repo": "colbymchenry/codegraph",
+     "dropped": null
+    },
+    {
+     "repo": "remotion-dev/remotion",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "nestjs/nest",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Fission-AI/OpenSpec",
+     "dropped": null
+    },
+    {
+     "repo": "Eugeny/tabby",
+     "dropped": "18 test files"
+    },
+    {
+     "repo": "strapi/strapi",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "cline/cline",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "code-yeongyu/oh-my-openagent",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "apache/echarts",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "meta/docusaurus",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "upstash/context7",
+     "dropped": null
+    },
+    {
+     "repo": "nocodb/nocodb",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "usememos/memos",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "marktext/marktext",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "shadcn-ui/ui",
+    "google-gemini/gemini-cli",
+    "tailwindlabs/tailwindcss",
+    "Egonex-AI/Understand-Anything",
+    "modelcontextprotocol/servers",
+    "vitejs/vite",
+    "coder/code-server",
+    "colbymchenry/codegraph",
+    "Fission-AI/OpenSpec",
+    "upstash/context7",
+    "marktext/marktext"
+   ]
+  },
+  "JavaScript": {
+   "query": "language:JavaScript stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "affaan-m/ECC",
+     "dropped": null
+    },
+    {
+     "repo": "react/react",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "DietrichGebert/ponytail",
+     "dropped": null
+    },
+    {
+     "repo": "CyC2018/CS-Notes",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "twbs/bootstrap",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Snailclimb/JavaGuide",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "vercel/next.js",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Chalarangelo/30-seconds-of-code",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Leonxlnx/taste-skill",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "nodejs/node",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "addyosmani/agent-skills",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "mrdoob/three.js",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "axios/axios",
+     "dropped": "already in the study"
+    },
+    {
+     "repo": "tt-a1i/archify",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "mui/material-ui",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "microsoft/Web-Dev-For-Beginners",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "louislam/uptime-kuma",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "Ebony-Vinyl/dsh-our-free-model",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "sveltejs/svelte",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "career-ops-hq/career-ops",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "cloudflare/security-audit-skill",
+     "dropped": "14 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "anuraghazra/github-readme-stats",
+     "dropped": "1 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "typicode/json-server",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "juliangarnier/anime",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "hakimel/reveal.js",
+     "dropped": "17 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "byoungd/up",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "gorhill/uBlock",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "expressjs/express",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "Mintplex-Labs/anything-llm",
+     "dropped": null
+    },
+    {
+     "repo": "bilawalsidhu/gods-eye-view",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "chartjs/Chart.js",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "leonardomso/33-js-concepts",
+     "dropped": "7 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "webpack/webpack",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "jgraph/drawio-desktop",
+     "dropped": "19 test files"
+    },
+    {
+     "repo": "coreyhaines31/marketingskills",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "lodash/lodash",
+     "dropped": "9 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "jquery/jquery",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "h5bp/html5-boilerplate",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "gatsbyjs/gatsby",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "azl397985856/leetcode",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "mozilla/pdf.js",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "poteto/hiring-without-whiteboards",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "DavidHDev/react-bits",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "prettier/prettier",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "serhii-londar/open-source-mac-os-apps",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "bigskysoftware/htmx",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "usebruno/bruno",
+     "dropped": null
+    },
+    {
+     "repo": "iamkun/dayjs",
+     "dropped": null
+    },
+    {
+     "repo": "moment/moment",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "microsoft/monaco-editor",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "Asabeneh/30-Days-Of-JavaScript",
+     "dropped": "2 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "serverless/serverless",
+     "dropped": null
+    },
+    {
+     "repo": "LeCoupa/awesome-cheatsheets",
+     "dropped": "6 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Leaflet/Leaflet",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "google/zx",
+     "dropped": "13 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "sudheerj/reactjs-interview-questions",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "NaiboWang/EasySpider",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "meteor/meteor",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "yangshun/front-end-interview-handbook",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Unitech/pm2",
+     "dropped": "15 test files"
+    },
+    {
+     "repo": "saadeghi/daisyui",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "hmjz100/LinkSwift",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "github/awesome-copilot",
+     "dropped": null
+    },
+    {
+     "repo": "dcloudio/uni-app",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "remoteintech/remote-jobs",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "nwjs/nw.js",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "phaserjs/phaser",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "drawdb-io/drawdb",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "maboloshi/github-chinese",
+     "dropped": "19 test files"
+    },
+    {
+     "repo": "preactjs/preact",
+     "dropped": null
+    },
+    {
+     "repo": "Dogfalo/materialize",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "denysdovhan/wtfjs",
+     "dropped": "3 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Anil-matcha/Open-Generative-AI",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "fastify/fastify",
+     "dropped": null
+    },
+    {
+     "repo": "gchq/CyberChef",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "freestylefly/awesome-gpt-image-2",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "SillyTavern/SillyTavern",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "carbon-app/carbon",
+     "dropped": "19 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "koajs/koa",
+     "dropped": null
+    },
+    {
+     "repo": "vercel-labs/agent-skills",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "affaan-m/ECC",
+    "DietrichGebert/ponytail",
+    "Mintplex-Labs/anything-llm",
+    "usebruno/bruno",
+    "iamkun/dayjs",
+    "serverless/serverless",
+    "github/awesome-copilot",
+    "preactjs/preact",
+    "fastify/fastify",
+    "koajs/koa",
+    "vercel-labs/agent-skills"
+   ]
+  },
+  "Rust": {
+   "query": "language:Rust stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "ultraworkers/claw-code",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "farion1231/cc-switch",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "openai/codex",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "rustdesk/rustdesk",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "rust-lang/rust",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "pbakaus/impeccable",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "tauri-apps/tauri",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "denoland/deno",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ruvnet/RuView",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "oven-sh/bun",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "zed-industries/zed",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "astral-sh/uv",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "rtk-ai/rtk",
+     "dropped": null
+    },
+    {
+     "repo": "storytold/photocraft",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "dani-garcia/vaultwarden",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "BurntSushi/ripgrep",
+     "dropped": "17 test files"
+    },
+    {
+     "repo": "LadybirdBrowser/ladybird",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "openinterpreter/openinterpreter",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "alacritty/alacritty",
+     "dropped": "14 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "warpdotdev/warp",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "rust-lang/rustlings",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "tw93/Pake",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "sharkdp/bat",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "FuelLabs/sway",
+     "dropped": "10 test files"
+    },
+    {
+     "repo": "starship/starship",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "rust-unofficial/awesome-rust",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "meilisearch/meilisearch",
+     "dropped": null
+    },
+    {
+     "repo": "typst/typst",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "aaif-goose/goose",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "FuelLabs/fuel-core",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "vercel-labs/agent-browser",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "herdrdev/herdr",
+     "dropped": null
+    },
+    {
+     "repo": "astral-sh/ruff",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "bevyengine/bevy",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "storytold/craft-anything",
+     "dropped": null
+    },
+    {
+     "repo": "helix-editor/helix",
+     "dropped": "10 test files"
+    },
+    {
+     "repo": "janhq/jan",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "juspay/hyperswitch",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "sharkdp/fd",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "parcel-bundler/parcel",
+     "dropped": null
+    },
+    {
+     "repo": "sxyazi/yazi",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "GyulyVGC/sniffnet",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "tinyhumansai/openhuman",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "storytold/artcraft",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "FuelLabs/fuels-rs",
+     "dropped": "2 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "cjpais/Handy",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "nushell/nushell",
+     "dropped": null
+    },
+    {
+     "repo": "codewhale-hq/Codewhale",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ajeetdsouza/zoxide",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "pola-rs/polars",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "DioxusLabs/dioxus",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "spacedriveapp/spacedrive",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "AlexsJones/llmfit",
+     "dropped": "11 test files"
+    },
+    {
+     "repo": "lapce/lapce",
+     "dropped": "17 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "h4ckf0r0day/obscura",
+     "dropped": null
+    },
+    {
+     "repo": "servo/servo",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "firecracker-microvm/firecracker",
+     "dropped": "5 test files"
+    },
+    {
+     "repo": "block/buzz",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "pnpm/pnpm",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "casey/just",
+     "dropped": null
+    },
+    {
+     "repo": "rustfs/rustfs",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "jdx/mise",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "zellij-org/zellij",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "qdrant/qdrant",
+     "dropped": null
+    },
+    {
+     "repo": "lbjlaq/Antigravity-Manager",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "fish-shell/fish-shell",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "xai-org/x-algorithm",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "swc-project/swc",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "trycua/cua",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "tokio-rs/tokio",
+     "dropped": null
+    },
+    {
+     "repo": "zeroclaw-labs/zeroclaw",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "google/comprehensive-rust",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "BigPizzaV3/CodexPlusPlus",
+     "dropped": "12 test files"
+    },
+    {
+     "repo": "surrealdb/surrealdb",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "rtk-ai/rtk",
+    "meilisearch/meilisearch",
+    "herdrdev/herdr",
+    "storytold/craft-anything",
+    "parcel-bundler/parcel",
+    "nushell/nushell",
+    "h4ckf0r0day/obscura",
+    "casey/just",
+    "qdrant/qdrant",
+    "tokio-rs/tokio",
+    "surrealdb/surrealdb"
+   ]
+  },
+  "Java": {
+   "query": "language:Java stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "NationalSecurityAgency/ghidra",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "iluwatar/java-design-patterns",
+     "dropped": null
+    },
+    {
+     "repo": "macrozheng/mall",
+     "dropped": "3 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "spring-projects/spring-boot",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "doocs/advanced-java",
+     "dropped": "10 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "elastic/elasticsearch",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "TheAlgorithms/Java",
+     "dropped": null
+    },
+    {
+     "repo": "termux/termux-app",
+     "dropped": "19 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "spring-projects/spring-framework",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "dbeaver/dbeaver",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "skylot/jadx",
+     "dropped": null
+    },
+    {
+     "repo": "google/guava",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "jeecgboot/JeecgBoot",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "ReactiveX/RxJava",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "lysine-dev/retrofit",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "ashishps1/awesome-system-design-resources",
+     "dropped": "1 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "apache/dubbo",
+     "dropped": null
+    },
+    {
+     "repo": "TeamNewPipe/NewPipe",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "YunaiV/ruoyi-vue-pro",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "halo-dev/halo",
+     "dropped": null
+    },
+    {
+     "repo": "keycloak/keycloak",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "alibaba/arthas",
+     "dropped": null
+    },
+    {
+     "repo": "eugenp/tutorials",
+     "dropped": null
+    },
+    {
+     "repo": "yuliskov/SmartTube",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "doocs/leetcode",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "netty/netty",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "bumptech/glide",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "SeleniumHQ/selenium",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "apache/kafka",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "zxing/zxing",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "alibaba/nacos",
+     "dropped": null
+    },
+    {
+     "repo": "binarywang/WxJava",
+     "dropped": null
+    },
+    {
+     "repo": "conductor-oss/conductor",
+     "dropped": null
+    },
+    {
+     "repo": "floci-io/floci",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "xuxueli/xxl-job",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "iluwatar/java-design-patterns",
+    "TheAlgorithms/Java",
+    "skylot/jadx",
+    "apache/dubbo",
+    "halo-dev/halo",
+    "alibaba/arthas",
+    "eugenp/tutorials",
+    "alibaba/nacos",
+    "binarywang/WxJava",
+    "conductor-oss/conductor",
+    "xuxueli/xxl-job"
+   ]
+  },
+  "PHP": {
+   "query": "language:PHP stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "danielmiessler/SecLists",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "coollabsio/coolify",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "nextcloud/server",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "laravel/framework",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "filamentphp/filament",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "symfony/symfony",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "composer/composer",
+     "dropped": null
+    },
+    {
+     "repo": "bagisto/bagisto",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "monicahq/monica",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "firefly-iii/firefly-iii",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "krayin/laravel-crm",
+     "dropped": "web application with a database"
+    },
+    {
+     "repo": "livewire/livewire",
+     "dropped": null
+    },
+    {
+     "repo": "guzzle/guzzle",
+     "dropped": null
+    },
+    {
+     "repo": "PHPMailer/PHPMailer",
+     "dropped": null
+    },
+    {
+     "repo": "matomo-org/matomo",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "WordPress/WordPress",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Seldaek/monolog",
+     "dropped": null
+    },
+    {
+     "repo": "sebastianbergmann/phpunit",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "fruitcake/laravel-debugbar",
+     "dropped": null
+    },
+    {
+     "repo": "BookStackApp/BookStack",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "nikic/PHP-Parser",
+     "dropped": null
+    },
+    {
+     "repo": "koel/koel",
+     "dropped": "web application with a database"
+    },
+    {
+     "repo": "FreshRSS/FreshRSS",
+     "dropped": null
+    },
+    {
+     "repo": "briannesbitt/Carbon",
+     "dropped": "already in the study"
+    },
+    {
+     "repo": "flarum/flarum",
+     "dropped": "11 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "getgrav/grav",
+     "dropped": null
+    },
+    {
+     "repo": "grokability/snipe-it",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "cachethq/cachet",
+     "dropped": "web application with a database"
+    },
+    {
+     "repo": "barryvdh/laravel-ide-helper",
+     "dropped": "10 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Qloapps/QloApps",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "Intervention/image",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "yiisoft/yii2",
+     "dropped": null
+    },
+    {
+     "repo": "phpstan/phpstan",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "digininja/DVWA",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "PHPOffice/PhpSpreadsheet",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "composer/composer",
+    "livewire/livewire",
+    "guzzle/guzzle",
+    "PHPMailer/PHPMailer",
+    "Seldaek/monolog",
+    "fruitcake/laravel-debugbar",
+    "nikic/PHP-Parser",
+    "FreshRSS/FreshRSS",
+    "getgrav/grav",
+    "yiisoft/yii2",
+    "PHPOffice/PhpSpreadsheet"
+   ]
+  },
+  "C#": {
+   "query": "language:C# stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "2dust/v2rayN",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "jellyfin/jellyfin",
+     "dropped": null
+    },
+    {
+     "repo": "PowerShell/PowerShell",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "files-community/Files",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ShareX/ShareX",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "huiyadanli/RevokeMsgPatcher",
+     "dropped": "14 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "dotnet/aspnetcore",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "iOfficeAI/OfficeCLI",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "KnifeLemon/Filee",
+     "dropped": null
+    },
+    {
+     "repo": "k1tbyte/Wand-Enhancer",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "DevToys-app/DevToys",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "AvaloniaUI/Avalonia",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "microsoft/calculator",
+     "dropped": "15 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "microsoft/semantic-kernel",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "NickeManarin/ScreenToGif",
+     "dropped": "5 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "BeyondDimension/SteamTools",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Devolutions/UniGetUI",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "icsharpcode/ILSpy",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "QL-Win/QuickLook",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "mxgmn/WaveFunctionCollapse",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "dotnet/maui",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "BCUninstaller/Bulk-Crap-Uninstaller",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "QuantConnect/Lean",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ntdevlabs/tiny11builder",
+     "dropped": "10 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "peass-ng/PEASS-ng",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "dotnet/roslyn",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "bitwarden/server",
+     "dropped": null
+    },
+    {
+     "repo": "jasontaylordev/CleanArchitecture",
+     "dropped": null
+    },
+    {
+     "repo": "lively-community/lively",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Unity-Technologies/ml-agents",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "TGSAN/CMWTAT_Digital_Edition",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "ppy/osu",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ardalis/CleanArchitecture",
+     "dropped": null
+    },
+    {
+     "repo": "babalae/better-genshin-impact",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "dotnet/runtime",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "hellzerg/optimizer",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "DapperLib/Dapper",
+     "dropped": "17 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "netchx/netch",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Sonarr/Sonarr",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "OpenRA/OpenRA",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Tyrrrz/YoutubeDownloader",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "Jackett/Jackett",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "CoplayDev/unity-mcp",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "MaterialDesignInXAML/MaterialDesignInXamlToolkit",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "seerge/g-helper",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "Flow-Launcher/Flow.Launcher",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Tichau/FileConverter",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "memstechtips/Winhance",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "duplicati/duplicati",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "SubtitleEdit/subtitleedit",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "srwi/EverythingToolbar",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "d2phap/ImageGlass",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Radarr/Radarr",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "dotnet/efcore",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "MonoGame/MonoGame",
+     "dropped": null
+    },
+    {
+     "repo": "JosefNemec/Playnite",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "winsw/winsw",
+     "dropped": "4 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "abpframework/abp",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "App-vNext/Polly",
+     "dropped": null
+    },
+    {
+     "repo": "QuestPDF/QuestPDF",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "MiniMax-AI/skills",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "itsfatduck/optimizerDuck",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "JustArchiNET/ArchiSteamFarm",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "dotnet/AspNetCore.Docs",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Unity-Technologies/UnityCsReference",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "wmjordan/PDFPatcher",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "dotnet/csharplang",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "Tyrrrz/DiscordChatExporter",
+     "dropped": null
+    },
+    {
+     "repo": "lostindark/DriverStoreExplorer",
+     "dropped": "17 test files"
+    },
+    {
+     "repo": "Kareadita/Kavita",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "microsoft/garnet",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "aspnetboilerplate/aspnetboilerplate",
+     "dropped": null
+    },
+    {
+     "repo": "LuckyPennySoftware/MediatR",
+     "dropped": null
+    },
+    {
+     "repo": "spectreconsole/spectre.console",
+     "dropped": "already in the study"
+    },
+    {
+     "repo": "File-New-Project/EarTrumpet",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "chocolatey/choco",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "dotnet/BenchmarkDotNet",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Cysharp/UniTask",
+     "dropped": "19 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "tui-cs/Terminal.Gui",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "JamesNK/Newtonsoft.Json",
+     "dropped": "19 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "JiaFeiMiao-K-Cat/DiscImageStudio",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "mRemoteNG/mRemoteNG",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "StockSharp/StockSharp",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "YSGStudyHards/DotNetGuide",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "coding-horror/basic-computer-games",
+     "dropped": "15 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "dotnet/eShop",
+     "dropped": "7 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "dotnet/orleans",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "jellyfin/jellyfin",
+    "KnifeLemon/Filee",
+    "bitwarden/server",
+    "jasontaylordev/CleanArchitecture",
+    "ardalis/CleanArchitecture",
+    "MonoGame/MonoGame",
+    "App-vNext/Polly",
+    "Tyrrrz/DiscordChatExporter",
+    "aspnetboilerplate/aspnetboilerplate",
+    "LuckyPennySoftware/MediatR",
+    "dotnet/orleans"
+   ]
+  },
+  "Ruby": {
+   "query": "language:Ruby stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "rails/rails",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "jekyll/jekyll",
+     "dropped": "9 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "huginn/huginn",
+     "dropped": "web application with a database"
+    },
+    {
+     "repo": "mastodon/mastodon",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Homebrew/brew",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "discourse/discourse",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "fastlane/fastlane",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "chatwoot/chatwoot",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "rapid7/metasploit-framework",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "freeCodeCamp/devdocs",
+     "dropped": null
+    },
+    {
+     "repo": "hashicorp/vagrant",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "matteocrippa/awesome-swift",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "gitlabhq/gitlabhq",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "heartcombo/devise",
+     "dropped": "8 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "ruby/ruby",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "forem/forem",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Homebrew/homebrew-cask",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "lewagon/setup",
+     "dropped": "1 test files"
+    },
+    {
+     "repo": "docusealco/docuseal",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "we-promise/sure",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "opf/openproject",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "postalserver/postal",
+     "dropped": "10 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "spree/spree",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Homebrew/homebrew-core",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "CocoaPods/CocoaPods",
+     "dropped": null
+    },
+    {
+     "repo": "basecamp/kamal",
+     "dropped": null
+    },
+    {
+     "repo": "mame/quine-relay",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "github-linguist/linguist",
+     "dropped": "17 test files"
+    },
+    {
+     "repo": "tmuxinator/tmuxinator",
+     "dropped": "14 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "diaspora/diaspora",
+     "dropped": "3 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "fluent/fluentd",
+     "dropped": null
+    },
+    {
+     "repo": "sidekiq/sidekiq",
+     "dropped": null
+    },
+    {
+     "repo": "capistrano/capistrano",
+     "dropped": "4 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "rubocop/rubocop",
+     "dropped": null
+    },
+    {
+     "repo": "sinatra/sinatra",
+     "dropped": "12 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "ubicloud/ubicloud",
+     "dropped": null
+    },
+    {
+     "repo": "faker-ruby/faker",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Shopify/liquid",
+     "dropped": "9 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "greatghoul/remote-working",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "jordansissel/fpm",
+     "dropped": "4 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Freika/dawarich",
+     "dropped": "web application with a database"
+    },
+    {
+     "repo": "antiwork/gumroad",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "teamcapybara/capybara",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "ruby-grape/grape",
+     "dropped": "needs services (compose file at the root)"
+    },
+    {
+     "repo": "wpscanteam/wpscan",
+     "dropped": null
+    },
+    {
+     "repo": "activeadmin/activeadmin",
+     "dropped": null
+    },
+    {
+     "repo": "thoughtbot/guides",
+     "dropped": "11 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "resque/resque",
+     "dropped": null
+    },
+    {
+     "repo": "community/community",
+     "dropped": "0 test files"
+    },
+    {
+     "repo": "ankane/pghero",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "freeCodeCamp/devdocs",
+    "CocoaPods/CocoaPods",
+    "basecamp/kamal",
+    "fluent/fluentd",
+    "sidekiq/sidekiq",
+    "rubocop/rubocop",
+    "ubicloud/ubicloud",
+    "wpscanteam/wpscan",
+    "activeadmin/activeadmin",
+    "resque/resque",
+    "ankane/pghero"
+   ]
+  },
+  "Kotlin": {
+   "query": "language:Kotlin stars:>=1000 archived:false fork:false pushed:>=2026-08-10",
+   "candidates_checked": [
+    {
+     "repo": "2dust/v2rayNG",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "topjohnwu/Magisk",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "bannedbook/fanqiang",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "JetBrains/kotlin",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "team-spotube/spotube",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "lysine-dev/okhttp",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "android/architecture-samples",
+     "dropped": "0 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "gkd-kit/gkd",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "PhilJay/MPAndroidChart",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "JunkFood02/Seal",
+     "dropped": "5 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "librepods-org/librepods",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "square/leakcanary",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "signalapp/Signal-Android",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "pppscn/SmsForwarder",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "mihonapp/mihon",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "google-ai-edge/gallery",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "CymChad/BaseRecyclerViewAdapterHelper",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "android/compose-samples",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "Droid-Deck/DroidDeck",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "komi-store/komi-store",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "open-ani/animeko",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "android/nowinandroid",
+     "dropped": "8 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "tiann/KernelSU",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "amir1376/ab-download-manager",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "JetBrains/compose-multiplatform",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "meta/fresco",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "mobile-dev-inc/Maestro",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "iamgio/quarkdown",
+     "dropped": null
+    },
+    {
+     "repo": "T8RIN/ImageToolbox",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "MetrolistGroup/Metrolist",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ktorio/ktor",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "shihabal3amri/DiPlay",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "thunderbird/thunderbird-android",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "maxrave-dev/SimpMusic",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "pengchujin/aerial-tv",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "orhanobut/logger",
+     "dropped": "4 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "Kotlin/kotlinx.coroutines",
+     "dropped": "17 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "JingMatrix/Vector",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "libre-tube/LibreTube",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "ankidroid/Anki-Android",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "breezy-weather/breezy-weather",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "utkarshdalal/GameNative",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "coil-kt/coil",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "YiiGuxing/TranslationPlugin",
+     "dropped": "8 test files"
+    },
+    {
+     "repo": "yairm210/Unciv",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "mikepenz/MaterialDrawer",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "recloudstream/cloudstream",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "deniscerri/ytdlnis",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Heapy/awesome-kotlin",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "MorpheApp/morphe-manager",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "JakeWharton/timber",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "android/skills",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "wangzan101/Mika",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "AppIntro/AppIntro",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "iSoron/uhabits",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "JetBrains/ideavim",
+     "dropped": null
+    },
+    {
+     "repo": "square/moshi",
+     "dropped": "12 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "InsertKoinIO/koin",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "AAswordman/Operit",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "CYQawa/YunX",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "ethereum-lists/chains",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "bitwarden/android",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "zhanghai/MaterialFiles",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "rikkahub/rikkahub",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "firebase/quickstart-android",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "JetBrains/Exposed",
+     "dropped": null
+    },
+    {
+     "repo": "rukamori/ArchiveTune",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "lysine-dev/okio",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "subhra74/xdm",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "tidain/YunX-Desktop",
+     "dropped": null
+    },
+    {
+     "repo": "florisboard/florisboard",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "jev-chat/jev-chat-jarvis",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "CeuiLiSA/Pixiv-Shaft",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "skydoves/Pokedex",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "javalin/javalin",
+     "dropped": "8 test files"
+    },
+    {
+     "repo": "d4rken-org/sdmaid-se",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "bmax121/APatch",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "samolego/Canta",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "permissionlesstech/bitchat-android",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "uber/RIBs",
+     "dropped": "16 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "kushagrasinghx/BitChord",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Droid-ify/client",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "Kunzisoft/KeePassDX",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "wxxsfxyzm/InstallerX-Revived",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "meta/litho",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ReadYouApp/ReadYou",
+     "dropped": "13 commits in the six months before the cutoff"
+    },
+    {
+     "repo": "XayahSuSuSu/Android-DataBackup",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "SukiSU-Nova/SukiSU-Nova",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "aistra0528/Hail",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "ArisGuimera/Android-Expert",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "HapeLee/legado-with-MD3",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "shiaho777/web-to-app",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "romanvht/ByeByeDPI",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "LibChecker/LibChecker",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "plainhub/plain-app",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "detekt/detekt",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "ChenYilong/CYLTabBarController",
+     "dropped": "no build file of the language at the root"
+    },
+    {
+     "repo": "PixelPlayerHQ/PixelPlayer",
+     "dropped": "desktop or mobile UI (XAML or Android)"
+    },
+    {
+     "repo": "sqldelight/sqldelight",
+     "dropped": "repository larger than 150 MB"
+    },
+    {
+     "repo": "gotson/komga",
+     "dropped": null
+    }
+   ],
+   "sample": [
+    "iamgio/quarkdown",
+    "JetBrains/ideavim",
+    "JetBrains/Exposed",
+    "tidain/YunX-Desktop",
+    "gotson/komga"
+   ]
+  }
+ },
+ "mixed": {
+  "ollama/ollama": {
+   "js/ts": 22,
+   "go": 583
+  },
+  "JuliusBrussee/caveman": {
+   "python": 51,
+   "js/ts": 104,
+   "go": 417
+  },
+  "alibaba/open-code-review": {
+   "js/ts": 40,
+   "go": 383
+  },
+  "modelcontextprotocol/servers": {
+   "python": 50,
+   "js/ts": 148
+  },
+  "affaan-m/ECC": {
+   "python": 64,
+   "js/ts": 569
+  },
+  "serverless/serverless": {
+   "js/ts": 650,
+   "go": 39
+  },
+  "qdrant/qdrant": {
+   "python": 211,
+   "rust": 73
+  },
+  "surrealdb/surrealdb": {
+   "js/ts": 32,
+   "rust": 202
+  },
+  "halo-dev/halo": {
+   "js/ts": 145,
+   "java": 408
+  },
+  "eugenp/tutorials": {
+   "js/ts": 234,
+   "java": 5243
+  },
+  "alibaba/nacos": {
+   "js/ts": 88,
+   "java": 2094
+  },
+  "conductor-oss/conductor": {
+   "js/ts": 170,
+   "java": 455
+  },
+  "iamgio/quarkdown": {
+   "js/ts": 186,
+   "kotlin": 139
+  }
+ }
+}

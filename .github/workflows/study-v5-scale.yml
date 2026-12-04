@@ -1,0 +1,176 @@
+name: CodeTwin study v5 (scaled sample)
+
+# The projects chosen by pilot/v5/sample_projects.py (sample_projects.json): up to eight per language and ten
+# mixed-language repositories, recorded with the same collector (pilot/v5/scale_collect.py), 30 changes each.
+on:
+  push:
+    branches: [study-v5]
+    paths: ["pilot/v5/scale_collect.py", "pilot/v5/sample_projects.json", ".github/workflows/study-v5-scale.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-v5-scale-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2]
+        p:
+          - {key: "go:ollama/ollama", id: "go_ollama_ollama", go: true}
+          - {key: "go:JuliusBrussee/caveman", id: "go_JuliusBrussee_caveman", go: true}
+          - {key: "go:fatedier/frp", id: "go_fatedier_frp", go: true}
+          - {key: "go:syncthing/syncthing", id: "go_syncthing_syncthing", go: true}
+          - {key: "go:junegunn/fzf", id: "go_junegunn_fzf", go: true}
+          - {key: "go:caddyserver/caddy", id: "go_caddyserver_caddy", go: true}
+          - {key: "go:nektos/act", id: "go_nektos_act", go: true}
+          - {key: "go:alibaba/open-code-review", id: "go_alibaba_open-code-review", go: true}
+          - {key: "typescript:shadcn-ui/ui", id: "typescript_shadcn-ui_ui"}
+          - {key: "typescript:google-gemini/gemini-cli", id: "typescript_google-gemini_gemini-cli"}
+          - {key: "typescript:tailwindlabs/tailwindcss", id: "typescript_tailwindlabs_tailwindcss"}
+          - {key: "typescript:Egonex-AI/Understand-Anything", id: "typescript_Egonex-AI_Understand-Anything"}
+          - {key: "typescript:modelcontextprotocol/servers", id: "typescript_modelcontextprotocol_servers"}
+          - {key: "typescript:vitejs/vite", id: "typescript_vitejs_vite"}
+          - {key: "typescript:coder/code-server", id: "typescript_coder_code-server"}
+          - {key: "typescript:colbymchenry/codegraph", id: "typescript_colbymchenry_codegraph"}
+          - {key: "javascript:affaan-m/ECC", id: "javascript_affaan-m_ECC"}
+          - {key: "javascript:DietrichGebert/ponytail", id: "javascript_DietrichGebert_ponytail"}
+          - {key: "javascript:Mintplex-Labs/anything-llm", id: "javascript_Mintplex-Labs_anything-llm"}
+          - {key: "javascript:usebruno/bruno", id: "javascript_usebruno_bruno"}
+          - {key: "javascript:iamkun/dayjs", id: "javascript_iamkun_dayjs"}
+          - {key: "javascript:serverless/serverless", id: "javascript_serverless_serverless"}
+          - {key: "javascript:github/awesome-copilot", id: "javascript_github_awesome-copilot"}
+          - {key: "javascript:preactjs/preact", id: "javascript_preactjs_preact"}
+          - {key: "rust:rtk-ai/rtk", id: "rust_rtk-ai_rtk", rust: true}
+          - {key: "rust:meilisearch/meilisearch", id: "rust_meilisearch_meilisearch", rust: true}
+          - {key: "rust:herdrdev/herdr", id: "rust_herdrdev_herdr", rust: true}
+          - {key: "rust:storytold/craft-anything", id: "rust_storytold_craft-anything", rust: true}
+          - {key: "rust:parcel-bundler/parcel", id: "rust_parcel-bundler_parcel", rust: true}
+          - {key: "rust:nushell/nushell", id: "rust_nushell_nushell", rust: true}
+          - {key: "rust:h4ckf0r0day/obscura", id: "rust_h4ckf0r0day_obscura", rust: true}
+          - {key: "rust:casey/just", id: "rust_casey_just", rust: true}
+          - {key: "java:iluwatar/java-design-patterns", id: "java_iluwatar_java-design-patterns", java: true}
+          - {key: "java:TheAlgorithms/Java", id: "java_TheAlgorithms_Java", java: true}
+          - {key: "java:skylot/jadx", id: "java_skylot_jadx", java: true}
+          - {key: "java:apache/dubbo", id: "java_apache_dubbo", java: true}
+          - {key: "java:halo-dev/halo", id: "java_halo-dev_halo", java: true}
+          - {key: "java:alibaba/arthas", id: "java_alibaba_arthas", java: true}
+          - {key: "java:eugenp/tutorials", id: "java_eugenp_tutorials", java: true}
+          - {key: "java:alibaba/nacos", id: "java_alibaba_nacos", java: true}
+          - {key: "php:composer/composer", id: "php_composer_composer", php: true}
+          - {key: "php:livewire/livewire", id: "php_livewire_livewire", php: true}
+          - {key: "php:guzzle/guzzle", id: "php_guzzle_guzzle", php: true}
+          - {key: "php:PHPMailer/PHPMailer", id: "php_PHPMailer_PHPMailer", php: true}
+          - {key: "php:Seldaek/monolog", id: "php_Seldaek_monolog", php: true}
+          - {key: "php:fruitcake/laravel-debugbar", id: "php_fruitcake_laravel-debugbar", php: true}
+          - {key: "php:nikic/PHP-Parser", id: "php_nikic_PHP-Parser", php: true}
+          - {key: "php:FreshRSS/FreshRSS", id: "php_FreshRSS_FreshRSS", php: true}
+          - {key: "csharp:jellyfin/jellyfin", id: "csharp_jellyfin_jellyfin", dotnet: true}
+          - {key: "csharp:KnifeLemon/Filee", id: "csharp_KnifeLemon_Filee", dotnet: true}
+          - {key: "csharp:bitwarden/server", id: "csharp_bitwarden_server", dotnet: true}
+          - {key: "csharp:jasontaylordev/CleanArchitecture", id: "csharp_jasontaylordev_CleanArchitecture", dotnet: true}
+          - {key: "csharp:ardalis/CleanArchitecture", id: "csharp_ardalis_CleanArchitecture", dotnet: true}
+          - {key: "csharp:MonoGame/MonoGame", id: "csharp_MonoGame_MonoGame", dotnet: true}
+          - {key: "csharp:App-vNext/Polly", id: "csharp_App-vNext_Polly", dotnet: true}
+          - {key: "csharp:Tyrrrz/DiscordChatExporter", id: "csharp_Tyrrrz_DiscordChatExporter", dotnet: true}
+          - {key: "ruby:freeCodeCamp/devdocs", id: "ruby_freeCodeCamp_devdocs", ruby: true}
+          - {key: "ruby:CocoaPods/CocoaPods", id: "ruby_CocoaPods_CocoaPods", ruby: true}
+          - {key: "ruby:basecamp/kamal", id: "ruby_basecamp_kamal", ruby: true}
+          - {key: "ruby:fluent/fluentd", id: "ruby_fluent_fluentd", ruby: true}
+          - {key: "ruby:sidekiq/sidekiq", id: "ruby_sidekiq_sidekiq", ruby: true}
+          - {key: "ruby:rubocop/rubocop", id: "ruby_rubocop_rubocop", ruby: true}
+          - {key: "ruby:ubicloud/ubicloud", id: "ruby_ubicloud_ubicloud", ruby: true}
+          - {key: "ruby:wpscanteam/wpscan", id: "ruby_wpscanteam_wpscan", ruby: true}
+          - {key: "kotlin:iamgio/quarkdown", id: "kotlin_iamgio_quarkdown", java: true}
+          - {key: "kotlin:JetBrains/ideavim", id: "kotlin_JetBrains_ideavim", java: true}
+          - {key: "kotlin:JetBrains/Exposed", id: "kotlin_JetBrains_Exposed", java: true}
+          - {key: "kotlin:tidain/YunX-Desktop", id: "kotlin_tidain_YunX-Desktop", java: true}
+          - {key: "kotlin:gotson/komga", id: "kotlin_gotson_komga", java: true}
+          - {key: "mixed:eugenp/tutorials", id: "mixed_eugenp_tutorials", java: true}
+          - {key: "mixed:alibaba/nacos", id: "mixed_alibaba_nacos", java: true}
+          - {key: "mixed:serverless/serverless", id: "mixed_serverless_serverless", go: true}
+          - {key: "mixed:affaan-m/ECC", id: "mixed_affaan-m_ECC", py: true}
+          - {key: "mixed:conductor-oss/conductor", id: "mixed_conductor-oss_conductor", java: true}
+          - {key: "mixed:ollama/ollama", id: "mixed_ollama_ollama", go: true}
+          - {key: "mixed:JuliusBrussee/caveman", id: "mixed_JuliusBrussee_caveman", go: true, py: true}
+          - {key: "mixed:halo-dev/halo", id: "mixed_halo-dev_halo", java: true}
+          - {key: "mixed:alibaba/open-code-review", id: "mixed_alibaba_open-code-review", go: true}
+          - {key: "mixed:iamgio/quarkdown", id: "mixed_iamgio_quarkdown", java: true}
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable yarn and pnpm (corepack)
+        run: corepack enable
+      - uses: actions/setup-go@v5
+        if: matrix.p.go
+        with:
+          go-version: stable
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.p.rust
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+        if: matrix.p.rust
+      - uses: actions/setup-java@v4
+        if: matrix.p.java
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: ruby/setup-ruby@v1
+        if: matrix.p.ruby
+        with:
+          ruby-version: "3.3"
+      - uses: shivammathur/setup-php@v2
+        if: matrix.p.php
+        with:
+          php-version: "8.3"
+          coverage: pcov
+          tools: composer
+      - uses: actions/setup-dotnet@v4
+        if: matrix.p.dotnet
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Install dotnet-coverage
+        if: matrix.p.dotnet
+        run: dotnet tool install --global dotnet-coverage
+      - name: Install CodeTwin (dev at f90a9dc) and test tooling
+        run: |
+          python -m pip install -q --upgrade pip
+          pip install -q "codetwin @ git+https://github.com/aaryagodbole/CodeTwin@f90a9dca2c8f73a480f86ec6336ab2a3794d3e7f" \
+            "pytest>=8,<9" pytest-cov "coverage>=7.6" pytest-timeout pytest-asyncio hypothesis
+      - name: Collect (${{ matrix.p.key }} ${{ matrix.shard }}/3)
+        working-directory: pilot/v5
+        run: |
+          set -o pipefail
+          python scale_collect.py --project "${{ matrix.p.key }}" --commits 30 --shard ${{ matrix.shard }}/3 \
+            --max-tests 40 --out data 2>&1 | tee collect.log
+          d=$(ls -d data/*_* 2>/dev/null | head -1); [ -n "$d" ] && mkdir -p "$d/logs" && cp collect.log "$d/logs/collect_${{ matrix.shard }}.log" || true
+      - name: Package data
+        if: always()
+        working-directory: pilot/v5
+        run: mkdir -p data && tar -czf sdata_${{ matrix.p.id }}_${{ matrix.shard }}.tar.gz data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdata_${{ matrix.p.id }}_${{ matrix.shard }}
+          path: pilot/v5/sdata_${{ matrix.p.id }}_${{ matrix.shard }}.tar.gz
+          retention-days: 90
