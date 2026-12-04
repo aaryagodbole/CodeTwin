@@ -238,11 +238,29 @@ Unlike RTS, \textit{test prioritisation} only reorders the tests and never drops
 
 We define the \textit{miss rate} as the fraction of changes on which at least one test that should have run was left out. A risk estimate is \textit{calibrated} if changes estimated as 5\% risky are missed about 5\% of the time. \textit{Conformal risk control} (CRC) finds a threshold on held-out data that keeps the expected miss rate below a target~\citep{angelopoulos2024crc}, provided calibration and future changes are exchangeable, which commits in time order need not be. \textit{Adaptive conformal inference} (ACI) therefore adjusts the level after each observed error, so that the long-run error rate follows the target under drift~\citep{gibbs2021aci}. \textit{Abstention} means that a system admits it is unsure~\citep{yadkori2024abstention}. Here it then asks for more tests. \textit{Mutation testing} seeds small faults (mutants), and a test kills a mutant if it fails on it, a common proxy for fault detection~\citep{jia2011mutation,just2014mutants}. Code that tests execute but would not notice breaking is \textit{covered but unchecked}, or pseudo-tested for whole methods~\citep{niedermayr2016will}. A \textit{semantic no-op} is a change that cannot alter what the program does, such as an edit to comments or formatting.
 \subsection{Motivating example}
-Fig.~\ref{fig:example} shows a small scenario. A pull request renames the field \texttt{price} of \texttt{orders.Order} in a shared library, and all of the library's tests pass. Four pieces of code depend on the field. \texttt{billing.total()} calls it statically, \texttt{vendor\_portal/pricing.py} in another repository uses it through an OpenAPI contract, \texttt{customer\_app/cart.py} is seen only at run time and has no tests, and \texttt{plugins.load()} reaches it through \texttt{getattr}, which static analysis cannot follow. The example is written in Python, but the same four kinds of link occur in every language we study: reflection in Java or C\#, a computed \texttt{import()} in JavaScript, \texttt{reflect} in Go (Table~\ref{tab:concepts}). A tool that follows only the static and declared links selects two tests and reports the change as ``verified''. The full design of CodeTwin AI would also point out the untested consumer and the unresolved call, report the risk they leave (here above a 5\% target) and suggest running more tests. The prototype we evaluate covers only the single-repository part of this, the static links, coverage and unresolved calls.
+Fig.~\ref{fig:example} shows a small scenario. A pull request renames the field \texttt{Price} of \texttt{orders.Order} in a Go service, and all of the service's tests pass. Four pieces of code depend on the field, in four languages and three repositories. \texttt{billing/total.go} in the same repository uses it statically, a TypeScript web client in another repository reads it through an OpenAPI contract, a Python analytics job in a third repository is seen to use it only at run time and has no tests, and a Java plugin loader reaches it through reflection, which static analysis cannot follow (Table~\ref{tab:concepts} lists the corresponding constructs in every language we study). A tool that follows only the static and declared links selects two tests and reports the change as ``verified''. The full design of CodeTwin AI would also point out the untested consumer and the unresolved call, report the risk they leave (here above a 5\% target) and suggest running more tests. Our evaluation covers the static links, coverage and unresolved calls within a repository, including repositories that mix languages, and the links from a library into a repository that depends on it; the contract links are part of the design but not evaluated.
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=\linewidth]{figures/example.png}}
-\caption{Impact map for renaming the field \texttt{orders.Order.price} (left), an illustrative scenario for the full design. Each link is labelled with how it was found: static analysis of the abstract syntax tree (AST), a declared OpenAPI contract, runtime observation, or unresolved (dotted line). The two test files marked ``selected'' are the selected tests, \texttt{cart.py} is a consumer in another repository that has no tests, and the node with a dashed border, \texttt{plugins.load()}, uses \texttt{getattr}, so its target is unknown}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+  n/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, text width=34mm, thick, fill=white},
+  t/.style={n, text width=27mm},
+  arr/.style={-{Stealth[length=1.8mm]}, semithick}]
+\node[n, line width=1.2pt] (chg) at (0,0) {\textbf{orders.Order.Price}\\ Go service: field renamed\\ (changed)};
+\node[n] (bil) at (5.2,2.4) {\textbf{billing/total.go}\\ same repository, Go};
+\node[n] (web) at (5.2,0.8) {\textbf{web/src/api/pricing.ts}\\ other repository, TypeScript};
+\node[n] (ana) at (5.2,-0.8) {\textbf{analytics/report.py}\\ other repository, Python,\\ no tests};
+\node[n, dashed] (plg) at (5.2,-2.4) {\textbf{plugins/Loader.java}\\ reflection: target unknown};
+\node[t] (tb) at (10.0,2.4) {\textbf{total\_test.go}\\ selected};
+\node[t] (tw) at (10.0,0.8) {\textbf{pricing.test.ts}\\ selected};
+\draw[arr] (chg.east) -- node[above, sloped, font=\scriptsize]{static (syntax tree)} (bil.west);
+\draw[arr] (chg.east) -- node[above, sloped, font=\scriptsize]{declared (OpenAPI)} (web.west);
+\draw[arr] (chg.east) -- node[below, sloped, font=\scriptsize]{runtime-observed} (ana.west);
+\draw[arr, densely dotted] (chg.east) -- node[below, sloped, font=\scriptsize]{unresolved} (plg.west);
+\draw[arr] (bil.east) -- node[above, font=\scriptsize]{covers} (tb.west);
+\draw[arr] (web.east) -- node[above, font=\scriptsize]{covers} (tw.west);
+\end{tikzpicture}}
+\caption{Impact map for renaming the field \texttt{Price} of \texttt{orders.Order} in a Go service (left), an illustrative scenario for the full design that spans four languages and three repositories. Each link is labelled with how it was found: static analysis of the syntax tree, a declared OpenAPI contract, runtime observation, or unresolved (dotted line). The two test files marked ``selected'' are the selected tests, \texttt{report.py} is a consumer that no test executes, and the node with a dashed border reaches the field through reflection, so its target is unknown}
 \label{fig:example}
 \end{figure}
 
@@ -412,13 +430,13 @@ The analysis runs locally, on the developer's machine or the CI runner, and no c
 \node[p, text width=25mm, minimum height=5mm] (lg2) at (5.1,-0.35) {proposed design};
 % layer 1
 \node[b] (diff) at (-4.1,-1.75) {\textbf{git diff}\\ changed lines};
-\node[b] (adp)  at (0,-1.75)    {\textbf{Language adapter}\\ imports, dynamic calls};
+\node[b] (adp)  at (0,-1.75)    {\textbf{Language adapters}\\ imports, unresolved calls};
 \node[b] (cov)  at (4.1,-1.75)  {\textbf{Per-test coverage}\\ native test runners};
 \node[b] (hst)  at (-4.1,-2.85) {\textbf{Version history}\\ co-change};
 \node[p] (con)  at (0,-2.85)    {\textbf{Contracts}\\ manifests, OpenAPI};
 \node[p, fill=yellow!8] (llm) at (4.1,-2.85) {\textbf{Model suggestions}\\ unresolved calls; verified first};
 % layer 2
-\node[b, text width=62mm] (grf) at (-2.05,-5.00) {\textbf{Import graph and line facts}\\ functions, dynamic calls, import-time lines};
+\node[b, text width=62mm] (grf) at (-2.05,-5.00) {\textbf{Dependency graph and line facts}\\ functions, unresolved calls, load-time lines};
 \node[p, text width=44mm] (sto) at (3.85,-5.00) {\textbf{Typed evidence store}\\ static, runtime, declared, suggested, unresolved};
 % layer 3
 \node[b] (fea) at (-4.1,-7.20) {\textbf{Impact features}\\ 7 per test file};
@@ -463,7 +481,7 @@ The analysis runs locally, on the developer's machine or the CI runner, and no c
 \draw[ar, dashed] (ab.south) -- (L4.north -| ab.south);
 \end{tikzpicture}%
 }
-\caption{Architecture and decision flow of CodeTwin AI. Layer~1 collects evidence about a change, and Layer~2 links it in a graph: in the prototype an import graph with line-level facts, in the full design a typed evidence store. Layer~3 calculates a score for each test file and selects tests within a budget or above a threshold calibrated on recent commits; if the estimated residual risk is above the target, it abstains to a broader run (rule-based uncertainty triggers are evaluated as an alternative). Layer~4 delivers the decision. Solid boxes are part of the research prototype evaluated in this paper; dashed boxes are proposed designs that this paper does not evaluate. Language adapters (Python: \texttt{ast}, pytest and coverage.py; other languages: tree-sitter and each language's own test runner and coverage tool, Section~\ref{sec:impl}) provide the same evidence, and everything above them is shared}
+\caption{Architecture and decision flow of CodeTwin AI. Layer~1 collects evidence about a change, and Layer~2 links it in a graph: in the prototype a dependency graph from the language adapters with line-level facts, in the full design a typed evidence store. Layer~3 calculates a score for each test file and selects tests within a budget or above a threshold calibrated on recent commits; if the estimated residual risk is above the target, it abstains to a broader run (rule-based uncertainty triggers are evaluated as an alternative). Layer~4 delivers the decision. Solid boxes are part of the research prototype evaluated in this paper; dashed boxes are proposed designs that this paper does not evaluate. Language adapters (Python: \texttt{ast}, pytest and coverage.py; other languages: tree-sitter and each language's own test runner and coverage tool, Section~\ref{sec:impl}) provide the same evidence, and everything above them is shared}
 \label{fig:arch}
 \end{figure}
 
