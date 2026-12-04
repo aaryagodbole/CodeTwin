@@ -23,17 +23,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [click-flask, validator-gin, yargsparser-yargs, jackson, regex-ripgrep]
-        shard: [0]
+        pair: [click-flask, validator-gin, yargsparser-yargs, jackson, serde-json]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
         include:
           - {pair: click-flask, py: true}
           - {pair: validator-gin, go: true}
           - {pair: yargsparser-yargs}
           - {pair: jackson, java: true}
-          - {pair: regex-ripgrep, rust: true}
+          - {pair: serde-json, rust: true}
     env:
-      SMOKE: "--smoke"
-      NSHARDS: "1"
+      SMOKE: ""
+      NSHARDS: "8"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

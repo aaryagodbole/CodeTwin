@@ -54,7 +54,7 @@ PAIRS = {
         "lib_lang": "javascript", "client_lang": "javascript", "max_tests": 60,
         "lib_setup": [["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"]],
         "client_setup": [["npm", "ci", "--no-audit", "--no-fund"]],
-        "swap": [("lib", ["npm", "run", "compile"]),
+        "swap": [("lib", ["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"]), ("lib", ["npm", "run", "compile"]),
                  ("client", ["npm", "install", "--no-save", "--no-audit", "--no-fund", "--install-links", "{lib}"])],
     },
     "jackson": {
@@ -64,11 +64,10 @@ PAIRS = {
                           "-Denforcer.skip=true", "-Dgpg.skip=true"])],
         "client_env": {"MAVEN_OPTS": "-Djackson.version.core={libver}"},
     },
-    "regex-ripgrep": {
-        "lib": "https://github.com/rust-lang/regex", "client": "https://github.com/BurntSushi/ripgrep",
+    "serde-json": {
+        "lib": "https://github.com/serde-rs/serde", "client": "https://github.com/serde-rs/json",
         "lib_lang": "rust", "client_lang": "rust", "max_tests": 60,
-        "cargo_patch": ['regex = {{ path = "{lib}" }}', 'regex-automata = {{ path = "{lib}/regex-automata" }}',
-                        'regex-syntax = {{ path = "{lib}/regex-syntax" }}'],
+        "cargo_patch": ['serde = {{ path = "{lib}/serde" }}', 'serde_derive = {{ path = "{lib}/serde_derive" }}'],
     },
 }
 
@@ -230,6 +229,11 @@ def main():
             rec["changed_symbols"] = symbols
             rec["crossrepo"] = crossrepo_evidence(pair, symbols, sorted(f for f in diff if lib_ad.is_source(f)))
             passing = sorted(t for t in universe if res_x.get(t) is True)
+            if not passing:
+                rl = pair.client / ".codetwin" / "runner.log"
+                tail = rl.read_text(errors="replace")[-2500:] if rl.exists() else "(no runner.log)"
+                print("[xrepo] no client test passed; runner output:\n" +
+                      "\n".join("[runner] " + x for x in tail.splitlines()[-30:]), flush=True)
             random.Random(int(x[:8], 16)).shuffle(functions)
             muts = []
             for f, fn in functions[:MUTANTS]:
