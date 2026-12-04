@@ -28,12 +28,13 @@ jobs:
         # of study-v5-xrepo.yml (invalid [patch] lines in 47279717214).
         # jackson and yargsparser-yargs of study-v5-xrepo.yml are repeated too (library not swapped into the client /
         # mutants recorded as build failures in 47279717214; see crossrepo_more.py)
-        pair: [esbuild-tsup, serde-json, jackson, yargsparser-yargs]
+        # run 47326415789 collected jackson; esbuild-tsup (no coverage provider), serde-json (serde_core not
+        # patched) and yargsparser-yargs (npm ci without a lockfile) are repeated with the fixes in crossrepo_more.py
+        pair: [esbuild-tsup, serde-json, yargsparser-yargs]
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
         include:
           - {pair: esbuild-tsup, go: true}
           - {pair: serde-json, rust: true}
-          - {pair: jackson, java: true}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:

@@ -66,6 +66,10 @@ MORE = {
                      "client_setup": [["pnpm", "install", "--frozen-lockfile"],
                                       ["pnpm", "install", "--frozen-lockfile", "--dir", "test"],
                                       ["pnpm", "run", "build"],
+                                      # 47326415789: tsup does not install vitest's coverage provider, and the
+                                      # runner asks for per-test coverage; add the one matching its vitest
+                                      ["sh", "-c", "pnpm add -D -w @vitest/coverage-v8@$(node -p "
+                                                   "\"require('vitest/package.json').version\")"],
                                       ["rm", "-rf", "node_modules/esbuild"],
                                       ["ln", "-s", "{lib}/npm/esbuild", "node_modules/esbuild"]],
                      "swap": [("lib", ["make", "esbuild"]),
@@ -81,6 +85,11 @@ MORE["esbuild-tsup"]["client_runner"] = {
 # serde-json (collected by study-v5-xrepo.yml) wrote its [patch] lines with doubled braces, which Pair.fmt does
 # not unescape, so Cargo.toml was invalid and no client test ran; it is collected again here with single braces
 SERDE_PATCH = ['serde = { path = "{lib}/serde" }', 'serde_derive = { path = "{lib}/serde_derive" }']
+# 47326415789: at the cutoff serde_json depends on serde_core (split out of serde in 1.0.220, present in all 40
+# library commits); left unpatched it came from crates.io, whose serde_core 1.0.229 pins serde_derive =1.0.229 and
+# conflicted with the patched serde_derive, so no client test built. Patch serde_core too, and resolve afresh for
+# every library commit, because the library's version changes along the history.
+SERDE_PATCH.append('serde_core = { path = "{lib}/serde_core" }')
 
 _orig_adapter = X.Pair.adapter
 
@@ -116,14 +125,19 @@ X.Pair.setup = setup
 X.Pair.adapter = adapter
 X.PAIRS.update(MORE)
 X.PAIRS["serde-json"]["cargo_patch"] = SERDE_PATCH
+X.PAIRS["serde-json"]["swap"] = [("client", ["rm", "-f", "Cargo.lock"])]
 # jackson (47279717214): -D in MAVEN_OPTS is a JVM system property, which the POM's own jackson.version.core
 # overrides, so databind kept the released core and no library mutant reached it (65 of 65 survived). MAVEN_ARGS
 # passes it as a command-line (user) property, which wins over the POM.
 X.PAIRS["jackson"]["client_env"] = {"MAVEN_ARGS": "-Djackson.version.core={libver}"}
 # yargs-parser (47279717214): a mutant is often not type-correct, tsc then exits non-zero (it still emits), and
 # 54 of 57 mutants were recorded as build failures; npm's pack of the library also ran tsc again via "prepare"
+# 47326415789: yargs-parser commits no package-lock.json, so `npm ci` refused (EUSAGE) and the swap failed for 34
+# of 40 changes; install from package.json instead
+NPM_LIB_INSTALL = ["npm", "install", "--no-audit", "--no-fund", "--ignore-scripts", "--no-package-lock"]
+X.PAIRS["yargsparser-yargs"]["lib_setup"] = [NPM_LIB_INSTALL]
 X.PAIRS["yargsparser-yargs"]["swap"] = [
-    ("lib", ["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"]),
+    ("lib", NPM_LIB_INSTALL),
     ("lib", ["sh", "-c", "rm -rf build && (npx tsc; test -f build/lib/index.js)"]),
     ("client", ["npm", "install", "--no-save", "--no-audit", "--no-fund", "--install-links", "--ignore-scripts",
                 "{lib}"])]
