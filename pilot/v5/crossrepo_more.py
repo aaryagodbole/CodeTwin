@@ -1,0 +1,85 @@
+"""Study v5, across repositories: further library -> client pairs, run with the collector of crossrepo_collect.py.
+
+Kept in its own file so that adding pairs does not restart the collection of the first five pairs. The only
+per-ecosystem part is how the client is built against the library's working tree (data below).
+
+Usage: python crossrepo_more.py --pair werkzeug-flask --commits 40 --shard 0/8 --out data
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import crossrepo_collect as X  # noqa: E402
+
+PIP = lambda: [("client", ["pip", "install", "-q", "--no-deps", "-e", "{lib}"])]  # noqa: E731
+
+MORE = {
+    "werkzeug-flask": {"lib": "https://github.com/pallets/werkzeug", "client": "https://github.com/pallets/flask",
+                       "lib_lang": "python", "client_lang": "python", "max_tests": 60,
+                       "client_setup": [["pip", "install", "-q", "-e", "."]], "swap": PIP()},
+    "urllib3-requests": {"lib": "https://github.com/urllib3/urllib3", "client": "https://github.com/psf/requests",
+                         "lib_lang": "python", "client_lang": "python", "max_tests": 60,
+                         "client_setup": [["pip", "install", "-q", "-e", "."], ["pip", "install", "-q", "pytest-httpbin", "trustme"]],
+                         "swap": PIP()},
+    "attrs-cattrs": {"lib": "https://github.com/python-attrs/attrs", "client": "https://github.com/python-attrs/cattrs",
+                     "lib_lang": "python", "client_lang": "python", "max_tests": 60,
+                     "client_setup": [["pip", "install", "-q", "-e", "."], ["pip", "install", "-q", "hypothesis", "immutables"]],
+                     "swap": PIP()},
+    "pflag-cobra": {"lib": "https://github.com/spf13/pflag", "client": "https://github.com/spf13/cobra",
+                    "lib_lang": "go", "client_lang": "go", "max_tests": 60,
+                    "swap": [("client", ["go", "mod", "edit", "-replace", "github.com/spf13/pflag={lib}"]),
+                             ("client", ["go", "mod", "tidy"])]},
+    "psr7-guzzle": {"lib": "https://github.com/guzzle/psr7", "client": "https://github.com/guzzle/guzzle",
+                    "lib_lang": "php", "client_lang": "php", "max_tests": 60,
+                    "client_setup": [["composer", "config", "repositories.psr7",
+                                      '{"type": "path", "url": "{lib}", "options": {"symlink": true, '
+                                      '"versions": {"guzzlehttp/psr7": "9.99.0"}}}'],
+                                     ["composer", "require", "guzzlehttp/psr7:9.99.0", "--no-interaction", "-W"]],
+                    "swap": []},
+    "rack-sinatra": {"lib": "https://github.com/rack/rack", "client": "https://github.com/sinatra/sinatra",
+                     "lib_lang": "ruby", "client_lang": "ruby", "max_tests": 60,
+                     "gemfile_override": "rack",
+                     "client_setup": [["bundle", "install", "--jobs", "4"]], "swap": []},
+    "serilog-console": {"lib": "https://github.com/serilog/serilog",
+                        "client": "https://github.com/serilog/serilog-sinks-console",
+                        "lib_lang": "csharp", "client_lang": "csharp", "max_tests": 60,
+                        "client_setup": [["dotnet", "remove", "src/Serilog.Sinks.Console/Serilog.Sinks.Console.csproj",
+                                          "package", "Serilog"],
+                                         ["dotnet", "add", "src/Serilog.Sinks.Console/Serilog.Sinks.Console.csproj",
+                                          "reference", "{lib}/src/Serilog/Serilog.csproj"]],
+                        "swap": []},
+    # across languages: the Go bundler esbuild and the TypeScript build tool vite, which runs the esbuild binary
+    "esbuild-vite": {"lib": "https://github.com/evanw/esbuild", "client": "https://github.com/vitejs/vite",
+                     "lib_lang": "go", "client_lang": "javascript", "max_tests": 60,
+                     "client_setup": [["pnpm", "install", "--frozen-lockfile"]],
+                     "swap": [("lib", ["go", "build", "-o", "{lib}/esbuild-bin", "./cmd/esbuild"])],
+                     "client_env": {"ESBUILD_BINARY_PATH": "{lib}/esbuild-bin"}},
+}
+
+_orig_setup = X.Pair.setup
+
+
+def setup(self):
+    # the setup commands may name the library's folder
+    spec = self.spec
+    for key in ("lib_setup", "client_setup"):
+        if key in spec:
+            spec[key] = [[self.fmt(c) for c in cmd] for cmd in spec[key]]
+    if spec.get("gemfile_override"):
+        gem = spec["gemfile_override"]
+        gf = self.client / "Gemfile"
+        text = gf.read_text(encoding="utf-8")
+        text = re.sub(rf"^\s*gem\s+['\"]{gem}['\"].*$", "", text, flags=re.M)
+        gf.write_text(text + f'\ngem "{gem}", path: "{self.lib}"\n', encoding="utf-8")
+    _orig_setup(self)
+
+
+X.Pair.setup = setup
+X.PAIRS.update(MORE)
+
+if __name__ == "__main__":
+    X.main()
