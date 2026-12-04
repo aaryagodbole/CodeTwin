@@ -1,187 +1,27 @@
 {
  "summary": {
-  "pairs": 15,
-  "pairs_with_client_visible_faults": 8,
+  "pairs": 12,
+  "pairs_with_client_visible_faults": 9,
   "macro_catch": {
    "library_only_ci": 0.0,
    "all_client_tests": 1.0,
    "codetwin": 1.0,
-   "random_same_size": 0.958760775783878,
+   "random_same_size": 0.9633429118078917,
    "codetwin_abstain": 1.0
   },
   "macro_cost": {
    "all_client_tests": 1.0,
-   "codetwin": 0.8556382275132273,
-   "codetwin_abstain": 0.9821428571428571
+   "codetwin": 0.871678424456202,
+   "codetwin_abstain": 0.9841269841269842
   },
-  "changes_with_client_visible_effect": 87,
+  "changes_with_client_visible_effect": 92,
   "usable_changes": 360,
   "misses_flagged": 0,
   "misses_silent": 0,
-  "macro_test_recall": 0.9388422035480859,
+  "macro_test_recall": 0.9456375142649652,
   "silent_test_misses": 7
  },
  "pairs": [
-  {
-   "pair": "click-flask",
-   "lib_lang": "python",
-   "client_lang": "python",
-   "changes": 40,
-   "usable_changes": 40,
-   "universe": 27,
-   "changes_with_client_visible_effect": 16,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 18,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": 1.0,
-    "codetwin": 1.0,
-    "random_same_size": 0.9157961380183602,
-    "codetwin_abstain": 1.0
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.814814814814814,
-    "codetwin_abstain": 1.0
-   },
-   "test_recall": 0.7222222222222222,
-   "gt_tests": 36,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 1.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
-   "pair": "jackson",
-   "lib_lang": "java",
-   "client_lang": "java",
-   "changes": 40,
-   "usable_changes": 40,
-   "universe": 25,
-   "changes_with_client_visible_effect": 0,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 1.0,
-    "codetwin_abstain": 1.0
-   },
-   "test_recall": null,
-   "gt_tests": 0,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 1.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
-   "pair": "serde-json",
-   "lib_lang": "rust",
-   "client_lang": "rust",
-   "changes": 40,
-   "usable_changes": 0,
-   "universe": 7,
-   "changes_with_client_visible_effect": 0,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.0,
-    "codetwin_abstain": 0.0
-   },
-   "test_recall": null,
-   "gt_tests": 0,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
-   "pair": "validator-gin",
-   "lib_lang": "go",
-   "client_lang": "go",
-   "changes": 40,
-   "usable_changes": 40,
-   "universe": 40,
-   "changes_with_client_visible_effect": 2,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 3,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": 1.0,
-    "codetwin": 1.0,
-    "random_same_size": 1.0,
-    "codetwin_abstain": 1.0
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.875,
-    "codetwin_abstain": 1.0
-   },
-   "test_recall": 1.0,
-   "gt_tests": 22,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 1.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
-   "pair": "yargsparser-yargs",
-   "lib_lang": "javascript",
-   "client_lang": "javascript",
-   "changes": 40,
-   "usable_changes": 40,
-   "universe": 15,
-   "changes_with_client_visible_effect": 0,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.4666666666666665,
-    "codetwin_abstain": 1.0
-   },
-   "test_recall": null,
-   "gt_tests": 0,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 1.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
   {
    "pair": "attrs-cattrs",
    "lib_lang": "python",
@@ -215,12 +55,44 @@
    "misses": []
   },
   {
-   "pair": "esbuild-vite",
+   "pair": "click-flask",
+   "lib_lang": "python",
+   "client_lang": "python",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 27,
+   "changes_with_client_visible_effect": 16,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 18,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 0.9157961380183602,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.814814814814814,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 0.7222222222222222,
+   "gt_tests": 36,
+   "silent_test_misses": 0,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "esbuild-tsup",
    "lib_lang": "go",
    "client_lang": "javascript",
    "changes": 40,
    "usable_changes": 0,
-   "universe": 60,
+   "universe": 10,
    "changes_with_client_visible_effect": 0,
    "changes_with_behaviour_change": 0,
    "client_visible_mutants": 0,
@@ -242,6 +114,38 @@
    "behaviour_tests": 0,
    "behaviour_tests_selected": 0,
    "abstention_rate": 0.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "jackson",
+   "lib_lang": "java",
+   "client_lang": "java",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 25,
+   "changes_with_client_visible_effect": 5,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 6,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 26,
+   "silent_test_misses": 0,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 1.0,
    "misses_flagged": 0,
    "misses_silent": 0,
    "misses": []
@@ -279,38 +183,6 @@
    "misses": []
   },
   {
-   "pair": "psr7-guzzle",
-   "lib_lang": "php",
-   "client_lang": "php",
-   "changes": 40,
-   "usable_changes": 0,
-   "universe": 59,
-   "changes_with_client_visible_effect": 0,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.0,
-    "codetwin_abstain": 0.0
-   },
-   "test_recall": null,
-   "gt_tests": 0,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
    "pair": "rack-sinatra",
    "lib_lang": "ruby",
    "client_lang": "ruby",
@@ -338,6 +210,38 @@
    "behaviour_tests": 1,
    "behaviour_tests_selected": 1,
    "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "serde-json",
+   "lib_lang": "rust",
+   "client_lang": "rust",
+   "changes": 40,
+   "usable_changes": 0,
+   "universe": 7,
+   "changes_with_client_visible_effect": 0,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 0,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": null,
+    "codetwin": null,
+    "random_same_size": null,
+    "codetwin_abstain": null
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.0,
+    "codetwin_abstain": 0.0
+   },
+   "test_recall": null,
+   "gt_tests": 0,
+   "silent_test_misses": 0,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 0.0,
    "misses_flagged": 0,
    "misses_silent": 0,
    "misses": []
@@ -407,6 +311,38 @@
    "misses": []
   },
   {
+   "pair": "validator-gin",
+   "lib_lang": "go",
+   "client_lang": "go",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 40,
+   "changes_with_client_visible_effect": 2,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 3,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.875,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 22,
+   "silent_test_misses": 0,
+   "behaviour_tests": 0,
+   "behaviour_tests_selected": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
    "pair": "werkzeug-flask",
    "lib_lang": "python",
    "client_lang": "python",
@@ -439,12 +375,12 @@
    "misses": []
   },
   {
-   "pair": "esbuild-tsup",
-   "lib_lang": "go",
+   "pair": "yargsparser-yargs",
+   "lib_lang": "javascript",
    "client_lang": "javascript",
    "changes": 40,
-   "usable_changes": 0,
-   "universe": 10,
+   "usable_changes": 40,
+   "universe": 15,
    "changes_with_client_visible_effect": 0,
    "changes_with_behaviour_change": 0,
    "client_visible_mutants": 0,
@@ -457,47 +393,15 @@
    },
    "cost": {
     "all_client_tests": 1.0,
-    "codetwin": 0.0,
-    "codetwin_abstain": 0.0
+    "codetwin": 0.4666666666666665,
+    "codetwin_abstain": 1.0
    },
    "test_recall": null,
    "gt_tests": 0,
    "silent_test_misses": 0,
    "behaviour_tests": 0,
    "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
-   "misses_flagged": 0,
-   "misses_silent": 0,
-   "misses": []
-  },
-  {
-   "pair": "psr7-guzzle",
-   "lib_lang": "php",
-   "client_lang": "php",
-   "changes": 40,
-   "usable_changes": 0,
-   "universe": 59,
-   "changes_with_client_visible_effect": 0,
-   "changes_with_behaviour_change": 0,
-   "client_visible_mutants": 0,
-   "catch": {
-    "library_only_ci": 0.0,
-    "all_client_tests": null,
-    "codetwin": null,
-    "random_same_size": null,
-    "codetwin_abstain": null
-   },
-   "cost": {
-    "all_client_tests": 1.0,
-    "codetwin": 0.0,
-    "codetwin_abstain": 0.0
-   },
-   "test_recall": null,
-   "gt_tests": 0,
-   "silent_test_misses": 0,
-   "behaviour_tests": 0,
-   "behaviour_tests_selected": 0,
-   "abstention_rate": 0.0,
+   "abstention_rate": 1.0,
    "misses_flagged": 0,
    "misses_silent": 0,
    "misses": []
