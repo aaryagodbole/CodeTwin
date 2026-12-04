@@ -145,7 +145,9 @@ def build_change(meta, rec, prev, cur, hist):
 
     # ---------- ground truth 2: seeded faults (killed mutants; killers restricted to the universe)
     U = set(universe)
-    mutants = [{"file": m["file"], "line": m["line"], "op": m["op"], "killers": sorted(set(m["killers"]) & U)}
+    # v5 records extreme mutants (a whole function body replaced), which carry no single line or operator
+    mutants = [{"file": m["file"], "line": m.get("line"), "op": m.get("op", "extreme"),
+                "killers": sorted(set(m["killers"]) & U)}
                for m in rec.get("mutants", []) if m["status"] == "killed" and set(m["killers"]) & U]
 
     # ---------- evidence available BEFORE running the tests of this change

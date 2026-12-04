@@ -1,0 +1,266 @@
+{
+ "summary": {
+  "pairs": 8,
+  "pairs_with_client_visible_faults": 6,
+  "macro_catch": {
+   "library_only_ci": 0.0,
+   "all_client_tests": 1.0,
+   "codetwin": 1.0,
+   "random_same_size": 0.9590483447087773,
+   "codetwin_abstain": 1.0
+  },
+  "macro_cost": {
+   "all_client_tests": 1.0,
+   "codetwin": 0.8592151675485007,
+   "codetwin_abstain": 0.9761904761904762
+  },
+  "changes_with_client_visible_effect": 69,
+  "usable_changes": 200,
+  "misses_flagged": 0,
+  "misses_silent": 0,
+  "macro_test_recall": 0.9647525676937443,
+  "silent_test_misses": 7
+ },
+ "pairs": [
+  {
+   "pair": "attrs-cattrs",
+   "lib_lang": "python",
+   "client_lang": "python",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 60,
+   "changes_with_client_visible_effect": 10,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 12,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 0.9842026652448382,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.9166666666666667,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 67,
+   "silent_test_misses": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "esbuild-vite",
+   "lib_lang": "go",
+   "client_lang": "javascript",
+   "changes": 40,
+   "usable_changes": 0,
+   "universe": 60,
+   "changes_with_client_visible_effect": 0,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 0,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": null,
+    "codetwin": null,
+    "random_same_size": null,
+    "codetwin_abstain": null
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.0,
+    "codetwin_abstain": 0.0
+   },
+   "test_recall": null,
+   "gt_tests": 0,
+   "silent_test_misses": 0,
+   "abstention_rate": 0.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "pflag-cobra",
+   "lib_lang": "go",
+   "client_lang": "go",
+   "changes": 40,
+   "usable_changes": 35,
+   "universe": 17,
+   "changes_with_client_visible_effect": 12,
+   "changes_with_behaviour_change": 1,
+   "client_visible_mutants": 17,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 52,
+   "silent_test_misses": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "psr7-guzzle",
+   "lib_lang": "php",
+   "client_lang": "php",
+   "changes": 40,
+   "usable_changes": 0,
+   "universe": 59,
+   "changes_with_client_visible_effect": 0,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 0,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": null,
+    "codetwin": null,
+    "random_same_size": null,
+    "codetwin_abstain": null
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.0,
+    "codetwin_abstain": 0.0
+   },
+   "test_recall": null,
+   "gt_tests": 0,
+   "silent_test_misses": 0,
+   "abstention_rate": 0.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "rack-sinatra",
+   "lib_lang": "ruby",
+   "client_lang": "ruby",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 60,
+   "changes_with_client_visible_effect": 11,
+   "changes_with_behaviour_change": 1,
+   "client_visible_mutants": 12,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 0.777400531818539,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.5666666666666665,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 66,
+   "silent_test_misses": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "serilog-console",
+   "lib_lang": "csharp",
+   "client_lang": "csharp",
+   "changes": 40,
+   "usable_changes": 7,
+   "universe": 7,
+   "changes_with_client_visible_effect": 7,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 12,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.857142857142857,
+    "codetwin_abstain": 0.857142857142857
+   },
+   "test_recall": 0.8571428571428571,
+   "gt_tests": 49,
+   "silent_test_misses": 7,
+   "abstention_rate": 0.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "urllib3-requests",
+   "lib_lang": "python",
+   "client_lang": "python",
+   "changes": 40,
+   "usable_changes": 40,
+   "universe": 9,
+   "changes_with_client_visible_effect": 14,
+   "changes_with_behaviour_change": 0,
+   "client_visible_mutants": 19,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 1.0,
+   "gt_tests": 29,
+   "silent_test_misses": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  },
+  {
+   "pair": "werkzeug-flask",
+   "lib_lang": "python",
+   "client_lang": "python",
+   "changes": 40,
+   "usable_changes": 38,
+   "universe": 27,
+   "changes_with_client_visible_effect": 15,
+   "changes_with_behaviour_change": 1,
+   "client_visible_mutants": 18,
+   "catch": {
+    "library_only_ci": 0.0,
+    "all_client_tests": 1.0,
+    "codetwin": 1.0,
+    "random_same_size": 0.9926868711892867,
+    "codetwin_abstain": 1.0
+   },
+   "cost": {
+    "all_client_tests": 1.0,
+    "codetwin": 0.814814814814814,
+    "codetwin_abstain": 1.0
+   },
+   "test_recall": 0.9313725490196079,
+   "gt_tests": 102,
+   "silent_test_misses": 0,
+   "abstention_rate": 1.0,
+   "misses_flagged": 0,
+   "misses_silent": 0,
+   "misses": []
+  }
+ ]
+}

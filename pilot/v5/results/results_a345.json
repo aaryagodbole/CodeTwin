@@ -1,0 +1,890 @@
+{
+ "training": "lolo",
+ "groups": {
+  "php": [
+   "single_carbon"
+  ],
+  "python": [
+   "click",
+   "dateutil",
+   "itsdangerous",
+   "marshmallow",
+   "pygments",
+   "rich",
+   "sqlglot",
+   "toolz"
+  ],
+  "mixed": [
+   "mixed_authelia",
+   "mixed_locust",
+   "mixed_mitmproxy",
+   "mixed_mlflow",
+   "mixed_navidrome"
+  ],
+  "go": [
+   "single_echo",
+   "single_gin"
+  ],
+  "javascript": [
+   "single_axios",
+   "single_h3"
+  ],
+  "rust": [
+   "single_regex",
+   "single_serde_json"
+  ],
+  "java": [
+   "single_gson",
+   "single_jackson-core"
+  ],
+  "csharp": [],
+  "ruby": [
+   "single_rake"
+  ]
+ },
+ "A5_price_tag": {
+  "python": {
+   "changes": 602,
+   "misses": 61,
+   "dynamic_call": {
+    "delta": -0.060148682135616124,
+    "ci": [
+     -0.12220309810671257,
+     0.0425559946553128
+    ],
+    "share_of_misses_with_k": 0.01639344262295082,
+    "fires": 0.03820598006644518
+   },
+   "untested_change": {
+    "delta": -0.037569721115537844,
+    "ci": [
+     -0.09175285149706036,
+     0.02262777983150767
+    ],
+    "share_of_misses_with_k": 0.11475409836065574,
+    "fires": 0.16611295681063123
+   },
+   "static_runtime_conflict": {
+    "delta": 0.0029671332927571625,
+    "ci": [
+     -0.05753012552962753,
+     0.07062547654493126
+    ],
+    "share_of_misses_with_k": 0.18032786885245902,
+    "fires": 0.1760797342192691
+   },
+   "module_level_change": {
+    "delta": -0.028100775193798444,
+    "ci": [
+     -0.07455331123447209,
+     0.019737971835670293
+    ],
+    "share_of_misses_with_k": 0.36065573770491804,
+    "fires": 0.42857142857142855
+   },
+   "risk": {
+    "delta": 0.2486197049024274,
+    "ci": [
+     0.19125193952447667,
+     0.30857997915441654
+    ],
+    "share_of_misses_with_k": 0.9344262295081968,
+    "fires": 0.3654485049833887
+   }
+  },
+  "mixed": {
+   "changes": 174,
+   "misses": 24,
+   "dynamic_call": {
+    "delta": -0.14201183431952663,
+    "ci": [
+     -0.19757891624159088,
+     -0.0935672514619883
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.028735632183908046
+   },
+   "untested_change": {
+    "delta": 0.030129725205746957,
+    "ci": [
+     -0.07330867232183022,
+     0.13047195859695856
+    ],
+    "share_of_misses_with_k": 0.6666666666666666,
+    "fires": 0.6149425287356322
+   },
+   "static_runtime_conflict": {
+    "delta": -0.05864197530864197,
+    "ci": [
+     -0.18404907975460122,
+     0.14759036144578314
+    ],
+    "share_of_misses_with_k": 0.041666666666666664,
+    "fires": 0.06896551724137931
+   },
+   "module_level_change": {
+    "delta": 0.1437908496732026,
+    "ci": [
+     0.03513071895424838,
+     0.25589497526711885
+    ],
+    "share_of_misses_with_k": 0.6666666666666666,
+    "fires": 0.41379310344827586
+   },
+   "risk": {
+    "delta": 0.042683777374808204,
+    "ci": [
+     -0.0641025641025641,
+     0.15441072688779112
+    ],
+    "share_of_misses_with_k": 0.4583333333333333,
+    "fires": 0.3850574712643678
+   }
+  },
+  "javascript": {
+   "changes": 96,
+   "misses": 9,
+   "dynamic_call": {
+    "delta": null,
+    "ci": null,
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.0
+   },
+   "untested_change": {
+    "delta": -0.225,
+    "ci": [
+     -0.3611111111111111,
+     -0.10256410256410256
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.5833333333333334
+   },
+   "static_runtime_conflict": {
+    "delta": 0.11208791208791209,
+    "ci": [
+     -0.1348314606741573,
+     0.5806451612903225
+    ],
+    "share_of_misses_with_k": 0.1111111111111111,
+    "fires": 0.052083333333333336
+   },
+   "module_level_change": {
+    "delta": 0.0965217391304348,
+    "ci": [
+     -0.013227513227513227,
+     0.21307573231721832
+    ],
+    "share_of_misses_with_k": 0.7777777777777778,
+    "fires": 0.5208333333333334
+   },
+   "risk": {
+    "delta": null,
+    "ci": null,
+    "share_of_misses_with_k": 1.0,
+    "fires": 1.0
+   }
+  },
+  "php": {
+   "changes": 41,
+   "misses": 5,
+   "dynamic_call": {
+    "delta": 0.1284722222222222,
+    "ci": [
+     -0.1388888888888889,
+     0.4611111111111111
+    ],
+    "share_of_misses_with_k": 0.4,
+    "fires": 0.21951219512195122
+   },
+   "untested_change": {
+    "delta": 0.0888888888888889,
+    "ci": [
+     -0.19444444444444445,
+     0.5523809523809523
+    ],
+    "share_of_misses_with_k": 0.2,
+    "fires": 0.12195121951219512
+   },
+   "static_runtime_conflict": {
+    "delta": -0.178743961352657,
+    "ci": [
+     -0.4,
+     0.024509803921568624
+    ],
+    "share_of_misses_with_k": 0.2,
+    "fires": 0.5609756097560976
+   },
+   "module_level_change": {
+    "delta": -0.02903225806451612,
+    "ci": [
+     -0.22580645161290322,
+     0.22689075630252098
+    ],
+    "share_of_misses_with_k": 0.2,
+    "fires": 0.24390243902439024
+   },
+   "risk": {
+    "delta": 0.21,
+    "ci": [
+     -0.004761904761904773,
+     0.4444444444444444
+    ],
+    "share_of_misses_with_k": 0.8,
+    "fires": 0.3902439024390244
+   }
+  },
+  "go": {
+   "changes": 94,
+   "misses": 2,
+   "dynamic_call": {
+    "delta": 0.18876404494382024,
+    "ci": [
+     -0.03296703296703297,
+     0.6556776556776557
+    ],
+    "share_of_misses_with_k": 0.5,
+    "fires": 0.05319148936170213
+   },
+   "untested_change": {
+    "delta": 0.09934640522875816,
+    "ci": [
+     -0.03409090909090909,
+     0.3633720930232558
+    ],
+    "share_of_misses_with_k": 0.5,
+    "fires": 0.09574468085106383
+   },
+   "static_runtime_conflict": {
+    "delta": null,
+    "ci": null,
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.0
+   },
+   "module_level_change": {
+    "delta": 0.0880952380952381,
+    "ci": [
+     -0.03409090909090909,
+     0.3333333333333333
+    ],
+    "share_of_misses_with_k": 0.5,
+    "fires": 0.10638297872340426
+   },
+   "risk": {
+    "delta": -0.021505376344086023,
+    "ci": [
+     -0.05434782608695652,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.010638297872340425
+   }
+  },
+  "java": {
+   "changes": 93,
+   "misses": 7,
+   "dynamic_call": {
+    "delta": -0.07777777777777778,
+    "ci": [
+     -0.1348314606741573,
+     -0.022988505747126436
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.03225806451612903
+   },
+   "untested_change": {
+    "delta": -0.14,
+    "ci": [
+     -0.24444444444444444,
+     -0.047619047619047616
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.46236559139784944
+   },
+   "static_runtime_conflict": {
+    "delta": -0.07865168539325842,
+    "ci": [
+     -0.13636363636363635,
+     -0.023255813953488372
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.043010752688172046
+   },
+   "module_level_change": {
+    "delta": -0.10144927536231885,
+    "ci": [
+     -0.1791044776119403,
+     -0.031746031746031744
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.25806451612903225
+   },
+   "risk": {
+    "delta": 0.0958904109589041,
+    "ci": [
+     0.03076923076923077,
+     0.16666666666666666
+    ],
+    "share_of_misses_with_k": 1.0,
+    "fires": 0.7849462365591398
+   }
+  },
+  "ruby": {
+   "changes": 43,
+   "misses": 3,
+   "dynamic_call": {
+    "delta": -0.07142857142857142,
+    "ci": [
+     -0.16666666666666666,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.023255813953488372
+   },
+   "untested_change": {
+    "delta": 0.1875,
+    "ci": [
+     0.0,
+     0.4
+    ],
+    "share_of_misses_with_k": 1.0,
+    "fires": 0.37209302325581395
+   },
+   "static_runtime_conflict": {
+    "delta": -0.2,
+    "ci": [
+     -0.42857142857142855,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.6511627906976745
+   },
+   "module_level_change": {
+    "delta": null,
+    "ci": null,
+    "share_of_misses_with_k": 1.0,
+    "fires": 1.0
+   },
+   "risk": {
+    "delta": 0.125,
+    "ci": [
+     0.0,
+     0.2727272727272727
+    ],
+    "share_of_misses_with_k": 1.0,
+    "fires": 0.5581395348837209
+   }
+  },
+  "rust": {
+   "changes": 96,
+   "misses": 2,
+   "dynamic_call": {
+    "delta": null,
+    "ci": null,
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.0
+   },
+   "untested_change": {
+    "delta": 0.007142857142857145,
+    "ci": [
+     -0.05084745762711865,
+     0.07317073170731707
+    ],
+    "share_of_misses_with_k": 0.5,
+    "fires": 0.4166666666666667
+   },
+   "static_runtime_conflict": {
+    "delta": 0.03194103194103194,
+    "ci": [
+     -0.0375,
+     0.14285714285714285
+    ],
+    "share_of_misses_with_k": 0.5,
+    "fires": 0.22916666666666666
+   },
+   "module_level_change": {
+    "delta": -0.021505376344086023,
+    "ci": [
+     -0.05434782608695652,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.03125
+   },
+   "risk": {
+    "delta": -0.023255813953488372,
+    "ci": [
+     -0.058823529411764705,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.10416666666666667
+   }
+  }
+ },
+ "A4_drift_alarm": {
+  "0.05": {
+   "python": {
+    "projects": 8,
+    "test_changes": 602,
+    "alarms": 8,
+    "violation_periods": 10,
+    "periods_caught": 10,
+    "false_alarms": 0,
+    "static_miss": 0.06976744186046512
+   },
+   "mixed": {
+    "projects": 5,
+    "test_changes": 174,
+    "alarms": 1,
+    "violation_periods": 4,
+    "periods_caught": 2,
+    "false_alarms": 0,
+    "static_miss": 0.05747126436781609
+   },
+   "javascript": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0
+   },
+   "php": {
+    "projects": 1,
+    "test_changes": 41,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.07317073170731707
+   },
+   "go": {
+    "projects": 2,
+    "test_changes": 94,
+    "alarms": 3,
+    "violation_periods": 3,
+    "periods_caught": 3,
+    "false_alarms": 0,
+    "static_miss": 0.14893617021276595
+   },
+   "java": {
+    "projects": 2,
+    "test_changes": 93,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0
+   },
+   "ruby": {
+    "projects": 1,
+    "test_changes": 43,
+    "alarms": 8,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.5813953488372093
+   },
+   "rust": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.020833333333333332
+   }
+  },
+  "0.1": {
+   "python": {
+    "projects": 8,
+    "test_changes": 602,
+    "alarms": 7,
+    "violation_periods": 12,
+    "periods_caught": 4,
+    "false_alarms": 0,
+    "static_miss": 0.11627906976744186
+   },
+   "mixed": {
+    "projects": 5,
+    "test_changes": 174,
+    "alarms": 4,
+    "violation_periods": 5,
+    "periods_caught": 2,
+    "false_alarms": 3,
+    "static_miss": 0.16091954022988506
+   },
+   "javascript": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.010416666666666666
+   },
+   "php": {
+    "projects": 1,
+    "test_changes": 41,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0975609756097561
+   },
+   "go": {
+    "projects": 2,
+    "test_changes": 94,
+    "alarms": 3,
+    "violation_periods": 6,
+    "periods_caught": 6,
+    "false_alarms": 0,
+    "static_miss": 0.18085106382978725
+   },
+   "java": {
+    "projects": 2,
+    "test_changes": 93,
+    "alarms": 1,
+    "violation_periods": 2,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.07526881720430108
+   },
+   "ruby": {
+    "projects": 1,
+    "test_changes": 43,
+    "alarms": 8,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.5813953488372093
+   },
+   "rust": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.020833333333333332
+   }
+  },
+  "0.2": {
+   "python": {
+    "projects": 8,
+    "test_changes": 602,
+    "alarms": 10,
+    "violation_periods": 10,
+    "periods_caught": 6,
+    "false_alarms": 2,
+    "static_miss": 0.19435215946843853
+   },
+   "mixed": {
+    "projects": 5,
+    "test_changes": 174,
+    "alarms": 8,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 4,
+    "static_miss": 0.29310344827586204
+   },
+   "javascript": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.041666666666666664
+   },
+   "php": {
+    "projects": 1,
+    "test_changes": 41,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.17073170731707318
+   },
+   "go": {
+    "projects": 2,
+    "test_changes": 94,
+    "alarms": 3,
+    "violation_periods": 3,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.30851063829787234
+   },
+   "java": {
+    "projects": 2,
+    "test_changes": 93,
+    "alarms": 1,
+    "violation_periods": 4,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.13978494623655913
+   },
+   "ruby": {
+    "projects": 1,
+    "test_changes": 43,
+    "alarms": 6,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.5813953488372093
+   },
+   "rust": {
+    "projects": 2,
+    "test_changes": 96,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.052083333333333336
+   }
+  }
+ },
+ "A3_error_budget": {
+  "0.05": {
+   "python": {
+    "windows": 20,
+    "over_budget_budget": 18,
+    "over_budget_fixed": 13,
+    "misses_budget": 1.85,
+    "misses_fixed": 2.1,
+    "saved_budget": 0.38653212408384363,
+    "saved_fixed": 0.4776828295096851
+   },
+   "mixed": {
+    "windows": 3,
+    "over_budget_budget": 2,
+    "over_budget_fixed": 2,
+    "misses_budget": 1.6666666666666667,
+    "misses_fixed": 2.3333333333333335,
+    "saved_budget": 0.3966361499390584,
+    "saved_fixed": 0.7305121120185503
+   },
+   "javascript": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 0.5,
+    "misses_fixed": 0.0,
+    "saved_budget": 0.58267551969935,
+    "saved_fixed": 0.4822956412440871
+   },
+   "php": {
+    "windows": 1,
+    "over_budget_budget": 1,
+    "over_budget_fixed": 1,
+    "misses_budget": 2.0,
+    "misses_fixed": 2.0,
+    "saved_budget": 0.34436761913606334,
+    "saved_fixed": 0.7194760854709639
+   },
+   "go": {
+    "windows": 2,
+    "over_budget_budget": 2,
+    "over_budget_fixed": 2,
+    "misses_budget": 2.0,
+    "misses_fixed": 6.0,
+    "saved_budget": 0.07339838258616581,
+    "saved_fixed": 0.8957066012822736
+   },
+   "java": {
+    "windows": 2,
+    "over_budget_budget": 1,
+    "over_budget_fixed": 0,
+    "misses_budget": 1.0,
+    "misses_fixed": 0.0,
+    "saved_budget": 0.8875909892564589,
+    "saved_fixed": 0.8230130179435575
+   },
+   "ruby": {
+    "windows": 1,
+    "over_budget_budget": 1,
+    "over_budget_fixed": 1,
+    "misses_budget": 2.0,
+    "misses_fixed": 19.0,
+    "saved_budget": 0.13333333333333333,
+    "saved_fixed": 0.969180139037433
+   },
+   "rust": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 0.5,
+    "misses_fixed": 0.0,
+    "saved_budget": 0.946419165588057,
+    "saved_fixed": 0.9162736575047684
+   },
+   "_macro": {
+    "misses_budget": 1.4395833333333332,
+    "misses_fixed": 3.9291666666666667,
+    "saved_budget": 0.46886916045279137,
+    "saved_fixed": 0.7517675105014149
+   }
+  },
+  "0.1": {
+   "python": {
+    "windows": 20,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 9,
+    "misses_budget": 2.95,
+    "misses_fixed": 3.5,
+    "saved_budget": 0.4036465520706056,
+    "saved_fixed": 0.5309694815489169
+   },
+   "mixed": {
+    "windows": 3,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 1,
+    "misses_budget": 3.0,
+    "misses_fixed": 3.3333333333333335,
+    "saved_budget": 0.6245477475860597,
+    "saved_fixed": 0.803243332740691
+   },
+   "javascript": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 1.5,
+    "misses_fixed": 0.5,
+    "saved_budget": 0.8432516789105097,
+    "saved_fixed": 0.7567902892121481
+   },
+   "php": {
+    "windows": 1,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 3.0,
+    "misses_fixed": 2.0,
+    "saved_budget": 0.6625387020134643,
+    "saved_fixed": 0.7318127368444138
+   },
+   "go": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 2,
+    "misses_budget": 3.0,
+    "misses_fixed": 7.0,
+    "saved_budget": 0.3248600580825831,
+    "saved_fixed": 0.8972849189356594
+   },
+   "java": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 1.5,
+    "misses_fixed": 1.5,
+    "saved_budget": 0.7751753237075779,
+    "saved_fixed": 0.9329958668959932
+   },
+   "ruby": {
+    "windows": 1,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 1,
+    "misses_budget": 3.0,
+    "misses_fixed": 19.0,
+    "saved_budget": 0.22778678842683747,
+    "saved_fixed": 0.969180139037433
+   },
+   "rust": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 1.0,
+    "misses_fixed": 0.0,
+    "saved_budget": 0.970260590435835,
+    "saved_fixed": 0.9663163633033245
+   },
+   "_macro": {
+    "misses_budget": 2.36875,
+    "misses_fixed": 4.604166666666667,
+    "saved_budget": 0.604008430154184,
+    "saved_fixed": 0.8235741410648225
+   }
+  },
+  "0.2": {
+   "python": {
+    "windows": 20,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 5,
+    "misses_budget": 5.95,
+    "misses_fixed": 5.85,
+    "saved_budget": 0.5291436032994512,
+    "saved_fixed": 0.5723487772148013
+   },
+   "mixed": {
+    "windows": 3,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 1,
+    "misses_budget": 6.0,
+    "misses_fixed": 7.666666666666667,
+    "saved_budget": 0.699494762725865,
+    "saved_fixed": 0.8912895196160321
+   },
+   "javascript": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 3.0,
+    "misses_fixed": 1.0,
+    "saved_budget": 0.8993806150116546,
+    "saved_fixed": 0.9088903753652897
+   },
+   "php": {
+    "windows": 1,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 6.0,
+    "misses_fixed": 4.0,
+    "saved_budget": 0.7681932131650254,
+    "saved_fixed": 0.7381453752535985
+   },
+   "go": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 2,
+    "misses_budget": 6.0,
+    "misses_fixed": 10.0,
+    "saved_budget": 0.542837338238681,
+    "saved_fixed": 0.9039990979187046
+   },
+   "java": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 3.0,
+    "misses_fixed": 3.0,
+    "saved_budget": 0.924915509838585,
+    "saved_fixed": 0.9361710173374905
+   },
+   "ruby": {
+    "windows": 1,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 1,
+    "misses_budget": 6.0,
+    "misses_fixed": 19.0,
+    "saved_budget": 0.39158861137148804,
+    "saved_fixed": 0.969180139037433
+   },
+   "rust": {
+    "windows": 2,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": 3.0,
+    "misses_fixed": 0.0,
+    "saved_budget": 0.9773093614540304,
+    "saved_fixed": 0.9663163633033245
+   },
+   "_macro": {
+    "misses_budget": 4.86875,
+    "misses_fixed": 6.314583333333333,
+    "saved_budget": 0.7166078768880976,
+    "saved_fixed": 0.8607925831308343
+   }
+  }
+ }
+}

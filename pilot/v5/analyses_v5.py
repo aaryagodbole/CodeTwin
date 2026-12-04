@@ -193,8 +193,15 @@ def main():
     group_of = json.loads(Path(args.groups).read_text())
     random.seed(0)
     data = {}
+    # projects of the Python study keep their co-change history in meta.json; the other studies store it per
+    # change and are read with the loader of pilot/v4/analyze_v4.py (as in main_v5.py)
+    sys.path.insert(0, str(HERE.parent / "v4"))
+    import analyze_v4 as V
+    V.DATA = V.an.DATA = A.DATA
     for p in group_of:
-        _, cs, _, _ = A.load_changes(p)
+        meta = json.loads((A.DATA / p / "meta.json").read_text())
+        loader = A.load_changes if "history" in meta else V.an.load_changes
+        _, cs, _, _ = loader(p)
         if cs:
             data[p] = cs
     models = models_for(data, group_of, args.training)
