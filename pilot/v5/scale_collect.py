@@ -23,7 +23,9 @@ LANG_OF = {"Go": "go", "TypeScript": "javascript", "JavaScript": "javascript", "
            "Kotlin": "kotlin", "PHP": "php", "C#": "csharp", "Ruby": "ruby"}
 FAMILY_LANG = {"python": "python", "js/ts": "javascript", "go": "go", "rust": "rust", "java": "java",
                "kotlin": "kotlin", "php": "php", "csharp": "csharp", "ruby": "ruby"}
-DOTNET = {"test_command": "dotnet-coverage collect -f cobertura -o {cov_dir}/coverage.cobertura.xml "
+# "preset" keeps the dotnet runner's per-test variables ({test_class}) for the custom command; without it the
+# first run (spectre.console) failed every change with KeyError 'test_class'
+DOTNET = {"preset": "dotnet", "test_command":"dotnet-coverage collect -f cobertura -o {cov_dir}/coverage.cobertura.xml "
                           "\"dotnet test --nologo --filter FullyQualifiedName~{test_class}\""}
 LOCKS = [("pnpm-lock.yaml", ["pnpm", "install", "--frozen-lockfile"]),
          ("yarn.lock", ["yarn", "install"]),
