@@ -95,3 +95,9 @@ was changed after that run. Its numbers are not reported; the reported run uses 
 training on all language groups. In that check, the budget rule of A3 exceeded its budget in most windows at
 alpha = 0.05 (a budget of 1.5 missed changes per window), which is a property of the pre-registered rule and will
 be reported as such.
+
+## Note added on 4 December 2026: code check of A1 and A2
+
+The code of A1 and A2 (pilot/v5/main_v5.py) was run once on a subset of three projects (itsdangerous, toolz and
+one study-v4 Go repository) only to see that every method produces a result for every group. Its numbers were not
+looked at, and no setting was changed.
