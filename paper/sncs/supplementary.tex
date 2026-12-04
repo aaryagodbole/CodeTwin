@@ -224,7 +224,7 @@ File-level dependencies keep the analysis cheap, but they can select tests that 
 Selection across languages follows two lines of work. The dynamic line records what a test touches below the level of any single language, an idea introduced by Celik et al.\ with RTSLinux. This Linux kernel module records every file a test accesses, including accesses through spawned processes and native code, and on 21 Java projects that leave the JVM it skipped 74.17\% of tests and saved 52.83\% of test time~\cite{celik2017jvm}. Elsner et al.\ trace system calls to collect the file-level dependencies of each test across Java and C/C++ and select by checksums of those files~\cite{elsner2022multilang}, and BinaryRTS extends the approach to C++ binaries through dynamic binary instrumentation~\cite{elsner2023binaryrts}. The static line is represented by BabelRTS, in which language-specific patterns and actions find file dependencies for many languages and their combinations~\cite{maurina2025babelrts}. Our language adapters borrow BabelRTS's idea of a small per-language description, while the risk layer above them is the same for every language. Across these techniques, how well selection works depends on the dependency model, the languages supported and the handling of dependencies that cannot be resolved, and every evaluation we read reports safety and savings as averages over changes.
 
 \subsection*{Coverage and change structure}
-Prioritisation orders tests instead of dropping them. Rothermel et al.\ ordered tests by total coverage, additional coverage or estimated fault-revealing ability and compared how quickly each order found faults with untreated, random and optimal orders~\cite{rothermel2001prioritizing}. Keeping coverage up to date after every change costs time, which iJaCoCo addresses by building on Ekstazi and JaCoCo and running a minimal subset of tests to refresh only the coverage a change affects. On 1,122 versions of 22 repositories it made end-to-end coverage analysis 1.86$\times$ faster than JaCoCo on average and up to 8.20$\times$ faster. It was faster on 17 of the 22 repositories and selected 47.34\% of test classes, compared with 20.63\% for Ekstazi~\cite{wang2024ijacoco}. Altiero et al.\ measure structural change with tree kernels over abstract syntax trees and use the measure to prioritise tests. On five Java projects with 100 fault-injected variants per version pair (more than 5,000 scenarios), their ordering beat well-known techniques at what was typically a negligible cost~\cite{altiero2024treekernel}. Ivankovi\'c et al.\ describe how coverage is used at Google on changesets and in code review, drawing on five years of adoption data and 512 survey responses from 3,000 developers~\cite{ivankovic2019coverage}, which is evidence from practice rather than from a controlled experiment. Coverage also promises more than it delivers. Niedermayr et al.\ emptied the bodies of covered methods and checked whether any covering test failed. Often none did, and they concluded that coverage indicates test effectiveness only for unit tests~\cite{niedermayr2016will}. In a study of 30 Java classes from six projects, such \emph{oracle gaps}, statements that tests execute but no assertion depends on, made up between 5\% and 39\% of covered statements~\cite{maton2025oracle}. Executing a line therefore does not mean that a fault on it would be detected. CodeTwin AI uses coverage from the previous commit together with structural change features, and Section~4.10 of the article defines how covered changed lines that go unchecked are found, which RQ5 (Section~7.5) then measures.
+Prioritisation orders tests instead of dropping them. Rothermel et al.\ ordered tests by total coverage, additional coverage or estimated fault-revealing ability and compared how quickly each order found faults with untreated, random and optimal orders~\cite{rothermel2001prioritizing}. Keeping coverage up to date after every change costs time, which iJaCoCo addresses by building on Ekstazi and JaCoCo and running a minimal subset of tests to refresh only the coverage a change affects. On 1,122 versions of 22 repositories it made end-to-end coverage analysis 1.86$\times$ faster than JaCoCo on average and up to 8.20$\times$ faster. It was faster on 17 of the 22 repositories and selected 47.34\% of test classes, compared with 20.63\% for Ekstazi~\cite{wang2024ijacoco}. Altiero et al.\ measure structural change with tree kernels over abstract syntax trees and use the measure to prioritise tests. On five Java projects with 100 fault-injected variants per version pair (more than 5,000 scenarios), their ordering beat well-known techniques at what was typically a negligible cost~\cite{altiero2024treekernel}. Ivankovi\'c et al.\ describe how coverage is used at Google on changesets and in code review, drawing on five years of adoption data and 512 survey responses from 3,000 developers~\cite{ivankovic2019coverage}, which is evidence from practice rather than from a controlled experiment. Coverage also promises more than it delivers. Niedermayr et al.\ emptied the bodies of covered methods and checked whether any covering test failed. Often none did, and they concluded that coverage indicates test effectiveness only for unit tests~\cite{niedermayr2016will}. In a study of 30 Java classes from six projects, such \emph{oracle gaps}, statements that tests execute but no assertion depends on, made up between 5\% and 39\% of covered statements~\cite{maton2025oracle}. Executing a line therefore does not mean that a fault on it would be detected. CodeTwin AI uses coverage from the previous commit together with structural change features, and Section~4.11 of the article defines how covered changed lines that go unchecked are found, which RQ5 (Section~7.5) then measures.
 
 \subsection*{Selection for Python}
 Dependency analysis is harder in Python, because modules run code when they are imported and many call targets are known only at run time. PyCG builds static call graphs by tracking assignments across modules. On a micro-benchmark of 112 small programs it was complete on 111 and sound on 103, but on five real-world packages it reached about 99.2\% precision and only about 69.9\% recall~\cite{salis2021pycg}. Roughly 30\% of real call edges were missing, and a selection technique built on such a graph would quietly treat each of them as no dependency at all. NameRTS avoids call graphs altogether. It builds a bipartite graph of code elements and names and selects a test when a modified element can be reached from a name the test uses~\cite{wang2026namerts}. On a new dataset of 500 commits from ten projects it skipped 69.9\% of test files on average, cut end-to-end testing time by 45.6\% and kept all affected tests on 99.6\% of commits, while the file-level baseline was safe on only 76.6\%. Although NameRTS is conservative by design, its answer is still yes or no, so it says nothing about how risky a particular commit is and does not show its rare misses to the developer. Coverage-based selection has been tried for Python as well. Kauhanen et al.\ added a coverage-based selection tool to their CI pipeline and evaluated it with mutation testing on three open-source projects, where the selected subsets missed 0--2\% of faults at file level but 16--24\% at line level~\cite{kauhanen2021python}. For prioritisation, pytest-ranking reorders pytest suites and found failures sooner than the default and random orders on 4,308 GitHub Actions builds of 14 Python projects, with little overhead~\cite{cheng2025pytestranking}.
@@ -313,12 +313,12 @@ Fig.~\ref{fig:workflow} summarises the study of Section~6 of the article.
 \draw[arr] (gts.south -| met.north) -- (met.north);
 \end{tikzpicture}%
 }
-\caption{Study workflow. The collection steps (top row) run on GitHub Actions in 52 parallel shards. The analysis (bottom row) processes each project's changes in time order and uses the test run of the new version only to build the ground truths. The multi-language replication (Section~6.7 of the article) follows the same steps on pull requests inside the benchmark's Docker images, without seeded faults.}
+\caption{Study workflow. The collection steps (top row) run on GitHub Actions in 52 parallel shards. The analysis (bottom row) processes each project's changes in time order and uses the test run of the new version only to build the ground truths. The multi-language replication (Section~S6.6) follows the same steps on pull requests inside the benchmark's Docker images, without seeded faults.}
 \label{fig:workflow}
 \end{figure}
 
 \section*{S4\quad Additional results}
-Fig.~\ref{fig:budget} belongs to RQ1 (budget mode), Figs.~\ref{fig:perproject} and~\ref{fig:reliability} to RQ2 and Table~\ref{tab:ablation} to the ablation of the article. Table~\ref{tab:triggers} lists the uncertainty triggers of the design (Section~4.8 of the article), Table~\ref{tab:qc} compares $r(c)$ and $q(c)$ (RQ2) and Table~\ref{tab:qrule} gives the abstention rules on top of ACI (RQ3).
+These results belong to the Python study of Section~S6. Fig.~\ref{fig:budget} belongs to its RQ1 (budget mode), Figs.~\ref{fig:perproject} and~\ref{fig:reliability} to its RQ2 and Table~\ref{tab:ablation} to its ablation. Table~\ref{tab:triggers} lists the uncertainty triggers of the design (Section~4.9 of the article), Table~\ref{tab:qc} compares $r(c)$ and $q(c)$ and Table~\ref{tab:qrule} gives the abstention rules on top of ACI.
 
 \begin{figure}[htbp]
 \centering
@@ -442,7 +442,7 @@ Selective, warm start & 100.0 & -- & 0.0 & 45.3 \\
 
 \clearpage
 \section*{S5\quad Full text of shortened result paragraphs}
-The article reports these results in condensed form (Sections~7 and~7.5). The paragraphs below give them in full, with every number.
+The article reports these results in condensed form (Section~S6). The paragraphs below give them in full, with every number.
 
 \textit{RQ1, budget mode.} Fig.~\ref{fig:budget} shows budget mode. With 10, 25 and 50\% of the full-suite time, the learned ranking reached a recall of 0.490, 0.655 and 0.815. This beat random selection at every budget (paired Wilcoxon tests, $p<10^{-4}$, $p<10^{-4}$ and $p<10^{-4}$, with mean differences of +0.055, +0.075 and +0.061) but was practically the same as the coverage ranking (0.490, 0.654 and 0.811; $p=0.89$, $p=0.18$ and $p=0.26$). Even with half of the suite's time, at most 37.0\% of changes were safe, so a fixed budget cannot promise safety, which is why we also need a calibrated mode.
 
@@ -451,6 +451,320 @@ The article reports these results in condensed form (Sections~7 and~7.5). The pa
 \textit{RQ5, unchecked lines.} The seeded faults also show how often a covered line goes unchecked. On the history projects, 237 test changes had at least one seeded fault on a covered changed line that was run against tests. On 115 of them at least one such fault escaped every test that ran it, and on 49 every such fault escaped. Of the 209 changes on which line-coverage selection was safe and such a fault was run, 105 (50.2\%) had an unchecked changed line, and in total 167 of the 526 faults on covered lines (31.7\%) survived. On the NameRTS commits the corresponding figures were 17 of 52 changes (32.7\%) and 27 of 147 faults (18.4\%). We left out 44 and 10 surviving faults on changed lines that no test executed. Some surviving faults are equivalent mutants, so these numbers are upper bounds, but they still suggest that a selection that is safe by coverage often rests on tests that would not notice a fault in the code that changed. We have not yet fed this evidence into $r(c)$ or $q(c)$; for now the design reports it next to the decision.
 
 \textit{RQ5, self-confirming tests.} Tests that arrive with a change were often weaker evidence than they appear. Of the 332 test changes of the history projects, 205 added or modified test files together with source code, and 181 of these had at least one such file that passed on the new version. On 50 of the 181 changes (27.6\%), every co-changed test file also passed on the parent version, so none of them showed that the change was needed, while 103 had only fail-on-base files and 28 had both kinds. Of the 350 co-changed test files, 157 (44.9\%) passed on the parent. The difference shows up in fault detection. Where all co-changed tests failed on the parent, they caught 168 of the 175 detected seeded faults (96.0\%), but where all of them passed on the parent they caught only 23 of 39 (59.0\%) and other tests had to catch the rest. Across the 181 changes, 134 of the 261 detected faults (51.3\%) were caught only by co-changed tests, so their quality decides whether a fault is caught at all. Only 10 faults were caught by pass-on-base files and by nothing else.
+
+\clearpage
+\section*{S6\quad Detailed results of the Python study and the pull-request replication}
+This section gives the setup and results of the Python study, on which the approach was developed, and of the earlier replication on pull requests of Multi-SWE-bench. They were obtained before the multi-language study of the article and with the protocol described here, which differs from the article in two points: the risk model was trained leave-one-project-out on the Python projects, and the pull requests of one language were pooled into one calibration sequence. RQ numbers refer to the research questions of that study: RQ1 selection quality, RQ2 calibration and residual risk, RQ3 triggers and abstention, RQ4 seeded faults and NameRTS, RQ5 change evidence and RQ6 other languages.
+
+\subsection*{S6.1\quad Subject projects}
+Table~\ref{pytab:subjects} lists the subjects. The five \emph{history} projects (click, python-dateutil, itsdangerous, marshmallow and toolz) are open-source Python libraries with pytest suites. For each of them we took up to the last 250 mainline commits before the cutoff that change at least one source file and compared each one with its previous commit. Merge commits were kept, since most changes arrive as pull-request merges. We removed changes whose old or new version could not be tested with per-test coverage on Python~3.12 (266 changes, most of them old commits of toolz and marshmallow), and dateutil has only 51 source-changing mainline commits since it moved to its current source layout. For the 3 \emph{NameRTS} projects we used exactly the commit pairs of the NameRTS replication package~\citep{wang2026namerts} and compared each target commit with the parent that NameRTS used. In total we evaluated 681 changes, among them 332 test changes on the history projects and 79 on the NameRTS projects.
+
+\begin{table}[htbp]
+\caption{Subject projects}
+\label{pytab:subjects}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Project} & \textbf{Changes} & \textbf{KLoC} & \textbf{Tests} & \textbf{Suite} & \textbf{Aff.} & \textbf{Mut.} & \textbf{Years} \\
+\midrule
+click & 250 (100/150) & 12.9 & 22 & 2.3 & 10.7 & 353 & 2020--2026 \\
+dateutil & 51 (20/31) & 8.5 & 16 & 31.6 & 7.1 & 68 & 2022--2026 \\
+itsdangerous & 50 (20/30) & 1.2 & 5 & 1.2 & 1.9 & 27 & 2018--2025 \\
+marshmallow & 149 (59/90) & 5.0 & 12 & 1.9 & 5.6 & 99 & 2021--2026 \\
+toolz & 51 (20/31) & 3.8 & 11 & 0.3 & 3.0 & 48 & 2013--2026 \\
+\midrule
+loguru$^\ast$ & 38 (15/23) & 5.6 & 49 & 121.3 & 27.3 & 65 & 2023--2025 \\
+pvlib$^\ast$ & 45 (18/27) & 35.3 & 55 & 78.0 & 4.4 & 69 & 2025 \\
+seaborn$^\ast$ & 47 (18/29) & 29.3 & 34 & 350.0 & 8.1 & 83 & 2023--2025 \\
+\bottomrule
+\end{tabular}
+{\par\smallskip\footnotesize Changes = evaluated changes (calibration/test); KLoC = thousands of lines of source code; Tests = mean test files; Suite = mean full-suite time with coverage (s); Aff.\ = mean affected test files per change; Mut.\ = seeded faults detected by at least one test. $^\ast$NameRTS commit pairs.}
+\end{table}
+
+\subsection*{S6.2\quad Ground truths}
+\emph{Coverage.} A test file counts as \textit{affected} by a change if, in the new version, (a)~it runs a changed source line according to the per-test coverage contexts, (b)~it runs a module whose import-time code changed, or (c)~the test file itself was added or changed. It also counts if (d)~in the old version it ran a source file that the change deleted. Coverage thus identifies the tests that could notice a change, which need not be the tests that would fail.
+
+\emph{Seeded faults.} To measure fault detection we seeded up to three mutants per change, each on a different, randomly chosen changed line of the new version and each produced by one of nine classic operators~\citep{jia2011mutation}: relational, arithmetic or logical operator replacement, negation removal, Boolean or integer constant replacement, return-value replacement, call-statement deletion and assignment-value replacement. A test file \emph{detects} a mutant when one of its test cases passes on the unmutated code and fails on the mutant, and a mutant is run only against the test files that executed the mutated file. Mutants that no test detects (survivors, including equivalent mutants) and runs that timed out or did not start are dropped from this ground truth. Mutant detection is known to correlate with the detection of real faults~\citep{just2014mutants}.
+
+\emph{NameRTS.} For the NameRTS projects we also use the ground truth of affected test files published with NameRTS~\citep{wang2026namerts}, restricted to the test files that exist in our runs.
+
+\subsection*{S6.3\quad Baselines}
+\textit{Retest-all} runs every test file. \textit{Name matching}, a simple heuristic inspired by NameRTS~\citep{wang2026namerts}, picks the test files whose name contains the name of a changed module, and \textit{static import} picks those that reach a changed module through the import graph, as static class- or file-level RTS does~\citep{legunsen2016static}. \textit{File coverage} picks the tests that executed a changed file in the previous version, in the style of Ekstazi~\citep{gligoric2015ekstazi}, while \textit{function coverage} and \textit{line coverage} are stricter and require a changed function or line to have been executed. \textit{Hybrid} is the union of static import and file coverage. Every baseline also runs the test files that the change adds or modifies. For the time-budget experiments, \textit{random} orders the test files at random (20 seeds) and \textit{coverage-ranked} orders them by a fixed weighted sum of the coverage and import features. On the NameRTS projects we also evaluate the \textit{published NameRTS selections}, so that the comparison is with NameRTS itself and not with our own re-implementation.
+
+\subsection*{S6.4\quad Metrics}
+With $T$, $t(i)$, $A(c)$ and $S(c)$ as before, we compute four measures per change and average them over changes: test reduction $1-|S|/|T|$, time reduction $1-\sum_{i\in S}t(i)/\sum_{i\in T}t(i)$, precision $|S\cap A|/|S|$ and recall $|S\cap A|/|A|$. Precision and recall are averaged only over changes with at least one affected test. A selection is \textit{safe} for a change if $A(c)\subseteq S(c)$, and the observed miss rate is the share of changes on which it is not. For seeded faults we report the \textit{mutant detection rate}, which is the share of detected mutants for which the selection keeps at least one detecting test. To judge $r(c)$ and $q(c)$ we use the Brier score~\citep{brier1950verification}, the mean squared difference between the estimate and the observed miss (0 or 1), and compare it with the score of a constant forecast, and we also report the expected calibration error over five bins. Run times are those measured on the new version.
+
+\subsection*{S6.5\quad Protocol}
+Fig.~\ref{fig:workflow} gives an overview of the study. The changes of each project are put in time order, the first 40\% are used for calibration and the rest are test changes, and calibration changes are never used for training. The risk model is trained leave-one-project-out on the other history projects, and a model trained on all of them serves the NameRTS projects. Budgets are 10\%, 25\% and 50\% of the full-suite time of the previous version, targets are $\alpha\in\{0.01,0.05,0.10,0.20\}$, and ACI uses $\gamma=0.02$, fixed in advance. The ablation retrains the model without one evidence signal, or without all coverage signals, at the 25\% budget. We report 95\% bootstrap confidence intervals (10,000 resamples over test changes) and paired Wilcoxon signed-rank tests for recall. The change-level model $q(c)$ is trained the same way on seven selections per change of the training projects (three budgets and four static calibration levels). In the abstention rules on $q(c)$ the selection is adaptive calibration at $\alpha_{\mathit{sel}}\in\{0.10,0.20\}$, the abstention target is 5\% or 10\%, and the broader run is file coverage combined with the selection. For no-ops we count a flip when a test file passed on the old version and failed on the new one.
+
+\subsection*{S6.6\quad Multi-language replication}
+For RQ6 we used Multi-SWE-bench, which provides real pull requests of open-source projects in several languages, each with a Docker image that builds the project and runs its tests~\citep{zan2025multiswebench}. We selected 18 repositories whose test runners our adapters support, with up to 24 pull requests each, ran the tests on the base commit with per-test coverage, applied the pull request and ran them again. To keep this affordable we used a deterministic sample of 30 to 50 test files per project that always includes the files the pull request changes, and on the new version we reran only the test files whose base coverage reached a changed file, plus the tests of the pull request. A test file with no result on the base commit counts as new and is always run, as in the Python study. The coverage ground truth is therefore that of Section~S6.2, except that file coverage is safe by construction and cannot be compared. The benchmark has no seeded faults, so RQ4 and RQ5 are not repeated.
+
+Since each repository has at most 24 usable pull requests, we pooled the repositories of one language into a single calibration sequence ordered by base-commit date: Go (\vReposGo{} repositories, \vChangesGo{} changes), Rust (\vReposRust{}, \vChangesRust{}) and JavaScript/TypeScript (\vReposJSTS{}, \vChangesJSTS{}), with \vNchanges{} changes in total, \vNtest{} of them test changes. The risk model of each language is trained on the other two, and the protocol otherwise follows the Python study. Java yielded only \vJavaChanges{} usable changes from \vJavaRepos{} repositories, fewer than the \vMinChanges{} we required, because the images of jackson-databind and of several jackson-core pull requests could no longer build once parent build files were unpublished. We report Java separately.
+
+
+\subsection*{S6.7\quad RQ1: Selection quality}
+Table~\ref{pytab:rq1} compares all techniques on the 332 test changes of the history projects. File coverage and the hybrid never missed an affected test but saved only 26.5\% and 9.0\% of test time, while function and line coverage saved 41.4\% and 43.3\% and were unsafe on 17.2\% and 9.3\% of changes. Name matching saved the most time (75.2\%) at a recall of 0.39. Function coverage was less safe than line coverage, against our expectation. A function's signature and decorators run at import time, so when a change edits them, line coverage keeps every test that loaded the module while function coverage keeps only those that ran the body.
+
+\begin{table}[htbp]
+\caption{Selection quality on the history projects (mean over 332 test changes)}
+\label{pytab:rq1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Technique} & \textbf{TestR\%} & \textbf{TimeR\%} & \textbf{Prec.} & \textbf{Rec.} & \textbf{Safe\%} & \textbf{Mut.\%} \\
+\midrule
+Retest-all & 0.0 & 0.0 & 0.54 & 1.00 & 100.0 & 100.0 \\
+Name matching & 85.4 & 75.2 & 0.91 & 0.39 & 28.6 & 87.5 \\
+Static import & 17.9 & 11.1 & 0.62 & 0.97 & 96.4 & 99.7 \\
+File coverage & 36.5 & 26.5 & 0.80 & 1.00 & 100.0 & 99.7 \\
+Function coverage & 53.6 & 41.4 & 0.91 & 0.90 & 82.8 & 99.7 \\
+Line coverage & 54.6 & 43.3 & 0.97 & 0.93 & 90.7 & 99.7 \\
+Hybrid (static $\cup$ file cov.) & 15.7 & 9.0 & 0.62 & 1.00 & 100.0 & 99.7 \\
+\midrule
+CodeTwin, budget 25\% & 46.9 & 72.0 & 0.66 & 0.65 & 34.6 & 91.1 \\
+CodeTwin, ACI $\alpha$=0.1 & 49.9 & 39.1 & 0.90 & 0.94 & 90.7 & 99.7 \\
+\quad + risk abstention & 39.7 & 29.7 & 0.83 & 0.99 & 98.2 & 99.7 \\
+\bottomrule
+\end{tabular}
+{\par\smallskip\footnotesize Mut.\% = share of detected seeded faults for which the selection contains a detecting test.}
+\end{table}
+
+In budget mode (Fig.~\ref{fig:budget}), the learned ranking reached a recall of 0.490, 0.655 and 0.815 with 10, 25 and 50\% of the full-suite time. This beat random selection at every budget (paired Wilcoxon tests, $p<10^{-4}$) but was practically the same as the coverage ranking (0.490, 0.654 and 0.811; $p\ge0.18$). Even with half of the suite's time at most 37.0\% of changes were safe, so a fixed budget cannot promise safety.
+
+In Fig.~\ref{pyfig:tradeoff} the coverage baselines form the frontier of time saved against miss rate, and adaptive calibration stays close to that frontier as the target changes, although at $\alpha=0.10$ line coverage saved slightly more time at the same miss rate.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/tradeoff.pdf}
+\caption{Time saved against the share of changes with a missed affected test (history projects; vertical axis linear up to 5\%, then logarithmic). Circles: baselines; square: budget mode at 25\%; triangles: CodeTwin AI with static (open) or adaptive (filled) calibration; diamonds: adaptive calibration with risk-based abstention}
+\label{pyfig:tradeoff}
+\end{figure}
+
+\textbf{Answer to RQ1:} within the same budget, risk-ranked selection finds more affected tests than random selection, but on these projects it adds nothing over a coverage ranking (H1 is not supported against coverage-only selection).
+
+
+
+\subsection*{S6.8\quad RQ2: Calibration and residual risk}
+Table~\ref{pytab:rq2} gives the observed miss rate for each target and Fig.~\ref{pyfig:calib} plots it. Static calibration, fitted once on the oldest 40\% of each project's changes, did not hold. For targets of 5\%, 10\% and 20\% it missed affected tests on 11.4\%, 17.5\% and 28.0\% of later changes, and on marshmallow, whose old changes gave a threshold of 0.978, it missed 26.7\%. The sliding window came closer (5.7\%, 12.0\% and 21.1\%). Adaptive calibration kept the miss rate at or below every target, with 0.6\%, 4.5\%, 9.3\% and 19.9\% for targets of 1\%, 5\%, 10\% and 20\%, and saved 28.5\%, 39.1\% and 46.7\% of test time at the three larger targets. At $\alpha=0.10$ it was as safe as line coverage (90.7\%), and unlike line coverage its level can be tightened, so at $\alpha=0.05$ it was safe on 95.5\% of changes. Per project the miss rate at $\alpha=0.10$ ranged from 6.5\% to 11.1\% (Fig.~\ref{fig:perproject}), and on the NameRTS commits it reached 13.8\% on seaborn. In a pilot run with 15--16 calibration changes per project static calibration had looked valid, but with longer histories drift dominates.
+
+\begin{table}[htbp]
+\caption{Observed miss rate (\%) and time saved (\%) per target $\alpha$ (history projects)}
+\label{pytab:rq2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Static}} & \multicolumn{2}{c}{\textbf{Sliding window}} & \multicolumn{2}{c}{\textbf{Adaptive (ACI)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$\alpha$ & Miss & Time & Miss & Time & Miss & Time \\
+\midrule
+0.01 & 1.2 & 9.8 & 0.9 & 9.4 & 0.6 & 7.2 \\
+0.05 & 11.4 & 40.5 & 5.7 & 36.0 & 4.5 & 28.5 \\
+0.10 & 17.5 & 46.2 & 12.0 & 41.7 & 9.3 & 39.1 \\
+0.20 & 28.0 & 50.7 & 21.1 & 47.1 & 19.9 & 46.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/calibration.pdf}
+\caption{Observed miss rate against the target $\alpha$ for the three calibration variants (history projects). Points below the dotted line meet the target}
+\label{pyfig:calib}
+\end{figure}
+
+
+
+
+
+The estimate $r(c)$ separated risky selections from safe ones. In budget mode at 25\% its mean was 68.3\% against an observed miss rate of 65.4\% (Brier score 0.064 against 0.226 for a constant forecast). On the adaptively calibrated selections at $\alpha=0.10$ it overestimated the risk, with 12.7\% against 9.3\% observed (Brier 0.076 against 0.085), probably because of the independence assumption in Eq.~(5) of the article. As a ranking it still worked. Changes with $r(c)<0.2$ (265 of 332) were missed 3.8\% of the time and the 11 with $r(c)>0.8$ were missed 81.8\% of the time (Fig.~\ref{fig:reliability}).
+
+
+
+Table~\ref{tab:qc} compares $r(c)$ with the change-level estimate $q(c)$. On the adaptively calibrated selections of the history projects, $q(c)$ predicted a mean miss rate of 8.9\% where 9.3\% was observed and $r(c)$ had predicted 12.7\%, and the expected calibration error fell from 0.067 to 0.037. On the NameRTS commits the picture is mixed. There $r(c)$ was closer in mean (10.2\% against 7.2\%, with 10.1\% observed), although $q(c)$ had the lower Brier score. Over all six kinds of selection $q(c)$ had the lower Brier score on five. On line-coverage selections neither estimate did much better than a constant forecast, and on the NameRTS commits both did worse, so there the numbers are a ranking and not probabilities.
+
+
+
+\textbf{Answer to RQ2:} the miss rate stays at the target only when calibration adapts over time (H2 holds for ACI, not for static calibration). $r(c)$ ranks changes by risk but overstates it, and $q(c)$ is better calibrated on the history projects but not on the NameRTS commits.
+
+\subsection*{S6.9\quad RQ3: Uncertainty triggers and risk-based abstention}
+Line coverage was unsafe on 31 of the 332 test changes (9.3\%). The file-level triggers of the original design flagged 29 of them but fired on 85.7\% of the safe changes as well. The line-level triggers caught only 7 and still fired on 49.2\% of the safe ones, so they did not point at the risky changes. The risk rule $r(c)>\alpha$ flagged 26 of the 31 and fired on 27.2\% of the safe changes (Fig.~\ref{pyfig:triggers}).
+
+
+
+Table~\ref{pytab:rq3} shows what each policy costs on top of adaptive calibration at $\alpha=0.10$. File-level triggers abstained on 86.4\% of changes, which left a saving of 6.8\% with the full suite as fallback. Risk-based abstention fired on 25.9\% of changes. With file coverage as the broader run, 98.2\% of all changes were then safe and 29.7\% of test time was saved (0.9\% missed and 23.3\% saved at $\alpha=0.05$). File coverage alone was safe on every change and saved 26.5\%. On these projects abstention therefore saves only a little more than file coverage, at a 1.8\% miss rate, but it comes with a risk that can be adjusted.
+
+\begin{table}[htbp]
+\caption{Abstention policies on top of ACI ($\alpha=0.10$, history projects)}
+\label{pytab:rq3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Abstain when} & \textbf{Broader run} & \textbf{Abst.\%} & \textbf{Miss\%} & \textbf{Time\%} & \textbf{Mut.\%} \\
+\midrule
+File-level triggers & full suite & 86.4 & 0.3 & 6.8 & 100.0 \\
+File-level triggers & file coverage & 86.4 & 0.3 & 28.1 & 99.7 \\
+File-level triggers & hybrid & 86.4 & 0.3 & 15.1 & 99.7 \\
+\midrule
+Line-level triggers & full suite & 46.7 & 6.0 & 26.2 & 100.0 \\
+Line-level triggers & file coverage & 46.7 & 6.0 & 36.3 & 99.7 \\
+Line-level triggers & hybrid & 46.7 & 6.0 & 29.9 & 99.7 \\
+\midrule
+Risk $r(c)>\alpha$ & full suite & 25.9 & 1.8 & 25.0 & 99.7 \\
+Risk $r(c)>\alpha$ & file coverage & 25.9 & 1.8 & 29.7 & 99.7 \\
+Risk $r(c)>\alpha$ & hybrid & 25.9 & 1.8 & 25.9 & 99.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/triggers.pdf}
+\caption{Share of unsafe and of safe changes (for line-coverage selection) that each abstention rule flags (history projects). A useful rule flags many unsafe and few safe changes}
+\label{pyfig:triggers}
+\end{figure}
+
+Table~\ref{tab:qrule} asks whether abstention can keep the miss rate of the changes that proceed below 5\% when the selection itself is calibrated to 10\%. On the history projects both fixed rules did, on every project. The rule on $r(c)$ abstained on 32.5\% of changes and missed on 1.3\% of those that proceeded, and the $q$-rule abstained less often (27.7\%) and missed on 2.5\% (6 of 240). On the NameRTS commits the $q$-rule missed on 3 of 64 changes that proceeded (4.7\%) and $r(c)$ on 4 of 67 (6.0\%), and both exceeded the target on seaborn (11.5\% and 13.8\%). The online selective rule missed on 6.6\% of the changes that proceeded (6.2\% with a warm start). Its guarantee holds in the long run, and our projects have between 23 and 150 test changes each. On the NameRTS commits the warm start abstained on every change, because with at most 18 calibration changes the correction $1/(n+1)$ alone exceeds 5\%. We keep the fixed rules and report the online rule as a negative result.
+
+
+
+\textbf{Answer to RQ3:} rule-based triggers fire on most changes or miss most risky ones, while abstaining on the estimated risk flags most unsafe changes (H3 holds for risk-based abstention only). Fixed rules on $r(c)$ and $q(c)$ kept the pooled miss rate near or below 5\%, though not on every project, and the online rule did not converge on short histories.
+
+\subsection*{S6.10\quad RQ4: Seeded faults and comparison with NameRTS}
+The tests detected 812 seeded faults. For 478 of the 479 detected faults on test changes (99.8\%), every detecting test lay inside the coverage-defined affected set. The one exception came from itsdangerous, where pytest reported the detecting test under a different file from the one coverage recorded. All coverage-based selections detected 358 of the 359 detected faults of the history projects, name matching detected 314 and the 25\% budget 327 (Table~\ref{pytab:rq1}), since a selection that missed affected tests usually still kept a test that caught the fault.
+
+\begin{table}[htbp]
+\caption{NameRTS commits (79 test changes of 3 projects)}
+\label{pytab:rq4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{Safe\%}} & \\
+\cmidrule(lr){3-4}
+\textbf{Technique} & \textbf{Time\%} & \textbf{cov.} & \textbf{NameRTS} & \textbf{Mut.\%} \\
+\midrule
+Retest-all & 0.0 & 100.0 & 100.0 & 100.0 \\
+NameRTS & 68.7 & 62.0 & 100.0 & 99.2 \\
+Line coverage & 63.2 & 84.8 & 88.6 & 100.0 \\
+Function coverage & 56.7 & 74.7 & 91.1 & 100.0 \\
+File coverage & 45.3 & 100.0 & 94.9 & 100.0 \\
+Static import & 2.3 & 92.4 & 93.7 & 100.0 \\
+Name matching & 84.9 & 34.2 & 44.3 & 99.2 \\
+\midrule
+CodeTwin, ACI $\alpha$=0.1 & 50.3 & 89.9 & 92.4 & 100.0 \\
+\quad + risk abstention & 47.8 & 94.9 & 94.9 & 100.0 \\
+CodeTwin, budget 25\% & 75.0 & 41.8 & 55.7 & 95.0 \\
+\bottomrule
+\end{tabular}
+{\par\smallskip\footnotesize Safe\% by our coverage ground truth (cov.) and by the published NameRTS ground truth.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/namerts_gt.pdf}
+\caption{Share of NameRTS commits (79 test changes) on which each selection was safe, by our coverage ground truth (filled) and by the published NameRTS ground truth (open); a single ringed point means the two agree. The numbers on the right give the test time saved}
+\label{pyfig:namerts}
+\end{figure}
+
+On the NameRTS commit pairs (Table~\ref{pytab:rq4} and Fig.~\ref{pyfig:namerts}), NameRTS saved 68.7\% of test time and was safe on every change by its own ground truth~\citep{wang2026namerts}. By our coverage ground truth it was safe on only 62.0\% of changes, while still detecting 99.2\% of the seeded faults. The two ground truths count different tests, those that execute a changed line and those reachable through name dependencies. Adaptive calibration at $\alpha=0.10$ was safe on 89.9\% of changes by coverage and 92.4\% by the NameRTS ground truth while saving 50.3\%, and with risk-based abstention on 94.9\% while saving 47.8\%. With only 15--18 calibration changes per project, adaptive calibration missed 5.1\%, 10.1\% and 21.5\% of changes at targets of 5\%, 10\% and 20\%, slightly above target.
+
+\textbf{Answer to RQ4:} the coverage ground truth contains nearly all tests that detect seeded faults. NameRTS is more efficient, whereas CodeTwin AI is safer by coverage and states its risk, and which of the two counts as safer depends on the ground truth.
+
+\subsection*{S6.11\quad RQ5: Change evidence}
+Of the 332 test changes of the history projects, 41 (12.3\%) were semantic no-ops and 4 were annotation-only, and 3 of the 79 NameRTS changes were no-ops. On none of the 44 no-ops did a passing test file fail after the change. Running only their added or changed tests would have saved 67.1 percentage points more test time than file coverage on the history projects. With 44 changes and no failure, though, the 95\% upper bound on the failure rate is still about 7\%.
+
+The seeded faults also show how often a covered line goes unchecked. Of the 209 changes on which line-coverage selection was safe and a fault was seeded on a covered changed line, 105 (50.2\%) had a line where some fault escaped every test that ran it, and 167 of the 526 faults on covered lines (31.7\%) survived. On the NameRTS commits the figures were 17 of 52 changes and 27 of 147 faults. Some survivors are equivalent mutants, so these are upper bounds. Even so, a selection that is safe by coverage often rests on tests that would not notice a fault in the changed code. The design reports this evidence next to its decision but does not yet use it in $r(c)$ or $q(c)$.
+
+Tests that arrive with a change were often weaker evidence than they appear. Of the 181 history changes whose added or modified test files passed on the new version, 50 (27.6\%) had only test files that also passed on the parent, so none showed that the change was needed, and 157 of all 350 co-changed test files (44.9\%) passed there. Where all co-changed tests failed on the parent they caught 168 of 175 detected seeded faults (96.0\%), but where all passed on the parent only 23 of 39 (59.0\%). Co-changed tests alone caught 134 of the 261 detected faults on these changes, so their quality often decides whether a fault is caught at all.
+
+\textbf{Answer to RQ5:} about one change in eight was a semantic no-op and none changed a test outcome, ``covered'' often did not mean ``checked'', and tests that pass on the old code are weak evidence for a change.
+
+
+\subsection*{S6.12\quad RQ6: Other languages}
+Table~\ref{pytab:v4} repeats the main comparisons on the \vNtest{} test changes of the Go, Rust and JavaScript/TypeScript projects.
+
+%% v4-table: begin
+\begin{table}[htbp]
+\caption{Replication in other languages: miss rate / test time saved (\%, test changes)}
+\label{pytab:v4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Technique} & \textbf{Go} & \textbf{Rust} & \textbf{JS/TS} & \textbf{Pooled} \\
+\midrule
+Test changes & 33 & 58 & 53 & 144 \\
+\midrule
+File coverage & 0.0/61.9 & 0.0/87.5 & 0.0/43.1 & 0.0/65.3 \\
+Line coverage & 6.1/82.3 & 8.6/89.2 & 3.8/55.9 & 6.2/75.4 \\
+Static imports & 0.0/47.5 & 29.3/88.1 & 52.8/54.3 & 31.2/66.3 \\
+Name matching & 39.4/85.8 & 25.9/88.1 & 81.1/92.9 & 49.3/89.3 \\
+CRC, static, $\alpha$=0.10 & 6.1/79.6 & 3.4/88.2 & 3.8/55.3 & 4.2/74.1 \\
+ACI, $\alpha$=0.05 & 6.1/64.5 & 3.4/86.4 & 3.8/50.3 & 4.2/68.1 \\
+ACI, $\alpha$=0.10 & 9.1/81.4 & 8.6/89.2 & 7.5/55.8 & 8.3/75.1 \\
+ACI, $\alpha$=0.20 & 18.2/84.0 & 15.5/89.5 & 18.9/58.4 & 17.4/76.8 \\
+ACI 0.10 + risk abstention & 6.1/68.7 & 5.2/88.3 & 0.0/43.1 & 3.5/67.2 \\
+ACI 0.10 + line-trigger abstention & 0.0/74.0 & 0.0/88.5 & 3.8/48.0 & 1.4/70.3 \\
+\bottomrule
+\end{tabular}
+{\par\smallskip\footnotesize Abstention runs file coverage combined with the selection. Ground truth: tests whose recorded coverage of the merged code includes a changed line, plus the tests the pull request adds or changes. JS/TS pools JavaScript and TypeScript, which share one adapter.}
+\end{table}
+%% v4-table: end
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/languages.pdf}
+\caption{Observed miss rate against the target $\alpha$ for a threshold calibrated once (left) and for adaptive calibration (right), on the Python history projects and on the Go, Rust and JavaScript/TypeScript pull requests (test changes). Points on the dashed line meet the target exactly}
+\label{pyfig:languages}
+\end{figure}
+
+\emph{Calibration.} Fig.~\ref{pyfig:languages} compares the two calibrations across languages. Adaptive calibration again held the pooled miss rate at or below each target, at \vAciFiveMiss\%, \vAciTenMiss\% and \vAciTwentyMiss\% for 5\%, 10\% and 20\%, and at $\alpha=0.10$ in every language (\vAciTenMissGo\%, \vAciTenMissRust\%, \vAciTenMissJSTS\%), although Go missed on \vAciFiveMissGo\% of its \vTestGo{} test changes at $\alpha=0.05$. The once-fitted threshold behaved differently than in Python. Pooled over the languages it held at $\alpha=0.05$ and $0.10$ (\vCrcStaticFiveMiss\% and \vCrcStaticMiss\% missed, against 11.4\% and 17.5\% in Python) but missed on \vCrcStaticTwentyMiss\% at $\alpha=0.20$ (Go \vCrcStaticTwentyMissGo\%, Rust \vCrcStaticTwentyMissRust\%, JavaScript/TypeScript \vCrcStaticTwentyMissJSTS\%). There the calibration changes allowed thresholds of at least \vMinLambdaTwenty{}, which left out \vCrcStaticTwentyTestRed\% of the test files on average (Fig.~\ref{pyfig:languages}).
+
+
+
+\emph{Baselines.} Line coverage of the old version was again unsafe on some changes (\vLineMiss\%, or \vUnsafe{} of \vNtest{}). Static import selection missed on \vStaticMiss\% of changes, mostly in Rust and JavaScript/TypeScript, where our adapters resolve only part of the module system, so the result reflects the limits of our adapters. Name matching missed on \vNameMiss\%.
+
+\emph{Abstention.} This finding did not replicate. Of the \vUnsafe{} changes on which line coverage was unsafe, the risk rule $r(c)>\alpha$ flagged only \vTrigRiskFlag{} (Go \vTrigRiskFlagGo{} of \vUnsafeGo{}, Rust \vTrigRiskFlagRust{} of \vUnsafeRust{}, JavaScript/TypeScript \vTrigRiskFlagJSTS{} of \vUnsafeJSTS{}) while firing on \vTrigRiskSafePct\% of the safe changes. The line-level triggers flagged \vTrigLineFlag{} and fired on \vTrigLineSafePct\% of the safe changes, the file-level triggers \vTrigFileFlag{} and \vTrigFileSafePct\%. The product formula was poorly calibrated in both directions, predicting \vProdPredictedRust\% on Rust where \vQObservedRust\% of ACI selections at $\alpha=0.10$ missed, and \vProdPredictedJSTS\% on JavaScript/TypeScript where \vQObservedJSTS\% did. With file coverage as the broader run, risk-based abstention missed on \vRiskAbMiss\% of changes and saved \vRiskAbSaved\%, and abstaining on line-level triggers missed on \vLineAbMiss\% and saved \vLineAbSaved\%.
+
+The reason lies in the missed tests. As in Python, each had executed the changed file before the change but not the changed lines, and $r(c)$ rises only when such tests have a high learned probability of being affected. In the Python history projects \vPyFileOnlyRate\% of tests that executed a changed file but none of its changed lines were affected, compared with \vFileOnlyRateGo\% in Go, \vFileOnlyRateRust\% in Rust and \vFileOnlyRateJSTS\% in JavaScript/TypeScript. As a result, the tests missed in Go and Rust got a recalibrated probability of at most \vGoRustMaxMissedP{}, and $r(c)$ stayed at or below \vGoRustMaxR{}. In JavaScript/TypeScript both unsafe changes were flagged. Risk-based abstention can only flag misses of a kind that the history shows to be common.
+
+\emph{Change-level risk.} Trained on the other languages, $q(c)$ predicted a mean miss probability of \vQPredicted\% for the ACI selections at $\alpha=0.10$, where \vQObserved\% missed and the product formula predicted \vProdPredicted\%. Its Brier score (\vQBrier) was below that of a constant forecast (\vConstBrier), and the product formula's (\vProdBrier) above it. With a 5\% target on top of ACI at $\alpha_{\mathit{sel}}=0.10$, the $q$-rule abstained on \vQRuleAbst\% of changes and missed on \vQRuleMissProc\% of those that proceeded (\vRRuleAbst\% and \vRRuleMissProc\% for the rule on $r(c)$), below 5\% pooled but not in \vQRuleWorstLang{} (\vQRuleWorst\%). The online selective rule missed on \vSelRuleMissProc\%.
+
+\emph{Ranking.} At the 25\% budget the learned ranking found \vBudgetLearned{} of the affected tests and the coverage ranking \vBudgetCoverage{} ($p=\vBudgetP$), against \vBudgetRandom{} for a random order, so once more the learned ranking did not beat a coverage ranking.
+
+\emph{Java.} The \vJavaTest{} Java test changes are too few for the stricter targets. With \vJavaCalib{} calibration changes no threshold is feasible at $\alpha\le0.10$, so CodeTwin AI runs every test, as designed. At $\alpha=0.20$ adaptive calibration missed on \vJavaAciTwentyMiss\% of them (\vJavaAciTwentyMissN{} change) and saved \vJavaAciTwentySaved\% of test time, while line coverage was safe on all of them and saved \vJavaLineSaved\%.
+
+\textbf{Answer to RQ6:} adaptive calibration and the change-level model carried over to Go, Rust and JavaScript/TypeScript, and the learned ranking again matched coverage. Risk-based abstention did not carry over, so H3 holds for Python only.
+
+\subsection*{S6.13\quad Ablation}
+In the ablation (Table~\ref{tab:ablation}, budget mode at 25\%), without any coverage feature recall fell from 0.655 to 0.601, while removing one coverage signal at a time changed little, because line, function and file coverage overlap. Across training folds the changed-test indicator (6.7 to 7.8) and line coverage (4.0 to 5.1) had the largest weights. Nearly all of the signal comes from per-test coverage, which is why the learned ranking behaves like a coverage ranking.
+
+
+
+
+\clearpage
+\section*{S7\quad Pre-registered error budget and drift alarm per language group}
+Table~\ref{tab:budgetdrift} gives the two pre-registered analyses that the article summarises in RQ1 and RQ3, at a target of $\alpha=0.10$, per language group of the commit histories. The error budget (A3) allows $B=\alpha W$ missed changes in each window of $W=30$ consecutive test changes and lowers the level for the rest of the window after each miss; the fixed level uses the static threshold at $\alpha$ throughout. The drift alarm (A4) is a one-sided CUSUM on the misses of the static threshold with $k=\alpha/2$ and $h=2$; a violation period is a window of 20 consecutive test changes whose static miss rate exceeds $\alpha+0.05$, and an alarm catches it if it is raised within the 20 changes before the period ends.
+
+\begin{table}[htbp]
+\caption{Error budget and drift alarm at $\alpha=0.10$, per language group (test changes)}
+\label{tab:budgetdrift}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\input{tab_budget_drift.tex}
+\end{table}
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}

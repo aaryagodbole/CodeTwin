@@ -44,6 +44,7 @@ def analyse_pair(folder: str) -> dict:
     cost_ct = cost_ab = 0.0
     misses = []
     gt_tests = gt_hit = gt_silent = 0
+    beh_tests = beh_hit = 0
     for f in sorted(glob.glob(os.path.join(folder, "changes", "*.json"))):
         r = json.load(open(f))
         n_changes += 1
@@ -60,6 +61,9 @@ def analyse_pair(folder: str) -> dict:
         cost_ab += len(sel_ab) / len(universe)
         behaviour_changes += bool(r.get("behaviour_gt"))
         gt = (set(r.get("behaviour_gt", [])) | set(r.get("fault_gt", []))) & universe
+        beh = set(r.get("behaviour_gt", [])) & universe
+        beh_tests += len(beh)
+        beh_hit += len(beh & sel)
         gt_tests += len(gt)
         gt_hit += len(gt & sel)
         gt_silent += 0 if spot else len(gt - sel)
@@ -91,7 +95,7 @@ def analyse_pair(folder: str) -> dict:
                   "codetwin_abstain": caught_ab / m if muts else None},
         "cost": {"all_client_tests": 1.0, "codetwin": cost_ct / d, "codetwin_abstain": cost_ab / d},
         "test_recall": gt_hit / gt_tests if gt_tests else None, "gt_tests": gt_tests,
-        "silent_test_misses": gt_silent,
+        "silent_test_misses": gt_silent, "behaviour_tests": beh_tests, "behaviour_tests_selected": beh_hit,
         "abstention_rate": abstained / d, "misses_flagged": flagged, "misses_silent": silent, "misses": misses,
     }
 
