@@ -766,6 +766,127 @@ Table~\ref{tab:budgetdrift} gives the two pre-registered analyses that the artic
 \input{tab_budget_drift.tex}
 \end{table}
 
+
+\section*{S8\quad Material moved from the article}
+This section holds material that the article summarises in a sentence: the survey protocol (Section~3.1 of the article), the classification of the reviewed selection techniques (Section~3.5), the requirements and design decisions (Section~4) and the status of every analysis (Section~6.1), followed by further details of the Python collection (Section~5).
+
+\subsection*{S8.1\quad Survey protocol}
+Four survey questions guided the search.
+\begin{itemize}
+\item SQ1. What evidence do regression test selection techniques use to decide which tests to skip, for which languages and at which granularity?
+\item SQ2. Do they report the risk that a selection leaves for an individual change, and what do they do with dependencies they cannot resolve?
+\item SQ3. Which statistical methods give calibrated guarantees or let a model abstain, and have they been applied to testing or to code?
+\item SQ4. What support exists for AI coding agents to check that a change does not break existing behaviour?
+\end{itemize}
+
+\textit{Sources and search terms.} We searched Google Scholar, arXiv, the ACM Digital Library and IEEE Xplore, mainly for papers published at ISSTA, ASE, ICSE, FSE and ICLR between 2015 and 2026, and added earlier foundational studies. Each search paired a topic with a qualifier. We combined ``regression test selection'' with ``safety'', ``Python'', ``multi-language'', ``machine learning'' or ``continuous integration'', and ``change impact analysis'' with ``survey'' or ``call graph''. For the statistical side we paired ``conformal prediction'' or ``conformal risk control'' with ``selection'', ``software'' or ``defect prediction'', and searched for ``selective classification'' and ``abstention''. For agents we combined ``coding agent'' with ``regression'', ``test'' or ``SWE-bench''. We also went through the related work of the closest papers (NameRTS, Ekstazi, conformal risk control and TDAD) for further candidates.
+
+\textit{Inclusion and exclusion.} A work was included if it proposes or evaluates a technique for test selection, test prioritisation, change impact analysis or test adequacy, a calibration or abstention method that could carry over to such decisions, or testing support for AI coding agents, provided it also reports an empirical evaluation or is a widely cited foundation. We left out tool documentation, blog posts and works whose full text we could not read. Recent preprints were included when they were the only source on a topic.
+
+\textit{Data extraction.} For every work we noted the approach, the evaluation (subjects and size), the main quantitative finding and its limitation for our problem (Tables~S1 and~S2 in this document). For selection techniques we also noted the language, the kind of evidence, the level at which dependencies are tracked and what the technique returns (Table~\ref{tab:taxonomy}).
+
+\begin{table}[htbp]
+\caption{Classification of the reviewed selection techniques}
+\label{tab:taxonomy}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}@{}}
+\toprule
+\textbf{Technique} & \textbf{Language} & \textbf{Evidence} & \textbf{Dependency level} & \textbf{Returns} & \textbf{Per-change risk} \\
+\midrule
+Ekstazi~\citep{gligoric2015ekstazi} & Java & Dynamic file dependencies & File & Selection & No \\
+STARTS~\citep{legunsen2017starts} & Java & Static class dependencies & Class & Selection & No \\
+FineEkstazi, FineSTARTS~\citep{liu2023finerts} & Java & Dynamic or static, with change semantics & Class & Selection & No \\
+HyRTS~\citep{zhang2018hyrts} & Java & Dynamic, hybrid & Method and file & Selection & No \\
+JcgEks~\citep{zhang2024jcgeks} & Java & Dynamic files plus static call graph & File and method & Selection & No \\
+TASTING~\citep{landsberg2022tasting} & C & Hashes of the syntax trees a test reaches & Syntax tree & Reused results & No \\
+RTSLinux~\citep{celik2017jvm} & Any (Java evaluated) & Dynamic, operating-system file accesses & File & Selection & No \\
+\citet{elsner2022multilang} & Java, C/C++ & Dynamic, system-call tracing & File & Selection & No \\
+BinaryRTS~\citep{elsner2023binaryrts} & C++ & Dynamic binary instrumentation & Function and external file & Selection & No \\
+BabelRTS~\citep{maurina2025babelrts} & Many & Static, per-language patterns & File & Selection & No \\
+NameRTS~\citep{wang2026namerts} & Python & Static names plus run-time probing & Code element & Selection & No \\
+\citet{kauhanen2021python} & Python & Dynamic coverage & File or line & Selection & No \\
+Predictive test selection~\citep{machalica2019pts} & Any & Learned from test history & Change--test pair & Selection & Aggregate \\
+Conformal CI ranking~\citep{altinisik2026conformal} & Java & History plus adaptive conformal calibration & Test & Ranked candidate set & No \\
+TDAD~\citep{alonso2026tdad} & Python & Static code-to-test map & Test & Map for an agent & No \\
+\textbf{CodeTwin AI prototype} & Python, Go, Java, JS/TS, Rust, PHP, Ruby, C\#; mixed; across repositories & Previous coverage, static facts, learned and calibrated & Test file & Selection, $r(c)$, abstention, blind spots & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{S8.2\quad Requirements and design decisions}
+Table~\ref{tab:req} traces each gap of Section~3.5 of the article to a requirement, the component meant to meet it, the research question that tests it and how far the article goes (R7 comes from SQ4). Table~\ref{tab:decisions} lists the main design questions, the alternatives we considered and the choice made. Where the survey did not settle a question, the prototype implements both alternatives and the evaluation decides.
+
+\begin{table}[htbp]
+\caption{Requirements derived from the gaps, and how far this paper goes. RQ: research question (Section 6 of the article); MCP: Model Context Protocol}
+\label{tab:req}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.05\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\toprule
+\textbf{Gap} & \textbf{Requirement} & \textbf{Component (Section)} & \textbf{RQ} & \textbf{Status in this paper} \\
+\midrule
+G1 & R1: estimate the risk that the selection for one change misses an affected test & Residual risk $r(c)$ and change-level risk $q(c)$ (4.7, 4.8) & RQ2, RQ3 & Prototype; $r(c)$ evaluated, $q(c)$ in this document \\
+G1 & R2: keep the miss rate at a target the user chooses, also when the project drifts & Conformal risk control, ACI, DtACI and anchored selection (4.5, 4.6) & RQ1, RQ2 & Prototype; evaluated \\
+G2 & R3: record dependencies the analysis cannot resolve and show them instead of dropping them & Unresolved edges and dynamic-call facts in the evidence graph (4.3) & RQ3, RQ4 & Partly: blind spots evaluated by their price and as warnings; evidence store proposed \\
+G3 & R4: run a broader set of tests when the evidence for a change is weak & Risk-based abstention and uncertainty triggers (4.7, 4.8) & RQ3 & Prototype; evaluated \\
+G4 & R5: work for other languages, mixed-language code and across repositories & Language adapters; cross-repository evidence (4.10, 5) & RQ1--RQ4 & Prototype; evaluated \\
+G5 & R6: weaken evidence from tests that run a change without checking it, or that pass without it & Unchecked functions and self-confirming tests (4.9) & RQ3 & Partly: measured; discounts in $r(c)$ proposed \\
+SQ4 & R7: give developers and AI agents the decision and its evidence before merging & VS Code extension, pull-request check, MCP server (4.11) & --- & Proposed; not evaluated \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Design decisions, alternatives and the choice made in the prototype}
+\label{tab:decisions}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}@{}}
+\toprule
+\textbf{Question} & \textbf{Alternatives} & \textbf{Choice in the prototype} & \textbf{Reason} \\
+\midrule
+How are tests linked to code? & Static call graph; name matching; per-test coverage & Coverage of the previous version, plus static imports and dynamic-call markers & A static Python call graph missed about 30\% of real call edges~\citep{salis2021pycg}; coverage sees only executed paths, so the static facts mark what it may miss \\
+What is selected? & Single test functions; test files & Test files & pytest reports run times per file, and start-up cost would dominate single functions \\
+How is a test scored? & Deep model; transparent model & Logistic regression, recalibrated with isotonic regression & Every score can be traced back to its features \\
+How is the threshold set? & Fixed once on older commits; adaptive conformal inference & Both, compared in RQ2 & Commits are ordered in time and need not be exchangeable \\
+How is the risk of a selection estimated? & Product over skipped tests, $r(c)$; learned per change, $q(c)$ & Both, compared in RQ2 and RQ3 & The product assumes that skipped tests are independent \\
+What happens when evidence is weak? & Rule-based triggers; risk-based abstention & Both, compared in RQ3 & Rules are easy to explain; a risk rule adapts to the project \\
+What runs after abstaining? & Full suite; file-coverage selection; static reachability plus file coverage & All three, compared in RQ3 & The broader run trades safety against saved time \\
+How are other languages added? & A separate tool per language; an adapter with a common evidence format & Adapter & Everything above the evidence layer stays the same for every language \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{S8.3\quad Status of the analyses}
+
+\begin{table}[htbp]
+\caption{Status of the analyses. Pre-registered analyses were fixed before they were run on the data they are reported for}
+\label{tab:planned}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.60\textwidth}@{}}
+\toprule
+\textbf{Status} & \textbf{Analyses} \\
+\midrule
+Pre-registered & On the multi-language data: static and adaptive calibration, DtACI and coverage-anchored selection per language group (RQ1, RQ2); risk-based abstention, the blind-spot price tag, a test error budget and a drift alarm (RQ3, this document) \\
+Planned before the Python data & Learned ranking against baselines, static calibration and rule-based triggers on the Python projects (this document) \\
+Added after a first look at the Python data & Adaptive calibration, risk-based abstention and the file-coverage fallback, which the pre-registration then fixed for the other languages \\
+Designed before collection, exploratory & Checks of co-changed tests and extreme mutants (RQ3); library--client pairs (RQ4) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{S8.4\quad Implementation details of the Python study}
+The experiments ran on GitHub Actions with Python~3.12. One workflow splits the changes of each project into contiguous shards and runs 52 collection jobs in parallel on Ubuntu runners, after which a final job combines the data and runs the analysis. A cutoff date (10 November 2026) fixes the list of commits, so a rerun selects the same changes, and for the NameRTS projects we pinned the pandas and NumPy versions of the NameRTS replication environment so that older commits still run. A fourth script (360 lines, with a 94-line helper for the no-op check) computes the change-level analyses of Sections 4.8 and 4.9 of the article from the same collected data. It runs no tests and reads only the old and new source of each change from the repositories. A fifth script (207 lines) runs the co-changed test files of each test change on the new and on the parent version. We ran it after the main study on a single machine with Python~3.12, a 90-second timeout per run and input closed, so that interactive tests cannot wait.
+
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 \end{document}
