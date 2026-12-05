@@ -113,23 +113,27 @@ The \textit{miss rate} is the fraction of changes on which at least one test tha
 \begin{figure}[htbp]
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[font=\footnotesize,
-  n/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, text width=34mm, thick, fill=white},
-  t/.style={n, text width=27mm},
-  lab/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  n/.style={draw, rounded corners=3pt, align=center, minimum height=10mm, text width=33mm, thick, fill=white},
+  t/.style={n, text width=24mm},
+  lab/.style={font=\scriptsize, above, inner sep=1.5pt},
   arr/.style={-{Stealth[length=1.8mm]}, semithick}]
-\node[n, line width=1.2pt] (chg) at (0,0) {\textbf{orders.Order.Price}\\ Go service: field renamed\\ (changed)};
-\node[n] (bil) at (7.0,2.7) {\textbf{billing/total.go}\\ same repository, Go};
-\node[n] (web) at (7.0,0.9) {\textbf{web/src/api/pricing.ts}\\ other repository, TypeScript};
-\node[n] (ana) at (7.0,-0.9) {\textbf{analytics/report.py}\\ other repository, Python,\\ no tests};
-\node[n, dashed] (plg) at (7.0,-2.7) {\textbf{plugins/Loader.java}\\ reflection: target unknown};
-\node[t] (tb) at (11.9,2.7) {\textbf{total\_test.go}\\ selected};
-\node[t] (tw) at (11.9,0.9) {\textbf{pricing.test.ts}\\ selected};
-\draw[arr] ([yshift=3mm]chg.east) -- node[lab, pos=0.55]{static (syntax tree)} (bil.west);
-\draw[arr] ([yshift=1mm]chg.east) -- node[lab, pos=0.42]{declared (OpenAPI)} (web.west);
-\draw[arr] ([yshift=-1mm]chg.east) -- node[lab, pos=0.55]{runtime-observed} (ana.west);
-\draw[arr, densely dotted] ([yshift=-3mm]chg.east) -- node[lab, pos=0.55]{unresolved} (plg.west);
-\draw[arr] (bil.east) -- node[above, font=\scriptsize]{covers} (tb.west);
-\draw[arr] (web.east) -- node[above, font=\scriptsize]{covers} (tw.west);
+\node[n, line width=1.2pt, text width=29mm] (chg) at (0,0) {\textbf{orders.Order.Price}\\ Go service: field renamed\\ (changed)};
+\node[n] (bil) at (9.0,2.55) {\textbf{billing/total.go}\\ same repository, Go};
+\node[n] (web) at (9.0,0.85) {\textbf{web/src/api/pricing.ts}\\ other repository, TypeScript};
+\node[n] (ana) at (9.0,-0.85) {\textbf{analytics/report.py}\\ other repository, Python, no tests};
+\node[n, dashed] (plg) at (9.0,-2.55) {\textbf{plugins/Loader.java}\\ reflection: target unknown};
+\node[t] (tb) at (13.9,2.55) {\textbf{total\_test.go}\\ selected};
+\node[t] (tw) at (13.9,0.85) {\textbf{pricing.test.ts}\\ selected};
+\draw[semithick] (chg.east) -- (3.4,0);
+\fill (3.4,0) circle (1.3pt);
+\draw[semithick] (3.4,2.55) -- (3.4,-0.85);
+\draw[semithick, densely dotted] (3.4,-0.85) -- (3.4,-2.55);
+\draw[arr] (3.4,2.55) -- node[lab]{static (syntax tree)} (bil.west);
+\draw[arr] (3.4,0.85) -- node[lab]{declared (OpenAPI)} (web.west);
+\draw[arr] (3.4,-0.85) -- node[lab]{runtime-observed} (ana.west);
+\draw[arr, densely dotted] (3.4,-2.55) -- node[lab]{unresolved} (plg.west);
+\draw[arr] (bil.east) -- node[lab]{covers} (tb.west);
+\draw[arr] (web.east) -- node[lab]{covers} (tw.west);
 \end{tikzpicture}}
 \caption{Impact map for renaming the field \texttt{Price} in a Go service, an illustrative scenario across four languages and three repositories. Each link is labelled with how it was found; the dotted link is unresolved. \texttt{report.py} is a consumer no test executes, and the dashed node reaches the field through reflection}
 \label{fig:example}
