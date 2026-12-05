@@ -450,13 +450,17 @@ The changes of each project are processed in time order, the first 40\% of them 
 % =====================================================================
 Table~\ref{tab:lang} gives the main result for the \resHistTestChanges{} test changes of the \resHistProjects{} history projects, one column per language group and the macro-average in the last column. Each cell gives the miss rate and the test time saved, in percent. Section~S6 of Online Resource~1 has the earlier Python study, including budget mode, classic seeded faults and a comparison with NameRTS.
 
+% sn-jnl wraps tables in threeparttable, which loses a tabular placed inside \resizebox;
+% build the tabular outside the float and scale the finished box instead.
+\newsavebox{\tabLangBox}
+\sbox{\tabLangBox}{\scriptsize\setlength{\tabcolsep}{2.2pt}\input{tab_lang.tex}}
 \begin{table}[htbp]
 \caption{Miss rate / test time saved (\%) per language group on the commit histories (test changes). Macro: each group weighted equally. The risk model of every group is trained on the other groups}
 \label{tab:lang}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\resizebox{\textwidth}{!}{\input{tab_lang.tex}}
+\begin{tabular}{@{}c@{}}\resizebox{\textwidth}{!}{\usebox{\tabLangBox}}\end{tabular}
 \footnotetext{Static threshold: conformal risk control fitted once on the calibration changes. Abstention runs file coverage together with the selection when $r(c)>\alpha$.}
 \end{table}
 
@@ -488,13 +492,17 @@ On the pull requests (Table~S19 in Online Resource~1) the repositories have at m
 
 \emph{The price of a blind spot.} Table~\ref{tab:pricetag} shows, for line-coverage selection, how much more often a change was missed when a blind spot was present than when it was not. The fixed blind-spot rules of the original design did not travel across languages. A change to load-time code made a miss clearly more likely in Go, JavaScript/TypeScript, Ruby and the mixed-language repositories, but clearly less likely in Rust and C\#. An unresolved call, the textbook blind spot, made a miss \emph{less} likely wherever the difference was clear (Java and Ruby). The learned risk rule $r(c)>\alpha$ had a positive price tag in \resRiskPosGroups{} of the \resPriceGroups{} groups, \resRiskDeltaPy{} percentage points in Python, and its interval excluded zero in \resRiskSigList{}. Kotlin had a single miss under line coverage, which leaves no room to measure a price.
 
+% sn-jnl wraps tables in threeparttable, which loses a tabular placed inside \resizebox;
+% build the tabular outside the float and scale the finished box instead.
+\newsavebox{\tabPriceBox}
+\sbox{\tabPriceBox}{\scriptsize\setlength{\tabcolsep}{2.5pt}\input{tab_pricetag.tex}}
 \begin{table}[htbp]
 \caption{Price tag of a blind spot, $\Delta R_k$: miss probability of line-coverage selection with blind spot $k$ minus without it, in percentage points (test changes)}
 \label{tab:pricetag}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\resizebox{\textwidth}{!}{\input{tab_pricetag.tex}}
+\begin{tabular}{@{}c@{}}\resizebox{\textwidth}{!}{\usebox{\tabPriceBox}}\end{tabular}
 \footnotetext{$^\ast$95\% bootstrap interval above zero; $^\dagger$below zero; --: the rule fired on all or no changes. The four fixed rules are the line-level triggers of Table~S5 in Online Resource~1; Table~S20 there lists the constructs behind the first and the last per language.}
 \end{table}
 
@@ -502,13 +510,17 @@ On the pull requests (Table~S19 in Online Resource~1) the repositories have at m
 
 \emph{Evidence of co-changed tests.} Table~\ref{tab:evidence} checks the tests that arrive with a change. In \resSelfConfRate\% of the changes with co-changed tests (macro-average over \resEvidenceGroups{} groups), every co-changed test file also passed on the parent version, so none of them showed that the change was needed, and \resSelfConfFileRate\% of all co-changed test files passed there. This evidence was weaker. When the co-changed tests failed on the parent, one of them killed \resCoKillFailBase\% of the extreme mutants of the changed functions that some test killed; when they all passed on the parent, only \resCoKillSelfConf\%. The difference pointed the same way in \resCoKillLowerGroups{} of the \resCoKillComparableGroups{} groups where both kinds occurred.
 
+% sn-jnl wraps tables in threeparttable, which loses a tabular placed inside \resizebox;
+% build the tabular outside the float and scale the finished box instead.
+\newsavebox{\tabEvidenceBox}
+\sbox{\tabEvidenceBox}{\scriptsize\setlength{\tabcolsep}{2.5pt}\input{tab_evidence.tex}}
 \begin{table}[htbp]
 \caption{Evidence of the tests that arrive with a change (all changes of the history projects)}
 \label{tab:evidence}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\resizebox{\textwidth}{!}{\input{tab_evidence.tex}}
+\begin{tabular}{@{}c@{}}\resizebox{\textwidth}{!}{\usebox{\tabEvidenceBox}}\end{tabular}
 \footnotetext{Extreme mutant: the body of a changed function replaced by an early return of a default value, made by each language's adapter. Killed: some test file that executed the function fails on the mutant and passes without it.}
 \end{table}
 
