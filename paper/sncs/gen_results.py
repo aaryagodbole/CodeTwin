@@ -224,7 +224,8 @@ def main():
     (HERE / "tab_pricetag.tex").write_text("\n".join(out) + "\n")
     sig_risk = [g for g in pg if P[g].get("risk") and P[g]["risk"].get("ci") and P[g]["risk"]["ci"][0] > 0]
     m("vRiskSigGroups", len(sig_risk))
-    m("vRiskSigList", ", ".join(LANGWORD[g] for g in sig_risk))
+    _sig = [LANGWORD[g] for g in sig_risk]
+    m("vRiskSigList", ", ".join(_sig[:-1]) + (" and " if len(_sig) > 1 else "") + (_sig[-1] if _sig else ""))
     m("vRiskDeltaPy", f"{100 * P['python']['risk']['delta']:.1f}")
     pos = [g for g in pg if P[g].get("risk") and P[g]["risk"].get("delta") is not None and P[g]["risk"]["delta"] > 0]
     m("vRiskPosGroups", len(pos))
