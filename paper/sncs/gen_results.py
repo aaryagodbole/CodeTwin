@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-HIST = ["python", "go", "java", "javascript", "rust", "php", "ruby", "csharp", "mixed"]
+HIST = ["python", "go", "java", "javascript", "rust", "php", "ruby", "csharp", "kotlin", "mixed"]
 PR = ["go (PR)", "java (PR)", "javascript (PR)", "rust (PR)"]
 NAME = {"python": "Python", "go": "Go", "java": "Java", "javascript": "JS/TS", "rust": "Rust", "php": "PHP",
         "ruby": "Ruby", "csharp": "C\\#", "mixed": "Mixed", "go (PR)": "Go", "java (PR)": "Java",
@@ -105,6 +105,14 @@ def main():
     m("vStaticWorstMiss", pct(M["static 0.05"][worst_static]["miss"]))
     over = [g for g in hist if M["static 0.05"][g]["miss"] > 0.05]
     m("vStaticOverFive", len(over))
+    m("vStaticOverFiveList", " and ".join(LANGWORD[g] for g in over) if over else "no group")
+    over10 = [g for g in hist if M["static 0.1"][g]["miss"] > 0.1 + 1e-9]
+    m("vStaticOverTen", len(over10))
+    m("vStaticOverTenList", ", ".join(LANGWORD[g] for g in over10[:-1]) + (" and " if len(over10) > 1 else "")
+      + (LANGWORD[over10[-1]] if over10 else "no group"))
+    m("vStaticWorstTenMiss", pct(max(M["static 0.1"][g]["miss"] for g in hist)))
+    m("vLineSecondLang", LANGWORD[sorted(hist, key=lambda g: -M["line coverage"][g]["miss"])[1]])
+    m("vLineSecondMiss", pct(sorted((M["line coverage"][g]["miss"] for g in hist), reverse=True)[1]))
     worst_line = max(hist, key=lambda g: M["line coverage"][g]["miss"])
     m("vLineWorstLang", LANGWORD[worst_line])
     m("vLineWorstMiss", pct(M["line coverage"][worst_line]["miss"]))

@@ -13,13 +13,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 R = json.load(open(sys.argv[1]))["methods"]
 OUT = sys.argv[2]
-GROUPS = ["python", "go", "java", "javascript", "rust", "php", "ruby", "mixed"]
+GROUPS = ["python", "go", "java", "javascript", "rust", "php", "ruby", "csharp", "kotlin", "mixed"]
 NAME = {"python": "Python", "go": "Go", "java": "Java", "javascript": "JS/TS", "rust": "Rust", "php": "PHP",
-        "ruby": "Ruby", "mixed": "Mixed"}
+        "ruby": "Ruby", "csharp": "C#", "kotlin": "Kotlin", "mixed": "Mixed"}
 # Okabe-Ito order (colour-blind safe); every group also has its own marker and dash, so identity never rests on colour
-COLOR = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
-MARK = ["o", "s", "^", "D", "v", "P", "X", "*"]
-DASH = ["-", "--", "-.", ":", "-", "--", "-.", ":"]
+COLOR = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#0072B2", "#D55E00", "#000000"]
+MARK = ["o", "s", "^", "D", "v", "P", "X", "h", "<", "*"]
+DASH = ["-", "--", "-.", ":", "-", "--", "-.", ":", ":", "-"]
 ALPHAS = [0.05, 0.1, 0.2]
 
 plt.rcParams.update({"font.size": 8, "font.family": "serif", "axes.linewidth": 0.6})
@@ -39,16 +39,16 @@ for ax, (title, prefix) in zip(axes, [("Threshold fitted once", "static"), ("Ada
     ax.set_title(title, fontsize=8.5)
     ax.set_xticks(ALPHAS, ["5%", "10%", "20%"])
     ax.set_xlim(0.03, 0.22)
-    ax.set_ylim(0, 0.355)
-    ax.set_yticks([0, 0.05, 0.1, 0.2, 0.3], ["0%", "5%", "10%", "20%", "30%"])
+    ax.set_ylim(0, 0.27)
+    ax.set_yticks([0, 0.05, 0.1, 0.15, 0.2, 0.25], ["0%", "5%", "10%", "15%", "20%", "25%"])
     ax.grid(axis="y", color="#dddddd", lw=0.5)
     ax.set_xlabel("Target miss rate $\\alpha$")
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
 axes[0].set_ylabel("Observed miss rate")
 h, lab = axes[1].get_legend_handles_labels()
-fig.legend(h, lab, loc="lower center", ncol=8, frameon=False, fontsize=7, handlelength=2.4, bbox_to_anchor=(0.5, -0.02))
-fig.tight_layout(rect=(0, 0.08, 1, 1))
+fig.legend(h, lab, loc="lower center", ncol=5, frameon=False, fontsize=7, handlelength=2.4, bbox_to_anchor=(0.5, -0.02))
+fig.tight_layout(rect=(0, 0.13, 1, 1))
 fig.savefig(OUT, bbox_inches="tight")
 fig.savefig(OUT.replace(".pdf", ".png"), dpi=200, bbox_inches="tight")
 print("wrote", OUT)

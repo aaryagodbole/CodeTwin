@@ -1,8 +1,65 @@
 {
  "training": "lolo",
  "groups": {
+  "kotlin": [
+   "single_kotlin__JetBrains__Exposed",
+   "single_kotlin__JetBrains__ideavim",
+   "single_kotlin__gotson__komga",
+   "single_kotlin__iamgio__quarkdown",
+   "single_kotlin__tidain__YunX-Desktop"
+  ],
+  "go": [
+   "single_echo",
+   "single_gin",
+   "single_go__JuliusBrussee__caveman",
+   "single_go__alibaba__open-code-review",
+   "single_go__caddyserver__caddy",
+   "single_go__fatedier__frp",
+   "single_go__nektos__act",
+   "single_go__ollama__ollama",
+   "single_go__syncthing__syncthing"
+  ],
+  "java": [
+   "single_gson",
+   "single_jackson-core",
+   "single_java__TheAlgorithms__Java",
+   "single_java__alibaba__arthas",
+   "single_java__alibaba__nacos",
+   "single_java__apache__dubbo",
+   "single_java__eugenp__tutorials",
+   "single_java__halo-dev__halo",
+   "single_java__iluwatar__java-design-patterns",
+   "single_java__skylot__jadx"
+  ],
+  "rust": [
+   "single_regex",
+   "single_rust__casey__just",
+   "single_rust__h4ckf0r0day__obscura",
+   "single_rust__herdrdev__herdr",
+   "single_rust__meilisearch__meilisearch",
+   "single_rust__nushell__nushell",
+   "single_rust__parcel-bundler__parcel",
+   "single_rust__rtk-ai__rtk",
+   "single_rust__storytold__craft-anything",
+   "single_serde_json"
+  ],
+  "csharp": [
+   "single_csharp__App-vNext__Polly",
+   "single_csharp__KnifeLemon__Filee",
+   "single_csharp__MonoGame__MonoGame",
+   "single_csharp__ardalis__CleanArchitecture",
+   "single_csharp__bitwarden__server",
+   "single_csharp__jasontaylordev__CleanArchitecture",
+   "single_csharp__jellyfin__jellyfin"
+  ],
   "php": [
-   "single_carbon"
+   "single_carbon",
+   "single_php__PHPMailer__PHPMailer",
+   "single_php__Seldaek__monolog",
+   "single_php__fruitcake__laravel-debugbar",
+   "single_php__guzzle__guzzle",
+   "single_php__livewire__livewire",
+   "single_php__nikic__PHP-Parser"
   ],
   "python": [
    "click",
@@ -14,32 +71,52 @@
    "sqlglot",
    "toolz"
   ],
+  "javascript": [
+   "single_axios",
+   "single_h3",
+   "single_javascript__DietrichGebert__ponytail",
+   "single_javascript__Mintplex-Labs__anything-llm",
+   "single_javascript__affaan-m__ECC",
+   "single_javascript__github__awesome-copilot",
+   "single_javascript__iamkun__dayjs",
+   "single_javascript__preactjs__preact",
+   "single_javascript__serverless__serverless",
+   "single_javascript__usebruno__bruno",
+   "single_typescript__Egonex-AI__Understand-Anything",
+   "single_typescript__coder__code-server",
+   "single_typescript__colbymchenry__codegraph",
+   "single_typescript__google-gemini__gemini-cli",
+   "single_typescript__modelcontextprotocol__servers",
+   "single_typescript__shadcn-ui__ui",
+   "single_typescript__tailwindlabs__tailwindcss",
+   "single_typescript__vitejs__vite"
+  ],
   "mixed": [
    "mixed_authelia",
    "mixed_locust",
    "mixed_mitmproxy",
+   "mixed_mixed__JuliusBrussee__caveman",
+   "mixed_mixed__affaan-m__ECC",
+   "mixed_mixed__alibaba__nacos",
+   "mixed_mixed__alibaba__open-code-review",
+   "mixed_mixed__conductor-oss__conductor",
+   "mixed_mixed__eugenp__tutorials",
+   "mixed_mixed__halo-dev__halo",
+   "mixed_mixed__iamgio__quarkdown",
+   "mixed_mixed__ollama__ollama",
+   "mixed_mixed__serverless__serverless",
    "mixed_mlflow",
    "mixed_navidrome"
   ],
-  "go": [
-   "single_echo",
-   "single_gin"
-  ],
-  "javascript": [
-   "single_axios",
-   "single_h3"
-  ],
-  "rust": [
-   "single_regex",
-   "single_serde_json"
-  ],
-  "java": [
-   "single_gson",
-   "single_jackson-core"
-  ],
-  "csharp": [],
   "ruby": [
-   "single_rake"
+   "single_rake",
+   "single_ruby__CocoaPods__CocoaPods",
+   "single_ruby__basecamp__kamal",
+   "single_ruby__freeCodeCamp__devdocs",
+   "single_ruby__rubocop__rubocop",
+   "single_ruby__sidekiq__sidekiq",
+   "single_ruby__ubicloud__ubicloud",
+   "single_ruby__wpscanteam__wpscan"
   ]
  },
  "A5_price_tag": {
@@ -83,300 +160,410 @@
     "fires": 0.42857142857142855
    },
    "risk": {
-    "delta": 0.2486197049024274,
+    "delta": 0.23059646198017966,
     "ci": [
-     0.19125193952447667,
-     0.30857997915441654
+     0.1752695238830083,
+     0.28897102239563943
     ],
     "share_of_misses_with_k": 0.9344262295081968,
-    "fires": 0.3654485049833887
+    "fires": 0.3920265780730897
    }
   },
   "mixed": {
-   "changes": 174,
-   "misses": 24,
+   "changes": 350,
+   "misses": 41,
    "dynamic_call": {
-    "delta": -0.14201183431952663,
+    "delta": -0.04177128509472723,
     "ci": [
-     -0.19757891624159088,
-     -0.0935672514619883
+     -0.14497041420118342,
+     0.14349112426035504
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.028735632183908046
+    "share_of_misses_with_k": 0.024390243902439025,
+    "fires": 0.037142857142857144
    },
    "untested_change": {
-    "delta": 0.030129725205746957,
+    "delta": 0.0408170378890864,
     "ci": [
-     -0.07330867232183022,
-     0.13047195859695856
+     -0.027435471911302578,
+     0.107474784346599
     ],
-    "share_of_misses_with_k": 0.6666666666666666,
-    "fires": 0.6149425287356322
+    "share_of_misses_with_k": 0.7073170731707317,
+    "fires": 0.6257142857142857
    },
    "static_runtime_conflict": {
-    "delta": -0.05864197530864197,
+    "delta": -0.04526341825377195,
     "ci": [
-     -0.18404907975460122,
-     0.14759036144578314
+     -0.12698412698412698,
+     0.0562808638657148
     ],
-    "share_of_misses_with_k": 0.041666666666666664,
-    "fires": 0.06896551724137931
+    "share_of_misses_with_k": 0.07317073170731707,
+    "fires": 0.11142857142857143
    },
    "module_level_change": {
-    "delta": 0.1437908496732026,
+    "delta": 0.08921507731537481,
     "ci": [
-     0.03513071895424838,
-     0.25589497526711885
+     0.021050551483228583,
+     0.15711427117236465
     ],
-    "share_of_misses_with_k": 0.6666666666666666,
-    "fires": 0.41379310344827586
+    "share_of_misses_with_k": 0.7073170731707317,
+    "fires": 0.5171428571428571
    },
    "risk": {
-    "delta": 0.042683777374808204,
+    "delta": 0.08241524731112493,
     "ci": [
-     -0.0641025641025641,
-     0.15441072688779112
+     0.016721866562146172,
+     0.15130786109878455
     ],
-    "share_of_misses_with_k": 0.4583333333333333,
-    "fires": 0.3850574712643678
+    "share_of_misses_with_k": 0.6585365853658537,
+    "fires": 0.4828571428571429
    }
   },
   "javascript": {
-   "changes": 96,
-   "misses": 9,
+   "changes": 376,
+   "misses": 23,
    "dynamic_call": {
-    "delta": null,
-    "ci": null,
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.0
+    "delta": 0.22880371660859464,
+    "ci": [
+     -0.06720430107526881,
+     0.6180180180180179
+    ],
+    "share_of_misses_with_k": 0.08695652173913043,
+    "fires": 0.018617021276595744
    },
    "untested_change": {
-    "delta": -0.225,
+    "delta": -0.04967516241879061,
     "ci": [
-     -0.3611111111111111,
-     -0.10256410256410256
+     -0.11302598631628984,
+     0.007362985174079628
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.5833333333333334
+    "share_of_misses_with_k": 0.5217391304347826,
+    "fires": 0.6941489361702128
    },
    "static_runtime_conflict": {
-    "delta": 0.11208791208791209,
+    "delta": 0.08203779000239178,
     "ci": [
-     -0.1348314606741573,
-     0.5806451612903225
+     -0.021538461538461534,
+     0.20535714285714285
     ],
-    "share_of_misses_with_k": 0.1111111111111111,
-    "fires": 0.052083333333333336
+    "share_of_misses_with_k": 0.21739130434782608,
+    "fires": 0.09840425531914894
    },
    "module_level_change": {
-    "delta": 0.0965217391304348,
+    "delta": 0.057404129793510325,
     "ci": [
-     -0.013227513227513227,
-     0.21307573231721832
+     0.013155840853277532,
+     0.1013131317151527
     ],
-    "share_of_misses_with_k": 0.7777777777777778,
-    "fires": 0.5208333333333334
+    "share_of_misses_with_k": 0.8260869565217391,
+    "fires": 0.601063829787234
    },
    "risk": {
-    "delta": null,
-    "ci": null,
-    "share_of_misses_with_k": 1.0,
-    "fires": 1.0
+    "delta": -0.04385026737967915,
+    "ci": [
+     -0.10481625866690723,
+     0.01183664127129451
+    ],
+    "share_of_misses_with_k": 0.5217391304347826,
+    "fires": 0.6781914893617021
    }
   },
   "php": {
-   "changes": 41,
-   "misses": 5,
+   "changes": 143,
+   "misses": 7,
    "dynamic_call": {
-    "delta": 0.1284722222222222,
+    "delta": 0.0711111111111111,
     "ci": [
-     -0.1388888888888889,
-     0.4611111111111111
+     -0.05555555555555555,
+     0.24322916666666666
     ],
-    "share_of_misses_with_k": 0.4,
-    "fires": 0.21951219512195122
+    "share_of_misses_with_k": 0.2857142857142857,
+    "fires": 0.1258741258741259
    },
    "untested_change": {
-    "delta": 0.0888888888888889,
+    "delta": -0.03787878787878788,
     "ci": [
-     -0.19444444444444445,
-     0.5523809523809523
+     -0.10101010101010101,
+     0.0313012868111996
     ],
-    "share_of_misses_with_k": 0.2,
-    "fires": 0.12195121951219512
+    "share_of_misses_with_k": 0.14285714285714285,
+    "fires": 0.3076923076923077
    },
    "static_runtime_conflict": {
-    "delta": -0.178743961352657,
+    "delta": -0.04889721181856013,
     "ci": [
-     -0.4,
-     0.024509803921568624
+     -0.11235955056179775,
+     0.012725779967159276
     ],
-    "share_of_misses_with_k": 0.2,
-    "fires": 0.5609756097560976
+    "share_of_misses_with_k": 0.14285714285714285,
+    "fires": 0.3776223776223776
    },
    "module_level_change": {
-    "delta": -0.02903225806451612,
+    "delta": 0.03418803418803419,
     "ci": [
-     -0.22580645161290322,
-     0.22689075630252098
+     -0.058823529411764705,
+     0.15602945841738755
     ],
-    "share_of_misses_with_k": 0.2,
-    "fires": 0.24390243902439024
+    "share_of_misses_with_k": 0.2857142857142857,
+    "fires": 0.18181818181818182
    },
    "risk": {
-    "delta": 0.21,
+    "delta": 0.040366208905534745,
     "ci": [
-     -0.004761904761904773,
-     0.4444444444444444
+     -0.03376344086021506,
+     0.125
     ],
-    "share_of_misses_with_k": 0.8,
-    "fires": 0.3902439024390244
+    "share_of_misses_with_k": 0.5714285714285714,
+    "fires": 0.3776223776223776
+   }
+  },
+  "csharp": {
+   "changes": 105,
+   "misses": 9,
+   "dynamic_call": {
+    "delta": 0.14930555555555552,
+    "ci": [
+     -0.09473684210526316,
+     0.47034028645582937
+    ],
+    "share_of_misses_with_k": 0.2222222222222222,
+    "fires": 0.08571428571428572
+   },
+   "untested_change": {
+    "delta": -0.07941176470588235,
+    "ci": [
+     -0.2647058823529412,
+     0.07502738225629792
+    ],
+    "share_of_misses_with_k": 0.6666666666666666,
+    "fires": 0.8095238095238095
+   },
+   "static_runtime_conflict": {
+    "delta": 0.467741935483871,
+    "ci": [
+     0.16842105263157897,
+     0.768421052631579
+    ],
+    "share_of_misses_with_k": 0.6666666666666666,
+    "fires": 0.11428571428571428
+   },
+   "module_level_change": {
+    "delta": -0.1125,
+    "ci": [
+     -0.18518518518518517,
+     -0.04878048780487805
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.23809523809523808
+   },
+   "risk": {
+    "delta": 0.036616161616161616,
+    "ci": [
+     -0.07539353769676885,
+     0.136986301369863
+    ],
+    "share_of_misses_with_k": 0.7777777777777778,
+    "fires": 0.6857142857142857
    }
   },
   "go": {
-   "changes": 94,
-   "misses": 2,
+   "changes": 220,
+   "misses": 30,
    "dynamic_call": {
-    "delta": 0.18876404494382024,
+    "delta": 0.006706908115358817,
     "ci": [
-     -0.03296703296703297,
-     0.6556776556776557
+     -0.1699678288844448,
+     0.3598130841121495
     ],
-    "share_of_misses_with_k": 0.5,
-    "fires": 0.05319148936170213
+    "share_of_misses_with_k": 0.03333333333333333,
+    "fires": 0.031818181818181815
    },
    "untested_change": {
-    "delta": 0.09934640522875816,
+    "delta": 0.03058823529411764,
     "ci": [
-     -0.03409090909090909,
-     0.3633720930232558
+     -0.07879335785350823,
+     0.150472777862501
     ],
-    "share_of_misses_with_k": 0.5,
-    "fires": 0.09574468085106383
+    "share_of_misses_with_k": 0.26666666666666666,
+    "fires": 0.22727272727272727
    },
    "static_runtime_conflict": {
-    "delta": null,
-    "ci": null,
+    "delta": -0.1388888888888889,
+    "ci": [
+     -0.18604651162790697,
+     -0.09433962264150944
+    ],
     "share_of_misses_with_k": 0.0,
-    "fires": 0.0
+    "fires": 0.01818181818181818
    },
    "module_level_change": {
-    "delta": 0.0880952380952381,
+    "delta": 0.1921470342522974,
     "ci": [
-     -0.03409090909090909,
-     0.3333333333333333
+     0.0625,
+     0.3299059393196834
     ],
-    "share_of_misses_with_k": 0.5,
-    "fires": 0.10638297872340426
+    "share_of_misses_with_k": 0.4666666666666667,
+    "fires": 0.22272727272727272
    },
    "risk": {
-    "delta": -0.021505376344086023,
+    "delta": 0.3404545897961175,
     "ci": [
-     -0.05434782608695652,
-     0.0
+     0.22294304653679653,
+     0.46142027733533064
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.010638297872340425
+    "share_of_misses_with_k": 0.8333333333333334,
+    "fires": 0.30454545454545456
    }
   },
   "java": {
-   "changes": 93,
-   "misses": 7,
+   "changes": 236,
+   "misses": 11,
    "dynamic_call": {
-    "delta": -0.07777777777777778,
+    "delta": -0.049773755656108594,
     "ci": [
-     -0.1348314606741573,
-     -0.022988505747126436
+     -0.08071748878923767,
+     -0.022727272727272728
     ],
     "share_of_misses_with_k": 0.0,
-    "fires": 0.03225806451612903
+    "fires": 0.0635593220338983
    },
    "untested_change": {
-    "delta": -0.14,
+    "delta": -0.026215614450908573,
     "ci": [
-     -0.24444444444444444,
-     -0.047619047619047616
+     -0.08178280429597883,
+     0.027011494252873566
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.46236559139784944
+    "share_of_misses_with_k": 0.36363636363636365,
+    "fires": 0.5042372881355932
    },
    "static_runtime_conflict": {
-    "delta": -0.07865168539325842,
+    "delta": -0.005503144654088056,
     "ci": [
-     -0.13636363636363635,
-     -0.023255813953488372
+     -0.06912442396313365,
+     0.0963455149501661
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.043010752688172046
+    "share_of_misses_with_k": 0.09090909090909091,
+    "fires": 0.1016949152542373
    },
    "module_level_change": {
-    "delta": -0.10144927536231885,
+    "delta": -0.005335628227194494,
     "ci": [
-     -0.1791044776119403,
-     -0.031746031746031744
+     -0.05858361142009641,
+     0.055322128851540614
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.25806451612903225
+    "share_of_misses_with_k": 0.2727272727272727,
+    "fires": 0.2966101694915254
    },
    "risk": {
-    "delta": 0.0958904109589041,
+    "delta": 0.03893839597055405,
     "ci": [
-     0.03076923076923077,
-     0.16666666666666666
+     -0.01017441860465116,
+     0.08484848484848485
+    ],
+    "share_of_misses_with_k": 0.9090909090909091,
+    "fires": 0.7542372881355932
+   }
+  },
+  "kotlin": {
+   "changes": 89,
+   "misses": 1,
+   "dynamic_call": {
+    "delta": -0.011494252873563218,
+    "ci": [
+     -0.03529411764705882,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.02247191011235955
+   },
+   "untested_change": {
+    "delta": 0.013157894736842105,
+    "ci": [
+     0.0,
+     0.041666666666666664
     ],
     "share_of_misses_with_k": 1.0,
-    "fires": 0.7849462365591398
+    "fires": 0.8539325842696629
+   },
+   "static_runtime_conflict": {
+    "delta": -0.011764705882352941,
+    "ci": [
+     -0.036585365853658534,
+     0.0
+    ],
+    "share_of_misses_with_k": 0.0,
+    "fires": 0.0449438202247191
+   },
+   "module_level_change": {
+    "delta": 0.016666666666666666,
+    "ci": [
+     0.0,
+     0.05357142857142857
+    ],
+    "share_of_misses_with_k": 1.0,
+    "fires": 0.6741573033707865
+   },
+   "risk": {
+    "delta": 0.011494252873563218,
+    "ci": [
+     0.0,
+     0.03529411764705882
+    ],
+    "share_of_misses_with_k": 1.0,
+    "fires": 0.9775280898876404
    }
   },
   "ruby": {
-   "changes": 43,
-   "misses": 3,
+   "changes": 167,
+   "misses": 18,
    "dynamic_call": {
-    "delta": -0.07142857142857142,
+    "delta": -0.11392405063291139,
     "ci": [
-     -0.16666666666666666,
-     0.0
+     -0.16560509554140126,
+     -0.06451612903225806
     ],
     "share_of_misses_with_k": 0.0,
-    "fires": 0.023255813953488372
+    "fires": 0.05389221556886228
    },
    "untested_change": {
-    "delta": 0.1875,
+    "delta": 0.15254237288135594,
     "ci": [
-     0.0,
-     0.4
+     0.09090909090909091,
+     0.22018348623853212
     ],
     "share_of_misses_with_k": 1.0,
-    "fires": 0.37209302325581395
+    "fires": 0.7065868263473054
    },
    "static_runtime_conflict": {
-    "delta": -0.2,
+    "delta": -0.0009652509652509772,
     "ci": [
-     -0.42857142857142855,
-     0.0
+     -0.09911347517730495,
+     0.10095994703740485
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.6511627906976745
+    "share_of_misses_with_k": 0.3333333333333333,
+    "fires": 0.33532934131736525
    },
    "module_level_change": {
-    "delta": null,
-    "ci": null,
-    "share_of_misses_with_k": 1.0,
-    "fires": 1.0
-   },
-   "risk": {
-    "delta": 0.125,
+    "delta": 0.10843373493975904,
     "ci": [
-     0.0,
-     0.2727272727272727
+     0.06626506024096386,
+     0.1566265060240964
     ],
     "share_of_misses_with_k": 1.0,
-    "fires": 0.5581395348837209
+    "fires": 0.9940119760479041
+   },
+   "risk": {
+    "delta": 0.019879969992498123,
+    "ci": [
+     -0.0895932946265938,
+     0.11846818944379918
+    ],
+    "share_of_misses_with_k": 0.7777777777777778,
+    "fires": 0.7425149700598802
    }
   },
   "rust": {
-   "changes": 96,
-   "misses": 2,
+   "changes": 233,
+   "misses": 10,
    "dynamic_call": {
     "delta": null,
     "ci": null,
@@ -384,40 +571,40 @@
     "fires": 0.0
    },
    "untested_change": {
-    "delta": 0.007142857142857145,
+    "delta": 0.02923694779116466,
     "ci": [
-     -0.05084745762711865,
-     0.07317073170731707
+     -0.021281636581587524,
+     0.07792217636820425
     ],
-    "share_of_misses_with_k": 0.5,
-    "fires": 0.4166666666666667
+    "share_of_misses_with_k": 0.8,
+    "fires": 0.6437768240343348
    },
    "static_runtime_conflict": {
-    "delta": 0.03194103194103194,
+    "delta": 0.02582417582417583,
     "ci": [
-     -0.0375,
-     0.14285714285714285
+     -0.03378046091352087,
+     0.09536073703298137
     ],
-    "share_of_misses_with_k": 0.5,
-    "fires": 0.22916666666666666
+    "share_of_misses_with_k": 0.4,
+    "fires": 0.27896995708154504
    },
    "module_level_change": {
-    "delta": -0.021505376344086023,
+    "delta": -0.04405286343612335,
     "ci": [
-     -0.05434782608695652,
-     0.0
+     -0.07111111111111111,
+     -0.017937219730941704
     ],
     "share_of_misses_with_k": 0.0,
-    "fires": 0.03125
+    "fires": 0.02575107296137339
    },
    "risk": {
-    "delta": -0.023255813953488372,
+    "delta": 0.05981568422882977,
     "ci": [
-     -0.058823529411764705,
-     0.0
+     -0.004554170661553211,
+     0.13449131513647644
     ],
-    "share_of_misses_with_k": 0.0,
-    "fires": 0.10416666666666667
+    "share_of_misses_with_k": 0.6,
+    "fires": 0.30472103004291845
    }
   }
  },
@@ -426,24 +613,24 @@
    "python": {
     "projects": 8,
     "test_changes": 602,
-    "alarms": 8,
-    "violation_periods": 10,
-    "periods_caught": 10,
+    "alarms": 6,
+    "violation_periods": 8,
+    "periods_caught": 7,
     "false_alarms": 0,
-    "static_miss": 0.06976744186046512
+    "static_miss": 0.0681063122923588
    },
    "mixed": {
-    "projects": 5,
-    "test_changes": 174,
+    "projects": 15,
+    "test_changes": 350,
     "alarms": 1,
     "violation_periods": 4,
     "periods_caught": 2,
     "false_alarms": 0,
-    "static_miss": 0.05747126436781609
+    "static_miss": 0.02857142857142857
    },
    "javascript": {
-    "projects": 2,
-    "test_changes": 96,
+    "projects": 18,
+    "test_changes": 376,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
@@ -451,26 +638,44 @@
     "static_miss": 0.0
    },
    "php": {
-    "projects": 1,
-    "test_changes": 41,
+    "projects": 7,
+    "test_changes": 143,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.07317073170731707
+    "static_miss": 0.02097902097902098
+   },
+   "csharp": {
+    "projects": 7,
+    "test_changes": 105,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0
    },
    "go": {
-    "projects": 2,
-    "test_changes": 94,
-    "alarms": 3,
-    "violation_periods": 3,
-    "periods_caught": 3,
+    "projects": 9,
+    "test_changes": 220,
+    "alarms": 2,
+    "violation_periods": 2,
+    "periods_caught": 2,
     "false_alarms": 0,
-    "static_miss": 0.14893617021276595
+    "static_miss": 0.05
    },
    "java": {
-    "projects": 2,
-    "test_changes": 93,
+    "projects": 10,
+    "test_changes": 236,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0
+   },
+   "kotlin": {
+    "projects": 5,
+    "test_changes": 89,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
@@ -478,22 +683,22 @@
     "static_miss": 0.0
    },
    "ruby": {
-    "projects": 1,
-    "test_changes": 43,
+    "projects": 8,
+    "test_changes": 167,
     "alarms": 8,
     "violation_periods": 1,
     "periods_caught": 1,
     "false_alarms": 0,
-    "static_miss": 0.5813953488372093
+    "static_miss": 0.1497005988023952
    },
    "rust": {
-    "projects": 2,
-    "test_changes": 96,
+    "projects": 10,
+    "test_changes": 233,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.020833333333333332
+    "static_miss": 0.008583690987124463
    }
   },
   "0.1": {
@@ -501,147 +706,183 @@
     "projects": 8,
     "test_changes": 602,
     "alarms": 7,
-    "violation_periods": 12,
-    "periods_caught": 4,
+    "violation_periods": 13,
+    "periods_caught": 8,
     "false_alarms": 0,
-    "static_miss": 0.11627906976744186
+    "static_miss": 0.11129568106312292
    },
    "mixed": {
-    "projects": 5,
-    "test_changes": 174,
-    "alarms": 4,
+    "projects": 15,
+    "test_changes": 350,
+    "alarms": 5,
     "violation_periods": 5,
     "periods_caught": 2,
-    "false_alarms": 3,
-    "static_miss": 0.16091954022988506
+    "false_alarms": 4,
+    "static_miss": 0.1
    },
    "javascript": {
-    "projects": 2,
-    "test_changes": 96,
-    "alarms": 0,
+    "projects": 18,
+    "test_changes": 376,
+    "alarms": 2,
     "violation_periods": 0,
     "periods_caught": 0,
-    "false_alarms": 0,
-    "static_miss": 0.010416666666666666
+    "false_alarms": 2,
+    "static_miss": 0.05319148936170213
    },
    "php": {
-    "projects": 1,
-    "test_changes": 41,
+    "projects": 7,
+    "test_changes": 143,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.0975609756097561
+    "static_miss": 0.03496503496503497
+   },
+   "csharp": {
+    "projects": 7,
+    "test_changes": 105,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.0
    },
    "go": {
-    "projects": 2,
-    "test_changes": 94,
+    "projects": 9,
+    "test_changes": 220,
     "alarms": 3,
-    "violation_periods": 6,
-    "periods_caught": 6,
-    "false_alarms": 0,
-    "static_miss": 0.18085106382978725
+    "violation_periods": 4,
+    "periods_caught": 4,
+    "false_alarms": 1,
+    "static_miss": 0.10909090909090909
    },
    "java": {
-    "projects": 2,
-    "test_changes": 93,
+    "projects": 10,
+    "test_changes": 236,
     "alarms": 1,
     "violation_periods": 2,
     "periods_caught": 1,
     "false_alarms": 0,
-    "static_miss": 0.07526881720430108
+    "static_miss": 0.05084745762711865
    },
-   "ruby": {
-    "projects": 1,
-    "test_changes": 43,
-    "alarms": 8,
-    "violation_periods": 1,
-    "periods_caught": 1,
-    "false_alarms": 0,
-    "static_miss": 0.5813953488372093
-   },
-   "rust": {
-    "projects": 2,
-    "test_changes": 96,
+   "kotlin": {
+    "projects": 5,
+    "test_changes": 89,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.020833333333333332
+    "static_miss": 0.033707865168539325
+   },
+   "ruby": {
+    "projects": 8,
+    "test_changes": 167,
+    "alarms": 9,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 1,
+    "static_miss": 0.17365269461077845
+   },
+   "rust": {
+    "projects": 10,
+    "test_changes": 233,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.02145922746781116
    }
   },
   "0.2": {
    "python": {
     "projects": 8,
     "test_changes": 602,
-    "alarms": 10,
-    "violation_periods": 10,
-    "periods_caught": 6,
-    "false_alarms": 2,
-    "static_miss": 0.19435215946843853
+    "alarms": 13,
+    "violation_periods": 11,
+    "periods_caught": 7,
+    "false_alarms": 1,
+    "static_miss": 0.2009966777408638
    },
    "mixed": {
-    "projects": 5,
-    "test_changes": 174,
-    "alarms": 8,
+    "projects": 15,
+    "test_changes": 350,
+    "alarms": 9,
     "violation_periods": 1,
     "periods_caught": 1,
-    "false_alarms": 4,
-    "static_miss": 0.29310344827586204
+    "false_alarms": 5,
+    "static_miss": 0.19714285714285715
    },
    "javascript": {
-    "projects": 2,
-    "test_changes": 96,
-    "alarms": 0,
+    "projects": 18,
+    "test_changes": 376,
+    "alarms": 6,
     "violation_periods": 0,
     "periods_caught": 0,
-    "false_alarms": 0,
-    "static_miss": 0.041666666666666664
+    "false_alarms": 6,
+    "static_miss": 0.10638297872340426
    },
    "php": {
-    "projects": 1,
-    "test_changes": 41,
+    "projects": 7,
+    "test_changes": 143,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.17073170731707318
+    "static_miss": 0.0979020979020979
+   },
+   "csharp": {
+    "projects": 7,
+    "test_changes": 105,
+    "alarms": 0,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 0,
+    "static_miss": 0.02857142857142857
    },
    "go": {
-    "projects": 2,
-    "test_changes": 94,
-    "alarms": 3,
+    "projects": 9,
+    "test_changes": 220,
+    "alarms": 4,
     "violation_periods": 3,
     "periods_caught": 1,
-    "false_alarms": 0,
-    "static_miss": 0.30851063829787234
+    "false_alarms": 1,
+    "static_miss": 0.23636363636363636
    },
    "java": {
-    "projects": 2,
-    "test_changes": 93,
+    "projects": 10,
+    "test_changes": 236,
     "alarms": 1,
     "violation_periods": 4,
     "periods_caught": 1,
     "false_alarms": 0,
-    "static_miss": 0.13978494623655913
+    "static_miss": 0.0847457627118644
    },
-   "ruby": {
-    "projects": 1,
-    "test_changes": 43,
-    "alarms": 6,
-    "violation_periods": 1,
-    "periods_caught": 1,
-    "false_alarms": 0,
-    "static_miss": 0.5813953488372093
-   },
-   "rust": {
-    "projects": 2,
-    "test_changes": 96,
+   "kotlin": {
+    "projects": 5,
+    "test_changes": 89,
     "alarms": 0,
     "violation_periods": 0,
     "periods_caught": 0,
     "false_alarms": 0,
-    "static_miss": 0.052083333333333336
+    "static_miss": 0.033707865168539325
+   },
+   "ruby": {
+    "projects": 8,
+    "test_changes": 167,
+    "alarms": 6,
+    "violation_periods": 1,
+    "periods_caught": 1,
+    "false_alarms": 0,
+    "static_miss": 0.18562874251497005
+   },
+   "rust": {
+    "projects": 10,
+    "test_changes": 233,
+    "alarms": 1,
+    "violation_periods": 0,
+    "periods_caught": 0,
+    "false_alarms": 1,
+    "static_miss": 0.06437768240343347
    }
   }
  },
@@ -651,10 +892,10 @@
     "windows": 20,
     "over_budget_budget": 18,
     "over_budget_fixed": 13,
-    "misses_budget": 1.85,
-    "misses_fixed": 2.1,
-    "saved_budget": 0.38653212408384363,
-    "saved_fixed": 0.4776828295096851
+    "misses_budget": 1.9,
+    "misses_fixed": 2.05,
+    "saved_budget": 0.35534897261882814,
+    "saved_fixed": 0.46964292238622607
    },
    "mixed": {
     "windows": 3,
@@ -662,8 +903,8 @@
     "over_budget_fixed": 2,
     "misses_budget": 1.6666666666666667,
     "misses_fixed": 2.3333333333333335,
-    "saved_budget": 0.3966361499390584,
-    "saved_fixed": 0.7305121120185503
+    "saved_budget": 0.3958601284435218,
+    "saved_fixed": 0.7265174401461443
    },
    "javascript": {
     "windows": 2,
@@ -680,17 +921,26 @@
     "over_budget_fixed": 1,
     "misses_budget": 2.0,
     "misses_fixed": 2.0,
-    "saved_budget": 0.34436761913606334,
-    "saved_fixed": 0.7194760854709639
+    "saved_budget": 0.3464573695470206,
+    "saved_fixed": 0.7275891877919821
+   },
+   "csharp": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
    },
    "go": {
     "windows": 2,
     "over_budget_budget": 2,
     "over_budget_fixed": 2,
     "misses_budget": 2.0,
-    "misses_fixed": 6.0,
-    "saved_budget": 0.07339838258616581,
-    "saved_fixed": 0.8957066012822736
+    "misses_fixed": 4.5,
+    "saved_budget": 0.4419604271505336,
+    "saved_fixed": 0.8934441906797287
    },
    "java": {
     "windows": 2,
@@ -698,8 +948,17 @@
     "over_budget_fixed": 0,
     "misses_budget": 1.0,
     "misses_fixed": 0.0,
-    "saved_budget": 0.8875909892564589,
-    "saved_fixed": 0.8230130179435575
+    "saved_budget": 0.8870382339964296,
+    "saved_fixed": 0.822331527963951
+   },
+   "kotlin": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
    },
    "ruby": {
     "windows": 1,
@@ -716,14 +975,14 @@
     "over_budget_fixed": 0,
     "misses_budget": 0.5,
     "misses_fixed": 0.0,
-    "saved_budget": 0.946419165588057,
-    "saved_fixed": 0.9162736575047684
+    "saved_budget": 0.9502152442229739,
+    "saved_fixed": 0.9237210670799239
    },
    "_macro": {
-    "misses_budget": 1.4395833333333332,
-    "misses_fixed": 3.9291666666666667,
-    "saved_budget": 0.46886916045279137,
-    "saved_fixed": 0.7517675105014149
+    "misses_budget": 1.4458333333333333,
+    "misses_fixed": 3.7354166666666666,
+    "saved_budget": 0.5116111536264989,
+    "saved_fixed": 0.7518402645411846
    }
   },
   "0.1": {
@@ -732,9 +991,9 @@
     "over_budget_budget": 0,
     "over_budget_fixed": 9,
     "misses_budget": 2.95,
-    "misses_fixed": 3.5,
-    "saved_budget": 0.4036465520706056,
-    "saved_fixed": 0.5309694815489169
+    "misses_fixed": 3.35,
+    "saved_budget": 0.380127977166584,
+    "saved_fixed": 0.5232030587187382
    },
    "mixed": {
     "windows": 3,
@@ -742,8 +1001,8 @@
     "over_budget_fixed": 1,
     "misses_budget": 3.0,
     "misses_fixed": 3.3333333333333335,
-    "saved_budget": 0.6245477475860597,
-    "saved_fixed": 0.803243332740691
+    "saved_budget": 0.6240934852740886,
+    "saved_fixed": 0.8029935290206668
    },
    "javascript": {
     "windows": 2,
@@ -751,8 +1010,8 @@
     "over_budget_fixed": 0,
     "misses_budget": 1.5,
     "misses_fixed": 0.5,
-    "saved_budget": 0.8432516789105097,
-    "saved_fixed": 0.7567902892121481
+    "saved_budget": 0.8429149490618724,
+    "saved_fixed": 0.7573327861099757
    },
    "php": {
     "windows": 1,
@@ -763,14 +1022,23 @@
     "saved_budget": 0.6625387020134643,
     "saved_fixed": 0.7318127368444138
    },
+   "csharp": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
+   },
    "go": {
     "windows": 2,
     "over_budget_budget": 0,
     "over_budget_fixed": 2,
     "misses_budget": 3.0,
-    "misses_fixed": 7.0,
-    "saved_budget": 0.3248600580825831,
-    "saved_fixed": 0.8972849189356594
+    "misses_fixed": 5.5,
+    "saved_budget": 0.3672641928965418,
+    "saved_fixed": 0.8950225083331144
    },
    "java": {
     "windows": 2,
@@ -780,6 +1048,15 @@
     "misses_fixed": 1.5,
     "saved_budget": 0.7751753237075779,
     "saved_fixed": 0.9329958668959932
+   },
+   "kotlin": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
    },
    "ruby": {
     "windows": 1,
@@ -801,20 +1078,20 @@
    },
    "_macro": {
     "misses_budget": 2.36875,
-    "misses_fixed": 4.604166666666667,
-    "saved_budget": 0.604008430154184,
-    "saved_fixed": 0.8235741410648225
+    "misses_fixed": 4.397916666666667,
+    "saved_budget": 0.6062702511228502,
+    "saved_fixed": 0.8223571235329574
    }
   },
   "0.2": {
    "python": {
     "windows": 20,
     "over_budget_budget": 0,
-    "over_budget_fixed": 5,
-    "misses_budget": 5.95,
-    "misses_fixed": 5.85,
-    "saved_budget": 0.5291436032994512,
-    "saved_fixed": 0.5723487772148013
+    "over_budget_fixed": 9,
+    "misses_budget": 5.9,
+    "misses_fixed": 6.05,
+    "saved_budget": 0.5329628957738523,
+    "saved_fixed": 0.5834882230224439
    },
    "mixed": {
     "windows": 3,
@@ -822,7 +1099,7 @@
     "over_budget_fixed": 1,
     "misses_budget": 6.0,
     "misses_fixed": 7.666666666666667,
-    "saved_budget": 0.699494762725865,
+    "saved_budget": 0.6826366316622473,
     "saved_fixed": 0.8912895196160321
    },
    "javascript": {
@@ -831,8 +1108,8 @@
     "over_budget_fixed": 0,
     "misses_budget": 3.0,
     "misses_fixed": 1.0,
-    "saved_budget": 0.8993806150116546,
-    "saved_fixed": 0.9088903753652897
+    "saved_budget": 0.8990438851630173,
+    "saved_fixed": 0.9091495284525807
    },
    "php": {
     "windows": 1,
@@ -843,13 +1120,22 @@
     "saved_budget": 0.7681932131650254,
     "saved_fixed": 0.7381453752535985
    },
+   "csharp": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
+   },
    "go": {
     "windows": 2,
     "over_budget_budget": 0,
     "over_budget_fixed": 2,
     "misses_budget": 6.0,
     "misses_fixed": 10.0,
-    "saved_budget": 0.542837338238681,
+    "saved_budget": 0.6390718767366953,
     "saved_fixed": 0.9039990979187046
    },
    "java": {
@@ -860,6 +1146,15 @@
     "misses_fixed": 3.0,
     "saved_budget": 0.924915509838585,
     "saved_fixed": 0.9361710173374905
+   },
+   "kotlin": {
+    "windows": 0,
+    "over_budget_budget": 0,
+    "over_budget_fixed": 0,
+    "misses_budget": null,
+    "misses_fixed": null,
+    "saved_budget": null,
+    "saved_fixed": null
    },
    "ruby": {
     "windows": 1,
@@ -880,10 +1175,10 @@
     "saved_fixed": 0.9663163633033245
    },
    "_macro": {
-    "misses_budget": 4.86875,
-    "misses_fixed": 6.314583333333333,
-    "saved_budget": 0.7166078768880976,
-    "saved_fixed": 0.8607925831308343
+    "misses_budget": 4.8625,
+    "misses_fixed": 6.339583333333334,
+    "saved_budget": 0.7269652481456176,
+    "saved_fixed": 0.862217407992701
    }
   }
  }
