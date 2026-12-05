@@ -583,7 +583,7 @@ $\alpha$ & Miss & Time & Miss & Time & Miss & Time \\
 
 
 
-The estimate $r(c)$ separated risky selections from safe ones. In budget mode at 25\% its mean was 68.3\% against an observed miss rate of 65.4\% (Brier score 0.064 against 0.226 for a constant forecast). On the adaptively calibrated selections at $\alpha=0.10$ it overestimated the risk, with 12.7\% against 9.3\% observed (Brier 0.076 against 0.085), probably because of the independence assumption in Eq.~(5) of the article. As a ranking it still worked. Changes with $r(c)<0.2$ (265 of 332) were missed 3.8\% of the time and the 11 with $r(c)>0.8$ were missed 81.8\% of the time (Fig.~\ref{fig:reliability}).
+The estimate $r(c)$ separated risky selections from safe ones. In budget mode at 25\% its mean was 68.3\% against an observed miss rate of 65.4\% (Brier score 0.064 against 0.226 for a constant forecast). On the adaptively calibrated selections at $\alpha=0.10$ it overestimated the risk, with 12.7\% against 9.3\% observed (Brier 0.076 against 0.085), probably because of the independence assumption in Eq.~(7) of the article. As a ranking it still worked. Changes with $r(c)<0.2$ (265 of 332) were missed 3.8\% of the time and the 11 with $r(c)>0.8$ were missed 81.8\% of the time (Fig.~\ref{fig:reliability}).
 
 
 
@@ -912,6 +912,33 @@ Table~S19 gives the results on the pull requests that Section~7.2 of the article
 \caption{Miss rate / test time saved (\%) on the pull requests of Multi-SWE-bench (test changes)}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \input{tab_pr.tex}
+\end{table}
+
+
+\subsection*{S8.8\quad Language-neutral evidence per adapter}
+Table~S20 lists, for every language adapter, the constructs it records as unresolved calls, the code it treats as load-time code and the tool that records per-test coverage (Section~4.3 of the article).
+
+\begin{table}[htbp]
+\caption{The language-neutral evidence and how each language adapter finds it}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\toprule
+\textbf{Language} & \textbf{Unresolved calls} & \textbf{Load-time code} & \textbf{Per-test coverage} \\
+\midrule
+Python & \texttt{getattr}, \texttt{setattr}, \texttt{hasattr} with a computed name; \texttt{eval}, \texttt{exec}, \texttt{\_\_import\_\_}, \texttt{import\_module} & module- and class-level statements, decorators & coverage.py, one context per test \\
+JS/TS & \texttt{require()} and \texttt{import()} with a computed name, \texttt{eval}, \texttt{new Function} & top-level statements & Jest, Vitest or Mocha (LCOV) \\
+Go & \texttt{reflect}, \texttt{plugin.Open} & package-level variable declarations & \texttt{go test -coverprofile} \\
+Java & reflection (\texttt{Class.forName}, \texttt{getMethod}, \texttt{invoke}, \ldots), \texttt{ServiceLoader}, dynamic proxies & static initialisers and static field initialisers & JaCoCo \\
+Kotlin & reflection (\texttt{Class.forName}, \texttt{getMethod}, \texttt{callBy}, \ldots) & top-level property initialisers & JaCoCo \\
+C\# & reflection (\texttt{Type.GetType}, \texttt{Activator.CreateInstance}, \texttt{Invoke}, \ldots) & top-level statements & \texttt{dotnet-coverage} (Cobertura) \\
+PHP & variable functions, \texttt{call\_user\_func}, \texttt{eval} & top-level statements & PHPUnit (Clover) \\
+Ruby & \texttt{send}, \texttt{const\_get}, \texttt{eval}, \texttt{define\_method}, \texttt{method\_missing}, \ldots & top-level statements & Ruby \texttt{Coverage} (LCOV) \\
+Rust & none recorded & none recorded & \texttt{cargo llvm-cov} (LCOV) \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \bibliographystyle{unsrtnat}
