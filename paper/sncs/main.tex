@@ -96,14 +96,12 @@ The building blocks, conformal calibration and abstention, come from statistics.
 \end{itemize}
 We are not aware of an earlier selection approach that combines these, or that was evaluated per language group under a pre-registration. The box below summarises the findings.
 
-\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
-\textbf{Key findings.}
-\begin{itemize}
-\item[\textbf{RQ1}] Line coverage silently missed affected tests on \resLineMiss\% of changes, in every language group, and on \resLineMissMixed\% in mixed-language repositories. A threshold fitted once held a 5\% target on average but missed \resStaticWorstMiss\% of changes in \resStaticWorstLang{}.
-\item[\textbf{RQ2}] Adaptive conformal inference held every target in every group, with a risk model that never saw the group.
-\item[\textbf{RQ3}] With abstention, \resAbTenMiss\% of changes were missed at a 10\% target while \resAbTenSaved\% of test time was saved, abstaining on \resAbRateTen\% of changes; file coverage, a strong baseline, missed \resFileMiss\% and saved \resFileSaved\%. Fixed blind-spot rules did not carry across languages. In \resSelfConfRate\% of the changes that came with tests, those tests also passed without the change.
-\item[\textbf{RQ4}] \resXVisiblePct\% of library changes had effects that only a client's tests could observe; cross-repository evidence found those tests or said that it could not.
-\end{itemize}}}
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small\setlength{\parskip}{0pt}
+\noindent\textbf{Key findings}
+\par\smallskip\noindent\hangindent=2.6em\hangafter=1\makebox[2.6em][l]{\textbf{RQ1}}Line coverage silently missed affected tests on \resLineMiss\% of changes, in every language group, and on \resLineMissMixed\% in mixed-language repositories. A threshold fitted once held a 5\% target on average but missed \resStaticWorstMiss\% of changes in \resStaticWorstLang{}.
+\par\smallskip\noindent\hangindent=2.6em\hangafter=1\makebox[2.6em][l]{\textbf{RQ2}}Adaptive conformal inference held every target in every group, with a risk model that never saw the group.
+\par\smallskip\noindent\hangindent=2.6em\hangafter=1\makebox[2.6em][l]{\textbf{RQ3}}With abstention, \resAbTenMiss\% of changes were missed at a 10\% target while \resAbTenSaved\% of test time was saved, abstaining on \resAbRateTen\% of changes; file coverage, a strong baseline, missed \resFileMiss\% and saved \resFileSaved\%. Fixed blind-spot rules did not carry across languages. In \resSelfConfRate\% of the changes that came with tests, those tests also passed without the change.
+\par\smallskip\noindent\hangindent=2.6em\hangafter=1\makebox[2.6em][l]{\textbf{RQ4}}\resXVisiblePct\% of library changes had effects that only a client's tests could observe; cross-repository evidence found those tests or said that it could not.}}
 
 
 % =====================================================================
@@ -119,18 +117,19 @@ The \textit{miss rate} is the fraction of changes on which at least one test tha
 \begin{tikzpicture}[font=\footnotesize,
   n/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, text width=34mm, thick, fill=white},
   t/.style={n, text width=27mm},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt},
   arr/.style={-{Stealth[length=1.8mm]}, semithick}]
 \node[n, line width=1.2pt] (chg) at (0,0) {\textbf{orders.Order.Price}\\ Go service: field renamed\\ (changed)};
-\node[n] (bil) at (5.2,2.4) {\textbf{billing/total.go}\\ same repository, Go};
-\node[n] (web) at (5.2,0.8) {\textbf{web/src/api/pricing.ts}\\ other repository, TypeScript};
-\node[n] (ana) at (5.2,-0.8) {\textbf{analytics/report.py}\\ other repository, Python,\\ no tests};
-\node[n, dashed] (plg) at (5.2,-2.4) {\textbf{plugins/Loader.java}\\ reflection: target unknown};
-\node[t] (tb) at (10.0,2.4) {\textbf{total\_test.go}\\ selected};
-\node[t] (tw) at (10.0,0.8) {\textbf{pricing.test.ts}\\ selected};
-\draw[arr] (chg.east) -- node[above, sloped, font=\scriptsize]{static (syntax tree)} (bil.west);
-\draw[arr] (chg.east) -- node[above, sloped, font=\scriptsize]{declared (OpenAPI)} (web.west);
-\draw[arr] (chg.east) -- node[below, sloped, font=\scriptsize]{runtime-observed} (ana.west);
-\draw[arr, densely dotted] (chg.east) -- node[below, sloped, font=\scriptsize]{unresolved} (plg.west);
+\node[n] (bil) at (7.0,2.7) {\textbf{billing/total.go}\\ same repository, Go};
+\node[n] (web) at (7.0,0.9) {\textbf{web/src/api/pricing.ts}\\ other repository, TypeScript};
+\node[n] (ana) at (7.0,-0.9) {\textbf{analytics/report.py}\\ other repository, Python,\\ no tests};
+\node[n, dashed] (plg) at (7.0,-2.7) {\textbf{plugins/Loader.java}\\ reflection: target unknown};
+\node[t] (tb) at (11.9,2.7) {\textbf{total\_test.go}\\ selected};
+\node[t] (tw) at (11.9,0.9) {\textbf{pricing.test.ts}\\ selected};
+\draw[arr] ([yshift=3mm]chg.east) -- node[lab, pos=0.55]{static (syntax tree)} (bil.west);
+\draw[arr] ([yshift=1mm]chg.east) -- node[lab, pos=0.55]{declared (OpenAPI)} (web.west);
+\draw[arr] ([yshift=-1mm]chg.east) -- node[lab, pos=0.55]{runtime-observed} (ana.west);
+\draw[arr, densely dotted] ([yshift=-3mm]chg.east) -- node[lab, pos=0.55]{unresolved} (plg.west);
 \draw[arr] (bil.east) -- node[above, font=\scriptsize]{covers} (tb.west);
 \draw[arr] (web.east) -- node[above, font=\scriptsize]{covers} (tw.west);
 \end{tikzpicture}}
@@ -313,12 +312,12 @@ The evidence is defined once for every language, and a language adapter only say
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
 \toprule
 \textbf{Language} & \textbf{Unresolved calls} & \textbf{Load-time code} & \textbf{Per-test coverage} \\
 \midrule
 Python & \texttt{getattr}, \texttt{setattr}, \texttt{hasattr} with a computed name; \texttt{eval}, \texttt{exec}, \texttt{\_\_import\_\_}, \texttt{import\_module} & module- and class-level statements, decorators & coverage.py, one context per test \\
-JavaScript/TypeScript & \texttt{require()} and \texttt{import()} with a computed name, \texttt{eval}, \texttt{new Function} & top-level statements & Jest, Vitest or Mocha (LCOV) \\
+JS/TS & \texttt{require()} and \texttt{import()} with a computed name, \texttt{eval}, \texttt{new Function} & top-level statements & Jest, Vitest or Mocha (LCOV) \\
 Go & \texttt{reflect}, \texttt{plugin.Open} & package-level variable declarations & \texttt{go test -coverprofile} \\
 Java & reflection (\texttt{Class.forName}, \texttt{getMethod}, \texttt{invoke}, \ldots), \texttt{ServiceLoader}, dynamic proxies & static initialisers and static field initialisers & JaCoCo \\
 Kotlin & reflection (\texttt{Class.forName}, \texttt{getMethod}, \texttt{callBy}, \ldots) & top-level property initialisers & JaCoCo \\
