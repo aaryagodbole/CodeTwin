@@ -14,7 +14,7 @@ type Pair = { file: string; partner: string; together: number; commits: number; 
 type HotFile = { path: string; lines: number; functions: number; tested_functions: number; tests: number; importers: number; changes: number };
 
 export default function Hotspots() {
-  const q = useQuery({ queryKey: ["hotspots"], queryFn: () => get<{ files: HotFile[]; commits: number; coupled: Pair[] }>("/hotspots") });
+  const q = useQuery({ queryKey: ["hotspots"], queryFn: () => get<{ files: HotFile[]; commits: number; history_limit: number; bulk_limit: number; coupled: Pair[] }>("/hotspots") });
   const router = useRouter();
   if (q.error) return <ErrorBox error={q.error} />;
   if (!q.data) return <Loading />;
@@ -34,7 +34,8 @@ export default function Hotspots() {
         notices. Each bubble is a source file, placed by how many commits changed it and how much of it no test runs.
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Commits read" value={q.data.commits} icon={GitCommit} hint="whole git history, merges left out" />
+        <Stat label="Commits read" value={q.data.commits} icon={GitCommit}
+          hint={`newest ${q.data.history_limit} at most; merges and commits touching over ${q.data.bulk_limit} files left out`} />
         <Stat label="Hotspots" value={hot.length} icon={Flame} hint="changed files with untested functions" />
         <Stat label="Untested functions" value={untestedFns} hint={`in ${items.length} source files with functions`} />
       </div>

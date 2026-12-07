@@ -4,7 +4,6 @@ tests against mutants, stores nothing) and ask (sends the page's evidence to the
 from __future__ import annotations
 
 import re
-import subprocess
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -36,8 +35,15 @@ _clean_decision = views.decision_row      # kept for callers of the old name
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec)/")
 
 
+def _ref(base: str | None) -> str | None:
+    """A commit given by the browser. git would read a value starting with '-' as an option (e.g. --output=FILE)."""
+    if base is not None and (base.startswith("-") or "\0" in base):
+        raise HTTPException(400, f"not a commit: {base!r}")
+    return base
+
+
 class BaseRequest(BaseModel):
-    base: str | None = None             # commit to compare with (default: latest recorded run)
+    base: str | None = None             # commit to compare with (default: latest recorded run); checked by _ref
 
 
 class ReviewRequest(BaseRequest):
@@ -95,32 +101,20 @@ def _source_files(eng: Engine) -> list[dict]:
     return files
 
 
-def _churn(root: str | Path) -> tuple[Counter, int]:
-    """How many non-merge commits changed each path, and how many commits were read (renames not followed)."""
-    out = subprocess.run(["git", "log", "--no-merges", "--relative", "--format=tformat:@@", "--name-only"], cwd=root, capture_output=True,
-                         text=True, check=False).stdout
-    churn: Counter = Counter()
-    commits = 0
-    for block in out.split("@@"):
-        paths = {p.strip() for p in block.splitlines() if p.strip()}
-        if paths:
-            commits += 1
-            churn.update(paths)
-    return churn, commits
-
-
-def _coupled(sources: set[str], root: str | Path, top: int = 10) -> list[dict]:
-    """Pairs of source files that history changes together (the rule behind review finding CT008), strongest first."""
-    from ..review.analyzers.forgotten_change import history, partners
-    commits = history(root)
-    seen, out = set(), []
+def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[dict]:
+    """Pairs of source files that history changes together (the rule behind review finding CT008), strongest first.
+    Coupling is asymmetric; a pair is shown in its stronger direction."""
+    from ..review.analyzers.forgotten_change import partners
+    best: dict[frozenset, dict] = {}
     for a in sorted(sources):
         for b, n, m in partners(commits, {a}).get(a, []):
-            if b in sources and frozenset((a, b)) not in seen:
-                seen.add(frozenset((a, b)))
-                out.append({"file": a, "partner": b, "together": n, "commits": m, "confidence": round(n / m, 3)})
-    out.sort(key=lambda x: (-x["confidence"], -x["together"], x["file"]))
-    return out[:top]
+            if b not in sources:
+                continue
+            row = {"file": a, "partner": b, "together": n, "commits": m, "confidence": round(n / m, 3)}
+            key = frozenset((a, b))
+            if key not in best or (row["confidence"], n) > (best[key]["confidence"], best[key]["together"]):
+                best[key] = row
+    return sorted(best.values(), key=lambda x: (-x["confidence"], -x["together"], x["file"]))[:top]
 
 
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
@@ -256,10 +250,12 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
     def hotspots(eng: Eng) -> dict:
         """Source files by how often git history changed them and how much of them tests run: a file that changes
         often and is mostly untested is where a missed test is most likely (CodeScene-style hotspots)."""
-        churn, commits = _churn(eng.root)
+        from ..review.analyzers.forgotten_change import HISTORY, MAX_COMMIT_FILES, history
+        commits = history(eng.root)       # newest non-merge commits, bulk commits left out (as review CT008 reads it)
+        churn = Counter(p for c in commits for p in c)
         files = [{**f, "changes": churn.get(f["path"], 0)} for f in _source_files(eng)]
-        return {"files": files, "commits": commits, "coupled": _coupled({f["path"] for f in files}, eng.root),
-                "recorded_commit": eng.store.latest_run_sha()}
+        return {"files": files, "commits": len(commits), "history_limit": HISTORY, "bulk_limit": MAX_COMMIT_FILES,
+                "coupled": _coupled({f["path"] for f in files}, commits), "recorded_commit": eng.store.latest_run_sha()}
 
     @app.get("/api/replay")
     def history_replay(eng: Eng) -> dict:
@@ -315,6 +311,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         """Cross-repository impact of the changes since `base` (default: uncommitted changes against HEAD):
         which files in connected repositories use what changed, which of their tests to run, and what is unknown.
         Read-only: unlike `codetwin crossrepo`, the analysis is not stored."""
+        base = _ref(base)
         from ..crossrepo.analysis import for_change
         try:
             diff = eng.changed(base)
@@ -330,7 +327,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         """Review the current change like `codetwin review --format json` (selects first, so a decision is stored)."""
         from ..commands.review import review_change
         try:
-            rev, ctx = review_change(eng, req.base or None, use_llm=req.llm)
+            rev, ctx = review_change(eng, _ref(req.base) or None, use_llm=req.llm)
         except (RuntimeError, SystemExit) as e:
             raise HTTPException(400, str(e)) from e
         out = rev.to_dict()
@@ -343,7 +340,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         """Extreme-mutation check of the changed functions, like `codetwin weakcheck --json`."""
         from ..commands.weakcheck import check_weak
         try:
-            return check_weak(eng, req.base or None, timeout=120)
+            return check_weak(eng, _ref(req.base) or None, timeout=120)
         except RuntimeError as e:
             raise HTTPException(400, str(e)) from e
 

@@ -43,8 +43,8 @@ export default function HistoryReplay() {
       {header}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Changes checked" value={<CountUp value={actual.length} />} icon={GitCommit} hint="real commits, oldest to newest" />
-        <Stat label="Test runs saved" value={<CountUp value={Math.round((1 - ran / total) * 100)} suffix="%" />} icon={Zap}
-          hint={`${total - ran} of ${total} test-file runs skipped`} />
+        <Stat label="Test runs saved" value={total ? <CountUp value={Math.round((1 - ran / total) * 100)} suffix="%" /> : "–"} icon={Zap}
+          hint={total ? `${total - ran} of ${total} test-file runs skipped` : "no scored tests recorded"} />
         <Stat label="Test time saved" value={secAll ? `${pct(1 - secRan / secAll)}` : "–"} icon={Clock}
           hint={secAll ? `${secRan.toFixed(1)} s instead of ${secAll.toFixed(1)} s` : "no timings recorded"} />
         <Stat label="Needed tests missed" value={<CountUp value={misses} />} icon={ShieldCheck}
@@ -65,7 +65,7 @@ export default function HistoryReplay() {
           abstain fallback and the adaptive level. That is why a dot can miss tests while the real run (green) missed none.</Info>}>
         <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
           <TradeoffChart curve={curve} selected={sel} onPick={setPicked}
-            actual={{ run_share: ran / total, miss_rate: misses / actual.length }} />
+            actual={total ? { run_share: ran / total, miss_rate: misses / actual.length } : null} />
           <div className="space-y-4">
             <label className="block text-sm">
               <span className="text-muted">Risk target</span>

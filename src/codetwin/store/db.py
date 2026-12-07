@@ -532,12 +532,13 @@ class Store:
     def labelled_changes(self) -> list[dict]:
         """Every labelled decision with what a replay needs, oldest first: id, base sha, verdict, missed, the tests it
         ran, every candidate's score, and which candidates `learn` found affected. Tests with a score but no
-        recalibration point were forced (always run), so `affected` covers only the non-forced candidates."""
+        recalibration point were forced (always run), so `affected` covers only the non-forced candidates. Test-only
+        changes are left out: `learn` gives them no calibration point, so replaying them would not match `select`."""
         files = self._files()
         out = []
         for did, sha, verdict, missed in self.con.execute(
                 "select d.id, r.sha, d.verdict, o.missed from decision d join decision_outcome o on o.decision_id = d.id "
-                "join revision r on r.id = d.base_revision_id order by d.id").fetchall():
+                "join revision r on r.id = d.base_revision_id where d.mode != 'no-source-change' order by d.id").fetchall():
             labels = {files[t]: lab for t, lab in self.con.execute(
                 "select test_id, label from recalibration_point where decision_id=? and test_id is not null", (did,))}
             scores = {files[t]: s for t, s in self.con.execute(

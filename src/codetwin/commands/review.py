@@ -217,7 +217,8 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
     patch = git(eng.root, "diff", "--unified=3", diff_base, *([diff_head] if diff_head else []), "--") \
         if diff_base else ""
     ctx = ReviewContext(root=eng.root, decision=decision, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
-                        options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering},
+                        options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
+                                 "history_rev": diff_base},
                         commentable=commentable(patch))
     return run_review(ctx, select_analyzers(only, skip)), ctx
 

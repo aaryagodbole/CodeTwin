@@ -185,3 +185,19 @@ def test_hotspots_list_files_that_change_together(toy_repo: Path) -> None:
     pairs = TestClient(create_app(toy_repo)).get("/api/hotspots").json()["coupled"]
     assert {(p["file"], p["partner"]) for p in pairs} == {("src/shop/names.py", "src/shop/price.py")}
     assert pairs[0]["together"] >= 3 and pairs[0]["confidence"] == 1.0
+
+
+def test_a_base_that_looks_like_a_git_option_is_refused(toy_repo: Path) -> None:
+    c = _changed(toy_repo)
+    target = toy_repo / "owned.txt"
+    assert c.get("/api/crossrepo", params={"base": f"--output={target}"}).status_code == 400
+    assert c.post("/api/review", json={"base": "--output=x"}).status_code == 400
+    assert c.post("/api/weakcheck", json={"base": "-p"}).status_code == 400
+    assert not target.exists()
+
+
+def test_coupled_pairs_show_the_stronger_direction() -> None:
+    from codetwin.server.app import _coupled
+    commits = [{"a.py", "b.py"}] * 4 + [{"a.py"}] * 4             # b -> a: 4 of 4; a -> b: 4 of 8
+    [p] = _coupled({"a.py", "b.py"}, commits)
+    assert (p["file"], p["partner"], p["confidence"]) == ("b.py", "a.py", 1.0)

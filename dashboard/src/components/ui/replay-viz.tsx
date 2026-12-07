@@ -76,7 +76,7 @@ export type CurvePoint = { alpha: number; run_share: number; miss_rate: number; 
 
 /** Each risk target replayed: share of tests run (x) against share of changes that missed a needed test (y). */
 export function TradeoffChart({ curve, selected, actual, onPick }: {
-  curve: CurvePoint[]; selected: number; actual: { run_share: number; miss_rate: number }; onPick: (alpha: number) => void;
+  curve: CurvePoint[]; selected: number; actual: { run_share: number; miss_rate: number } | null; onPick: (alpha: number) => void;
 }) {
   const W = 560, H = 300, L = 46, B = 40, T = 12, R = 16;
   const maxY = Math.ceil(Math.max(0.1, ...curve.map((c) => c.miss_rate)) * 1.1 * 10) / 10;   // round up to 10%
@@ -106,9 +106,13 @@ export function TradeoffChart({ curve, selected, actual, onPick }: {
         <circle cx={x(1)} cy={y(0)} r={6} fill="var(--muted)" stroke="var(--card)" strokeWidth={2} />
         <text x={x(1) - 10} y={y(0) - 10} fontSize={11} textAnchor="end" fill="var(--muted)">whole suite</text>
         {/* what really happened, with the abstain safety net */}
-        <rect x={x(actual.run_share) - 6} y={y(actual.miss_rate) - 6} width={12} height={12} rx={2} fill="var(--good)"
-          stroke="var(--card)" strokeWidth={2} transform={`rotate(45 ${x(actual.run_share)} ${y(actual.miss_rate)})`} />
-        <text x={x(actual.run_share) + 12} y={y(actual.miss_rate) - 8} fontSize={11} fill="var(--good-ink)">what really ran</text>
+        {actual && (
+          <>
+            <rect x={x(actual.run_share) - 6} y={y(actual.miss_rate) - 6} width={12} height={12} rx={2} fill="var(--good)"
+              stroke="var(--card)" strokeWidth={2} transform={`rotate(45 ${x(actual.run_share)} ${y(actual.miss_rate)})`} />
+            <text x={x(actual.run_share) + 12} y={y(actual.miss_rate) - 8} fontSize={11} fill="var(--good-ink)">what really ran</text>
+          </>
+        )}
         {curve.map((c, i) => {
           const on = c.alpha === selected;
           return (

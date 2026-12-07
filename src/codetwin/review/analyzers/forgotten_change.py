@@ -29,10 +29,12 @@ MIN_CONFIDENCE = 0.5      # share of the changed file's commits that also change
 PER_FILE = 3              # partners reported per changed file
 
 
-def history(root: Path | str, limit: int = HISTORY) -> list[set[str]]:
-    """Files of each non-merge commit reachable from HEAD, newest first, paths relative to `root`."""
+def history(root: Path | str, rev: str = "HEAD", limit: int = HISTORY) -> list[set[str]]:
+    """Files of each non-merge commit reachable from `rev`, newest first, paths relative to `root`."""
+    if rev.startswith("-"):
+        return []
     r = subprocess.run(["git", "log", "--no-merges", "--relative", "-z", "--name-only", "--format=%x1e", "-n",
-                        str(limit), "HEAD", "--"], cwd=root, capture_output=True, text=True, check=False)
+                        str(limit), rev, "--"], cwd=root, capture_output=True, text=True, check=False)
     if r.returncode != 0:
         return []
     commits = [{p.strip("\n") for p in c.split("\0") if p.strip("\n")} for c in r.stdout.split("\x1e")]
@@ -60,7 +62,8 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
         return []
     suffixes = {Path(f).suffix for f in changed}
     out: list[Finding] = []
-    for a, found in partners(history(root), changed).items():
+    # History up to the commit the review compares with: the commits under review must not explain themselves.
+    for a, found in partners(history(root, ctx.options.get("history_rev") or "HEAD"), changed).items():
         kept = [(b, n, m) for b, n, m in found if Path(b).suffix in suffixes and (root / b).is_file()][:PER_FILE]
         for b, n, m in kept:
             out.append(Finding(

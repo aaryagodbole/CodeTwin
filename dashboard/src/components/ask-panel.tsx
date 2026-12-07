@@ -101,7 +101,12 @@ export function AskPanel() {
   async function ask(question: string) {
     const q = question.trim();
     if (!q || busy) return;
-    const history = turns.map(({ role, content }) => ({ role, content }));
+    // Earlier answers only: a failed request and the question it failed on are not conversation. The API keeps at most
+    // 20 turns and the model sees the last 6, so send the last 6.
+    const history = turns
+      .filter((t, i) => t.meta !== "error" && !(t.role === "user" && turns[i + 1]?.meta === "error"))
+      .slice(-6)
+      .map(({ role, content }) => ({ role, content }));
     setTurns((t) => [...t, { role: "user", content: q }]);
     setDraft("");
     setBusy(true);

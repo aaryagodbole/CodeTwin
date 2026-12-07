@@ -13,19 +13,22 @@ def add_arguments(p) -> None:
     p.add_argument("--json", action="store_true", help="machine-readable output")
 
 
+_KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "else", "do", "try", "with", "elif", "match"}
 _DEF = re.compile(r"\b(?:def|func|fn|function|fun|sub)\s+([A-Za-z_][\w.]*)|([A-Za-z_]\w*)\s*\([^;]*\)\s*\{")
 
 
 def _name(root, file: str, start: int, end: int) -> str | None:
     """The function's name, for people reading the result (the check itself works on line ranges)."""
     try:
-        lines = (Path(root) / file).read_text(encoding="utf-8", errors="replace").splitlines()[start - 1:end]
+        # the first lines of the range hold the definition (decorators first); the body could match `if (x) {`
+        lines = (Path(root) / file).read_text(encoding="utf-8", errors="replace").splitlines()[start - 1:min(end, start + 3)]
     except OSError:
         return None
     for line in lines:
         m = _DEF.search(line)
-        if m:
-            return m.group(1) or m.group(2)
+        name = (m.group(1) or m.group(2)) if m else None
+        if name and name not in _KEYWORDS:
+            return name
     return None
 
 
