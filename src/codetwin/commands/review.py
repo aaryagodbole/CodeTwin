@@ -171,48 +171,57 @@ def review_base(root: Path, recorded: str | None) -> str | None:
         return recorded
 
 
-def run(args: argparse.Namespace) -> int:
+def review_change(eng: Engine, base: str | None = None, decision: dict | None = None, use_llm: bool = False,
+                  only: list[str] | None = None, skip: list[str] | None = None):
+    """Review the change against `base` (default: latest recorded run). Without `decision`, selects first, which
+    stores a decision like `codetwin select`. Returns (review, context). Used by the CLI and the dashboard API."""
     from ..evidence.diff import git
     from ..kg import from_engine
     from ..review import ReviewContext, select_analyzers
     from ..review import run as run_review
+
+    sec = eng.cfg.section("review")
+    sec = sec if isinstance(sec, dict) else {}
+    given = decision is not None
+    decision = decision if given else eng.select(base).to_dict()
+    base = base or eng.store.latest_run_sha()
+    saved = check_decision_base(decision, base, "the commit this review compares with")
+    diff_base = review_base(eng.root, base) if base else None
+    diff = eng.changed(diff_base) if diff_base else {}
+    if given:
+        check_decision_files(eng, saved, diff if diff_base == base else eng.changed(base))
+    changed = {f: sorted(d.new) for f, d in diff.items() if d.status != "D"}
+    changed_old = {d.old_path or f: sorted(d.old) for f, d in diff.items()}
+    try:
+        kg = from_engine(eng, base)
+    except RuntimeError:
+        kg = None
+    covering: dict[str, list[str]] = {}
+    if kg is not None:
+        from ..kg.schema import EdgeKind, NodeKind, node_id
+        for f in changed:
+            tests = kg.neighbours(node_id(NodeKind.FILE, f), EdgeKind.COVERS, incoming=True)
+            covering[f] = [kg.g.nodes[t]["key"] for t in tests]
+    llm = None
+    only = only or sec.get("analyzers") or None
+    skip = skip or list(sec.get("skip", []))
+    if use_llm:
+        from ..llm import client_from_config
+        llm = client_from_config(eng.cfg)
+        only = sorted({*(only or [m.NAME for m in select_analyzers()]), "llm_review"})
+    patch = git(eng.root, "diff", "--unified=3", diff_base, "--") if diff_base else ""
+    ctx = ReviewContext(root=eng.root, decision=decision, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
+                        options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering},
+                        commentable=commentable(patch))
+    return run_review(ctx, select_analyzers(only, skip)), ctx
+
+
+def run(args: argparse.Namespace) -> int:
     from ..review.render import github, markdown, sarif
 
     with engine(args) as eng:
-        sec = eng.cfg.section("review")
-        sec = sec if isinstance(sec, dict) else {}
-        given = args.decision is not None
-        decision = load_decision(args.decision) if given else eng.select(args.base).to_dict()
-        base = args.base or eng.store.latest_run_sha()
-        saved = check_decision_base(decision, base, "the commit this review compares with")
-        diff_base = review_base(eng.root, base) if base else None
-        diff = eng.changed(diff_base) if diff_base else {}
-        if given:
-            check_decision_files(eng, saved, diff if diff_base == base else eng.changed(base))
-        changed = {f: sorted(d.new) for f, d in diff.items() if d.status != "D"}
-        changed_old = {d.old_path or f: sorted(d.old) for f, d in diff.items()}
-        try:
-            kg = from_engine(eng, base)
-        except RuntimeError:
-            kg = None
-        covering: dict[str, list[str]] = {}
-        if kg is not None:
-            from ..kg.schema import EdgeKind, NodeKind, node_id
-            for f in changed:
-                tests = kg.neighbours(node_id(NodeKind.FILE, f), EdgeKind.COVERS, incoming=True)
-                covering[f] = [kg.g.nodes[t]["key"] for t in tests]
-        llm = None
-        only = _split(args.only) or sec.get("analyzers") or None
-        skip = _split(args.skip) or list(sec.get("skip", []))
-        if args.llm:
-            from ..llm import client_from_config
-            llm = client_from_config(eng.cfg)
-            only = sorted({*(only or [m.NAME for m in select_analyzers()]), "llm_review"})
-        patch = git(eng.root, "diff", "--unified=3", diff_base, "--") if diff_base else ""
-        ctx = ReviewContext(root=eng.root, decision=decision, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
-                            options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering},
-                            commentable=commentable(patch))
-        review = run_review(ctx, select_analyzers(only, skip))
+        decision = load_decision(args.decision) if args.decision is not None else None
+        review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip))
 
     if args.format == "json":
         out: object = review.to_dict()
