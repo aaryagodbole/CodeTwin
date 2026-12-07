@@ -82,6 +82,11 @@
           "type": "boolean",
           "default": true,
           "description": "Update the impact graph as the selection changes."
+        },
+        "codetwin.codelens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the impact summary above functions and classes."
         }
       }
     },

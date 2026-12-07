@@ -13,6 +13,8 @@ those tests.
   selection while it is open.
 - **Hover summary.** Hover a function, class or selection: `used by N · M tests · K unknown`, with a link to
   the graph.
+- **Impact CodeLens.** Shows `CodeTwin · used by N · M tests · K unknown` above every function and class; click to
+  open the impact graph (switchable via `codetwin.codelens`).
 - **Select tests for my change.** Decision (proceed / run more), estimated residual risk, selected tests and
   reasons; the status bar shows the last decision.
 - **Record evidence** and **Explain last decision**.
@@ -31,6 +33,7 @@ those tests.
 | `codetwin.alpha` | `0.1` | target miss rate |
 | `codetwin.graph.hover` | `true` | hover summary |
 | `codetwin.graph.followSelection` | `true` | update the graph as the selection changes |
+| `codetwin.codelens` | `true` | impact summary CodeLens above functions and classes |
 | `codetwin.installCommand` | pip install | command used to install the CLI |
 
 ## Development

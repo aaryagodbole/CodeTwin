@@ -180,7 +180,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 **VS Code** – `extensions/vscode`: select code (or put the cursor in a function) and run
 *CodeTwin: Show impact graph of selection* (right-click, `Ctrl+Alt+I`): a graph opens beside the editor with the
 files that import it, its dependencies, the tests that execute the selected lines and the links that cannot be
-followed, each edge styled by how it is known. Hovering a function shows `used by N · M tests · K unknown`.
+followed, each edge styled by how it is known. Hovering a function shows `used by N · M tests · K unknown`, and
+CodeLens shows the same summary above every function and class (`codetwin.codelens`; click to open the graph).
 Also: *Select tests for my change*, *Record evidence*, *Explain last decision*; the status bar shows the decision
 and risk. Develop with `npm ci && npm run compile`, then press F5.
 

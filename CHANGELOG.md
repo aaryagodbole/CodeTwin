@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- VS Code extension: CodeLens above functions, methods, and classes (`extensions/vscode/src/features/codeLens.ts`, setting `codetwin.codelens`) showing the impact summary (`CodeTwin · used by N · M tests · K unknown`) and opening the impact graph on click.
 - Hosted dashboard with real data (cloud mode): decisions, summary and calibration of `aaryagodbole/CodeTwin` come
   from CodeTwin Cloud, uploaded by the project's own CI on every pull request (OIDC); the dependency graph and impact
   views come from a snapshot of the repository itself (`scripts/repo_snapshot.py`, paths and links only). A banner

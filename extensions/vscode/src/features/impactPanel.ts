@@ -36,7 +36,7 @@ export async function loadGraph(cwd: string, t: GraphTarget): Promise<GraphView>
   return view;
 }
 
-function relPath(cwd: string, doc: vscode.TextDocument): string {
+export function relPath(cwd: string, doc: vscode.TextDocument): string {
   return path.relative(cwd, doc.uri.fsPath).split(path.sep).join("/");
 }
 
