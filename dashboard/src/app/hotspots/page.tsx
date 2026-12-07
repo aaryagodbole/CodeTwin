@@ -10,10 +10,11 @@ import { Info, PageHeader } from "@/components/ui/info";
 import { type Hotspot, HotspotChart } from "@/components/ui/replay-viz";
 import { get } from "@/lib/api";
 
+type Pair = { file: string; partner: string; together: number; commits: number; confidence: number };
 type HotFile = { path: string; lines: number; functions: number; tested_functions: number; tests: number; importers: number; changes: number };
 
 export default function Hotspots() {
-  const q = useQuery({ queryKey: ["hotspots"], queryFn: () => get<{ files: HotFile[]; commits: number }>("/hotspots") });
+  const q = useQuery({ queryKey: ["hotspots"], queryFn: () => get<{ files: HotFile[]; commits: number; coupled: Pair[] }>("/hotspots") });
   const router = useRouter();
   if (q.error) return <ErrorBox error={q.error} />;
   if (!q.data) return <Loading />;
@@ -43,6 +44,28 @@ export default function Hotspots() {
           left out. Renames are not followed, so a renamed file starts again at 0.</Info>}>
         {items.length ? <HotspotChart items={items} onOpen={(p) => router.push(`/files/?path=${encodeURIComponent(p)}`)} />
           : <Empty>No source files with functions found.</Empty>}
+      </Card>
+      <Card title="Files that change together"
+        action={<Info align="end">Mined from the same git history (merges and commits touching more than 30 files left
+          out). When you change one file of a pair and not the other, <b>Pull request review</b> raises a low-severity
+          hint (rule CT008): you may have forgotten the partner. History pattern only, not proof.</Info>}>
+        {q.data.coupled.length === 0 ? <Empty>No pair of source files changed together in at least 3 commits and half of one file&apos;s commits.</Empty> : (
+          <ul className="space-y-3 text-sm">
+            {q.data.coupled.map((p) => (
+              <li key={`${p.file}|${p.partner}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Link href={`/files/?path=${encodeURIComponent(p.file)}`} className="font-mono hover:text-accent">{p.file}</Link>
+                <span className="text-muted">⇄</span>
+                <Link href={`/files/?path=${encodeURIComponent(p.partner)}`} className="font-mono hover:text-accent">{p.partner}</Link>
+                <span className="ml-auto flex items-center gap-2 text-muted">
+                  <span className="h-1.5 w-24 overflow-hidden rounded-full bg-card-2">
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${p.confidence * 100}%` }} />
+                  </span>
+                  {p.together} of {p.commits} commits
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
       <Card title="Top hotspots">
         {hot.length === 0 ? <Empty>Every function in the files that changed is run by a test. Nothing to fix here.</Empty> : (

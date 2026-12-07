@@ -109,6 +109,20 @@ def _churn(root: str | Path) -> tuple[Counter, int]:
     return churn, commits
 
 
+def _coupled(sources: set[str], root: str | Path, top: int = 10) -> list[dict]:
+    """Pairs of source files that history changes together (the rule behind review finding CT008), strongest first."""
+    from ..review.analyzers.forgotten_change import history, partners
+    commits = history(root)
+    seen, out = set(), []
+    for a in sorted(sources):
+        for b, n, m in partners(commits, {a}).get(a, []):
+            if b in sources and frozenset((a, b)) not in seen:
+                seen.add(frozenset((a, b)))
+                out.append({"file": a, "partner": b, "together": n, "commits": m, "confidence": round(n / m, 3)})
+    out.sort(key=lambda x: (-x["confidence"], -x["together"], x["file"]))
+    return out[:top]
+
+
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
@@ -244,7 +258,8 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         often and is mostly untested is where a missed test is most likely (CodeScene-style hotspots)."""
         churn, commits = _churn(eng.root)
         files = [{**f, "changes": churn.get(f["path"], 0)} for f in _source_files(eng)]
-        return {"files": files, "commits": commits, "recorded_commit": eng.store.latest_run_sha()}
+        return {"files": files, "commits": commits, "coupled": _coupled({f["path"] for f in files}, eng.root),
+                "recorded_commit": eng.store.latest_run_sha()}
 
     @app.get("/api/replay")
     def history_replay(eng: Eng) -> dict:
