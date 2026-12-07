@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, FileCode2, FlaskConical, FolderTree, GitBranch, GitPullRequest, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
+import { Activity, FileCode2, Flame, FlaskConical, History, FolderTree, GitBranch, GitPullRequest, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
@@ -9,11 +9,13 @@ import { AskPanel } from "@/components/ask-panel";
 const links = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/files/", label: "Files", icon: FileCode2 },
+  { href: "/hotspots/", label: "Hotspots", icon: Flame },
   { href: "/map/", label: "Dependency graph", icon: Network },
   { href: "/repository/", label: "Repository", icon: FolderTree },
   { href: "/review/", label: "Pull request review", icon: GitPullRequest },
   { href: "/crossrepo/", label: "Other repositories", icon: GitBranch },
   { href: "/weakcheck/", label: "Weak tests", icon: FlaskConical },
+  { href: "/replay/", label: "History replay", icon: History },
   { href: "/decisions/", label: "Decisions", icon: ListChecks },
   { href: "/results/", label: "Results", icon: Activity },
 ];

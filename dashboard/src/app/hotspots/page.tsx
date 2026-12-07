@@ -1,0 +1,63 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Flame, GitCommit } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Empty, ErrorBox, Loading } from "@/components/state";
+import { Card, Stat } from "@/components/ui/card";
+import { Info, PageHeader } from "@/components/ui/info";
+import { type Hotspot, HotspotChart } from "@/components/ui/replay-viz";
+import { get } from "@/lib/api";
+
+type HotFile = { path: string; lines: number; functions: number; tested_functions: number; tests: number; importers: number; changes: number };
+
+export default function Hotspots() {
+  const q = useQuery({ queryKey: ["hotspots"], queryFn: () => get<{ files: HotFile[]; commits: number }>("/hotspots") });
+  const router = useRouter();
+  if (q.error) return <ErrorBox error={q.error} />;
+  if (!q.data) return <Loading />;
+  const items: Hotspot[] = q.data.files.filter((f) => f.functions > 0).map((f) => ({
+    path: f.path, label: f.path.split("/").pop() ?? f.path, changes: f.changes, lines: f.lines, functions: f.functions,
+    tested: f.tested_functions, untested: 1 - f.tested_functions / f.functions,
+  }));
+  // risk = how often it changes x how much of it is untested; ties broken by size
+  const ranked = [...items].sort((a, b) => b.changes * b.untested - a.changes * a.untested || b.changes - a.changes);
+  const hot = ranked.filter((i) => i.changes > 0 && i.untested > 0);
+  const untestedFns = items.reduce((s, i) => s + i.functions - i.tested, 0);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Hotspots">
+        Code that changes often is where bugs come in. If tests do not run it, a change there can break things nobody
+        notices. Each bubble is a source file, placed by how many commits changed it and how much of it no test runs.
+      </PageHeader>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat label="Commits read" value={q.data.commits} icon={GitCommit} hint="whole git history, merges left out" />
+        <Stat label="Hotspots" value={hot.length} icon={Flame} hint="changed files with untested functions" />
+        <Stat label="Untested functions" value={untestedFns} hint={`in ${items.length} source files with functions`} />
+      </div>
+      <Card title="Where to write the next test"
+        action={<Info align="end">Horizontal: commits that changed the file (square-root scale, so busy files do not
+          squash the rest). Vertical: share of its functions that no recorded test runs. Files without functions are
+          left out. Renames are not followed, so a renamed file starts again at 0.</Info>}>
+        {items.length ? <HotspotChart items={items} onOpen={(p) => router.push(`/files/?path=${encodeURIComponent(p)}`)} />
+          : <Empty>No source files with functions found.</Empty>}
+      </Card>
+      <Card title="Top hotspots">
+        {hot.length === 0 ? <Empty>Every function in the files that changed is run by a test. Nothing to fix here.</Empty> : (
+          <ol className="divide-y divide-border text-sm">
+            {hot.slice(0, 10).map((h, i) => (
+              <li key={h.path} className="flex items-center gap-3 py-2">
+                <span className="w-5 text-muted">{i + 1}</span>
+                <Link href={`/files/?path=${encodeURIComponent(h.path)}`} className="font-mono hover:text-accent">{h.path}</Link>
+                <span className="ml-auto text-muted">{h.changes} commits</span>
+                <span className="w-44 text-right">{h.functions - h.tested} of {h.functions} functions untested</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </div>
+  );
+}
