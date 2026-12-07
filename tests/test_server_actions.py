@@ -1,0 +1,148 @@
+"""Dashboard actions: review, weakcheck and ask (POST endpoints that run the same code as the CLI)."""
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from fastapi.testclient import TestClient
+
+from codetwin.cli import main
+from codetwin.engine import Engine
+from codetwin.server.app import create_app
+
+
+def _changed(toy_repo: Path) -> TestClient:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+    return TestClient(create_app(toy_repo))
+
+
+def test_review_action_matches_the_cli_shape(toy_repo: Path) -> None:
+    c = _changed(toy_repo)
+    r = c.post("/api/review", json={})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["decision"] in ("proceed", "abstain") and 0 <= d["residual_risk"] <= 1
+    assert d["changed"] == {"src/shop/price.py": 1} and isinstance(d["reasons"], list)
+    assert set(d["counts"]) == {"critical", "high", "medium", "low", "info"}
+    assert all({"rule", "severity", "title", "message"} <= set(f) for f in d["findings"])
+    with Engine(toy_repo) as eng:                       # like `codetwin review`, the selection is stored
+        assert eng.store.last_decision() is not None
+    assert c.post("/api/review", json={"base": "no-such-commit"}).status_code == 400
+
+
+def test_weakcheck_action_names_the_changed_function(toy_repo: Path) -> None:
+    c = _changed(toy_repo)
+    r = c.post("/api/weakcheck", json={})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    fns = {f["name"]: f for f in d["functions"]}
+    assert "total" in fns and fns["total"]["file"] == "src/shop/price.py"
+    assert fns["total"]["status"] in ("checked", "unchecked", "untested", "error")
+    assert d["unchecked"] == sum(f["status"] == "unchecked" for f in d["functions"])
+
+
+def test_ask_without_a_key_is_503_and_never_calls_out(toy_repo: Path, monkeypatch) -> None:
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    c = _changed(toy_repo)
+    r = c.post("/api/ask", json={"question": "why?", "page": "Overview"})
+    assert r.status_code == 503 and "GROQ_API_KEY" in r.json()["detail"]
+    assert c.post("/api/ask", json={"question": ""}).status_code == 422
+
+
+def test_ask_sends_the_page_evidence_and_returns_the_answer(toy_repo: Path, monkeypatch) -> None:
+    import httpx
+
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": " Two tests ran. "}}]})
+
+    from codetwin.llm import providers
+    real = providers.client_from_config
+
+    def fake(cfg):
+        client = real(cfg)
+        client.env = {"GROQ_API_KEY": "test-key"}
+        client.transport = httpx.MockTransport(handler)
+        return client
+
+    monkeypatch.setattr(providers, "client_from_config", fake)
+    monkeypatch.setattr("codetwin.llm.client_from_config", fake)
+    c = _changed(toy_repo)
+    r = c.post("/api/ask", json={"question": "How many tests?", "page": "Decision #1",
+                                 "context": {"selected": ["tests/test_price.py"]},
+                                 "history": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}]})
+    assert r.status_code == 200, r.text
+    assert r.json()["answer"] == "Two tests ran." and r.json()["provider"] == "groq"
+    msgs = seen["body"]["messages"]
+    assert msgs[0]["role"] == "system" and "only the evidence" in msgs[0]["content"]
+    assert "tests/test_price.py" in msgs[1]["content"] and "Decision #1" in msgs[1]["content"]
+    assert [m["role"] for m in msgs[2:]] == ["user", "assistant", "user"] and msgs[-1]["content"] == "How many tests?"
+
+
+def test_file_explorer_serves_only_analysed_files(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    d = c.get("/api/file", params={"path": "src/shop/price.py"}).json()
+    assert d["kind"] == "source" and d["lines"] and "def total" in "\n".join(d["lines"])
+    total = next(s for s in d["symbols"] if s["name"] == "total")
+    assert total["start"] <= total["end"] and total["tests"], total          # a recorded test runs it
+    assert any(u["type"] == "runtime" for u in d["used_by"])                 # ... and shows up as using the file
+    t = c.get("/api/file", params={"path": total["tests"][0]}).json()
+    assert t["kind"] == "test" and "src/shop/price.py" in t["runs"]
+    for bad in ("../outside.txt", "/etc/passwd", ".codetwin.toml", "src/shop/nope.py"):
+        assert c.get("/api/file", params={"path": bad}).status_code == 404, bad
+
+
+def test_api_survives_parallel_requests(toy_repo: Path) -> None:
+    """The dashboard loads several endpoints at once; each request's store may be closed on another thread."""
+    from concurrent.futures import ThreadPoolExecutor
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo), raise_server_exceptions=True)
+    paths = ["/api/summary", "/api/decisions", "/api/calibration", "/api/heatmap", "/api/map"] * 4
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(lambda p: c.get(p).status_code, paths))
+    assert codes == [200] * len(paths)
+
+
+def test_store_can_close_on_another_thread(tmp_path: Path) -> None:
+    import threading
+
+    from codetwin.store.db import Store
+    st = Store(tmp_path / "s.db")
+    err: list[BaseException] = []
+
+    def close() -> None:
+        try:
+            st.close()
+        except BaseException as e:  # noqa: BLE001 - any error here is the failure
+            err.append(e)
+
+    t = threading.Thread(target=close)
+    t.start()
+    t.join()
+    assert not err
+
+
+def test_heatmap_counts_tested_functions_and_skips_tests(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    files = {f["path"]: f for f in TestClient(create_app(toy_repo)).get("/api/heatmap").json()["files"]}
+    assert files and not any("/test" in p or p.startswith("tests/") for p in files)
+    price = files["src/shop/price.py"]
+    assert price["lines"] > 0 and price["functions"] >= 1
+    assert 0 < price["tested_functions"] <= price["functions"] and price["tests"] >= 1
