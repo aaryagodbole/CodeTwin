@@ -104,7 +104,9 @@ class Store:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.con = sqlite3.connect(self.path, isolation_level=None)    # transactions are explicit (_tx)
+        # Transactions are explicit (_tx). check_same_thread=False: the API opens a store per request in one worker
+        # thread and FastAPI may close it in another; one store is never used by two threads at once.
+        self.con = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
         self.con.execute("pragma foreign_keys = on")
         # The CLI, `codetwin serve`, MCP and the VS Code extension may open the store at the same time: readers do not
         # block the writer (WAL), and a writer waits for another instead of failing at once (E6).
