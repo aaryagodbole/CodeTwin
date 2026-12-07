@@ -2,6 +2,7 @@
 
 // Charts for the history replay and hotspots pages. Plain SVG, one axis each, hover tooltips, colours from globals.css.
 import { useState } from "react";
+import { onPress } from "./viz";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -116,8 +117,10 @@ export function TradeoffChart({ curve, selected, actual, onPick }: {
         {curve.map((c, i) => {
           const on = c.alpha === selected;
           return (
-            <g key={c.alpha} className="cursor-pointer" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
-              onClick={() => onPick(c.alpha)}>
+            <g key={c.alpha} className="cursor-pointer outline-none" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
+              onClick={() => onPick(c.alpha)} tabIndex={0} role="button" onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+              onKeyDown={onPress(() => onPick(c.alpha))}
+              aria-label={`Risk target ${pct(c.alpha)}: runs ${pct(c.run_share)} of test files, ${c.misses} of ${c.changes} changes missed a test`}>
               <circle cx={x(c.run_share)} cy={y(c.miss_rate)} r={14} fill="transparent" />
               <circle cx={x(c.run_share)} cy={y(c.miss_rate)} r={on ? 8 : 5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
               {on && <circle cx={x(c.run_share)} cy={y(c.miss_rate)} r={12} fill="none" stroke="var(--accent)" strokeWidth={1.5} />}
@@ -192,7 +195,10 @@ export function HotspotChart({ items, onOpen }: { items: Hotspot[]; onOpen?: (pa
           <circle key={i.path} cx={x(i.changes)} cy={y(i.untested)} r={r(i.lines)} className="cursor-pointer"
             fill={i.untested >= 0.5 ? "var(--bad)" : i.untested > 0 ? "var(--warn)" : "var(--accent)"}
             fillOpacity={hover === i.path ? 0.9 : 0.55} stroke="var(--card)" strokeWidth={2}
-            onMouseEnter={() => setHover(i.path)} onMouseLeave={() => setHover(null)} onClick={() => onOpen?.(i.path)} />
+            onMouseEnter={() => setHover(i.path)} onMouseLeave={() => setHover(null)} onClick={() => onOpen?.(i.path)}
+            tabIndex={0} role="button" onFocus={() => setHover(i.path)} onBlur={() => setHover(null)}
+            onKeyDown={onPress(() => onOpen?.(i.path))}
+            aria-label={`${i.path}: changed in ${i.changes} commits, ${i.functions - i.tested} of ${i.functions} functions untested. Open file`} />
         ))}
         {labels.map((l) => (
           <text key={l.path} x={l.x} y={l.y} fontSize={11} textAnchor={l.anchor}

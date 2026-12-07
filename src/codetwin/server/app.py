@@ -3,7 +3,6 @@ dashboard, each the same as a CLI command: review (like `codetwin review`, store
 tests against mutants, stores nothing) and ask (sends the page's evidence to the configured LLM, stores nothing)."""
 from __future__ import annotations
 
-import re
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,6 +16,7 @@ from pydantic import BaseModel, Field
 from .. import __version__, views
 from ..commands.graph import build as build_view
 from ..commands.graph import parse_lines
+from ..commands.weakcheck import DEFAULT_TIMEOUT
 from ..engine import Engine
 from ..graph.impact import build_graph
 from ..graph.view import label
@@ -32,7 +32,6 @@ def _engine(request: Request) -> Iterator[Engine]:
 Eng = Annotated[Engine, Depends(_engine)]
 
 _clean_decision = views.decision_row      # kept for callers of the old name
-TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec)/")
 
 
 def _ref(base: str | None) -> str | None:
@@ -44,6 +43,10 @@ def _ref(base: str | None) -> str | None:
 
 class BaseRequest(BaseModel):
     base: str | None = None             # commit to compare with (default: latest recorded run); checked by _ref
+
+
+class WeakRequest(BaseRequest):
+    timeout: int = Field(DEFAULT_TIMEOUT, ge=10, le=1800)   # seconds per test run, as `codetwin weakcheck --timeout`
 
 
 class ReviewRequest(BaseRequest):
@@ -85,9 +88,8 @@ def _source_files(eng: Engine) -> list[dict]:
     root = Path(eng.root)
     files = []
     for path, ff in sorted(facts.items()):
-        name = path.rsplit("/", 1)[-1]
-        if path in tests or TEST_PATH.search(path) or name.startswith("test_") or name == "conftest.py":
-            continue                        # test code (also tests outside tests_dir) is not what the map measures
+        if path in tests or eng.lang.is_test(path):
+            continue                        # test code, as the project's language adapter classifies it
         try:
             n_lines = sum(1 for _ in (root / path).open(encoding="utf-8", errors="replace"))
         except OSError:
@@ -336,11 +338,11 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         return out
 
     @app.post("/api/weakcheck")
-    def weakcheck(eng: Eng, req: BaseRequest) -> dict:
+    def weakcheck(eng: Eng, req: WeakRequest) -> dict:
         """Extreme-mutation check of the changed functions, like `codetwin weakcheck --json`."""
         from ..commands.weakcheck import check_weak
         try:
-            return check_weak(eng, _ref(req.base) or None, timeout=120)
+            return check_weak(eng, _ref(req.base) or None, timeout=req.timeout)
         except RuntimeError as e:
             raise HTTPException(400, str(e)) from e
 

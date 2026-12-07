@@ -5,6 +5,11 @@ import { useEffect, useRef, useState } from "react";
 /* ----------------------------------------------------------------------------------------- count-up number */
 
 /** A number that counts up once when it first appears (respects reduced motion). */
+/** Keyboard activation for chart marks that are buttons (Enter or Space), so charts work without a mouse. */
+export function onPress(fn: () => void) {
+  return (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } };
+}
+
 export function CountUp({ value, decimals = 0, suffix = "", duration = 900 }: { value: number; decimals?: number; suffix?: string; duration?: number }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -99,7 +104,9 @@ export function Treemap({ items, onOpen, height = 420 }: { items: TreemapItem[];
           const big = r.w > 90 && r.h > 34;
           const untested = r.share === 0;
           return (
-            <g key={r.id} className="cursor-pointer" onClick={() => onOpen?.(r.id)} onMouseEnter={() => setHover(r)}>
+            <g key={r.id} className="cursor-pointer outline-none focus-visible:opacity-80" onClick={() => onOpen?.(r.id)} onMouseEnter={() => setHover(r)}
+              tabIndex={0} role="button" aria-label={`${r.label}: ${r.detail.join(", ")}. Open file`}
+              onFocus={() => setHover(r)} onBlur={() => setHover(null)} onKeyDown={onPress(() => onOpen?.(r.id))}>
               {/* 2px surface gap between boxes */}
               <rect x={r.x + 1} y={r.y + 1} width={Math.max(0, r.w - 2)} height={Math.max(0, r.h - 2)} rx={6}
                 fill={f.fill} fillOpacity={hover?.id === r.id ? Math.min(1, f.opacity + 0.15) : f.opacity}
@@ -174,7 +181,9 @@ export function DecisionTimeline({ points, onOpen }: { points: TimelinePoint[]; 
         <text x={W - 6} y={H - 4} fontSize={11} fill="var(--muted)" textAnchor="end">newest</text>
         {hover != null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeDasharray="3 3" />}
         {points.map((p, i) => (
-          <g key={p.id} className="cursor-pointer" onMouseEnter={() => setHover(i)} onClick={() => onOpen?.(p.id)}>
+          <g key={p.id} className="cursor-pointer outline-none" onMouseEnter={() => setHover(i)} onClick={() => onOpen?.(p.id)}
+            tabIndex={0} role="button" onFocus={() => setHover(i)} onBlur={() => setHover(null)} onKeyDown={onPress(() => onOpen?.(p.id))}
+            aria-label={`Decision ${p.id}: ${p.decision}, ${p.tests} test files run${p.missed ? ", missed a needed test" : ""}. Open decision`}>
             <rect x={x(i) - 6} y={T} width={12} height={H - T - B} fill="transparent" />
             <circle cx={x(i)} cy={y(p.tests)} r={hover === i ? 6.5 : 4.5} fill={DECISION_COLOR[p.decision]}
               stroke={p.missed ? "var(--bad)" : "var(--card)"} strokeWidth={p.missed ? 2.5 : 2} />

@@ -17,8 +17,29 @@ function pageEvidence(path: string, search: URLSearchParams, qc: QueryClient): {
   const data = (key: unknown[]) => qc.getQueryData(key);
   const latest = (prefix: string) => qc.getQueriesData({ queryKey: [prefix] }).map(([, d]) => d).filter(Boolean).at(-1);
   switch (norm(path)) {
-    case "/":
-      return { page: "Overview", context: { summary: data(["summary"]), decisions: data(["decisions", 10]), calibration: data(["calibration"]) } };
+    case "/": {
+      // The timeline and the health map as numbers, not their 1000 rows: counts per verdict and the least-tested files.
+      const all = (data(["decisions", 1000]) as { decision: string; missed: boolean | null }[] | undefined) ?? [];
+      const heat = (data(["heatmap"]) as { files: { path: string; functions: number; tested_functions: number; lines: number }[] } | undefined)?.files ?? [];
+      const timeline = { changes: all.length, proceed: all.filter((d) => d.decision === "proceed").length,
+        abstain: all.filter((d) => d.decision === "abstain").length, missed: all.filter((d) => d.missed).length };
+      const leastTested = [...heat].filter((f) => f.functions > 0)
+        .sort((a, b) => a.tested_functions / a.functions - b.tested_functions / b.functions).slice(0, 10);
+      return { page: "Overview", context: { summary: data(["summary"]), decisions: data(["decisions", 10]), calibration: data(["calibration"]),
+        timeline, health_map: { files: heat.length, least_tested: leastTested } } };
+    }
+    case "/hotspots/": {
+      const h = data(["hotspots"]) as { files: { path: string; changes: number; functions: number; tested_functions: number }[]; commits: number; coupled: unknown[] } | undefined;
+      return { page: "Hotspots (files that change often vs. functions no test runs) and files that change together",
+        context: h ? { commits: h.commits, coupled: h.coupled, busiest: [...h.files].sort((a, b) => b.changes - a.changes).slice(0, 15) } : undefined };
+    }
+    case "/replay/": {
+      const r = data(["replay"]) as { alpha: number; actual: { ran: number; total: number; missed: boolean; verdict: string }[]; curve: unknown[] } | undefined;
+      return { page: "History replay (test runs saved, and the history replayed under other risk targets; the replay leaves out abstain and the adaptive level)",
+        context: r ? { target: r.alpha, curve: r.curve, changes: r.actual.length, ran: r.actual.reduce((s, a) => s + a.ran, 0),
+          whole_suite: r.actual.reduce((s, a) => s + a.total, 0), missed: r.actual.filter((a) => a.missed).length,
+          abstained: r.actual.filter((a) => a.verdict === "abstain").length } : undefined };
+    }
     case "/results/":
       return { page: "Results (calibration: observed miss rate vs target)", context: data(["calibration"]) };
     case "/decisions/":
@@ -60,6 +81,8 @@ const SUGGEST: Record<string, string[]> = {
   "/weakcheck/": ["What is a weak test?", "Which function needs a better test?"],
   "/files/": ["What is this file for, and who depends on it?", "Which functions here have no test?"],
   "/repository/": ["Which files are risky to change?", "What does unresolved mean?"],
+  "/hotspots/": ["Where should I write the next test?", "Why do these files change together?"],
+  "/replay/": ["How many test runs did CodeTwin save?", "What happens if I pick a stricter risk target?"],
 };
 
 /** Tiny Markdown: `code` and **bold** only, as text nodes (no HTML from the model is rendered). */

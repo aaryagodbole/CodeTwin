@@ -5,20 +5,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
 import { AskPanel } from "@/components/ask-panel";
+import { DATA_MODE } from "@/lib/api";
 
 const links = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/files/", label: "Files", icon: FileCode2 },
-  { href: "/hotspots/", label: "Hotspots", icon: Flame },
+  { href: "/files/", label: "Files", icon: FileCode2, live: true },
+  { href: "/hotspots/", label: "Hotspots", icon: Flame, live: true },
   { href: "/map/", label: "Dependency graph", icon: Network },
   { href: "/repository/", label: "Repository", icon: FolderTree },
-  { href: "/review/", label: "Pull request review", icon: GitPullRequest },
-  { href: "/crossrepo/", label: "Other repositories", icon: GitBranch },
-  { href: "/weakcheck/", label: "Weak tests", icon: FlaskConical },
-  { href: "/replay/", label: "History replay", icon: History },
+  { href: "/review/", label: "Pull request review", icon: GitPullRequest, live: true },
+  { href: "/crossrepo/", label: "Other repositories", icon: GitBranch, live: true },
+  { href: "/weakcheck/", label: "Weak tests", icon: FlaskConical, live: true },
+  { href: "/replay/", label: "History replay", icon: History, live: true },
   { href: "/decisions/", label: "Decisions", icon: ListChecks },
   { href: "/results/", label: "Results", icon: Activity },
 ];
+// Pages that read the local repository or run commands need `codetwin serve`; the demo and cloud data do not have them.
+const shown = DATA_MODE === "live" ? links : links.filter((l) => !("live" in l));
 
 // Theme lives on <html data-theme>; this store lets React read it without setState-in-effect.
 const listeners = new Set<() => void>();
@@ -88,7 +91,7 @@ export function Shell({ banner, children }: { banner?: React.ReactNode; children
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-5 md:flex">
         <Logo />
         <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
-          {links.map(({ href, label, icon: Icon }) => (
+          {shown.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} aria-current={current(href)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                 isActive(href) ? "bg-accent-soft font-medium text-accent-ink" : "text-muted hover:bg-card-2 hover:text-foreground"}`}>
@@ -106,7 +109,7 @@ export function Shell({ banner, children }: { banner?: React.ReactNode; children
         <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur md:px-8">
           <div className="md:hidden"><Logo compact /></div>
           <nav className="flex gap-1 md:hidden" aria-label="Main (mobile)">
-            {links.map(({ href, label, icon: Icon }) => (
+            {shown.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} aria-label={label} aria-current={current(href)}
                 className={`grid h-9 w-9 place-items-center rounded-lg ${isActive(href) ? "bg-accent-soft text-accent-ink" : "text-muted"}`}>
                 <Icon size={17} />
