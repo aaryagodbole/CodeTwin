@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from codetwin.cli import main
 from codetwin.engine import Engine
+from codetwin.risk.replay import ALPHAS
 from codetwin.server.app import create_app
 
 
@@ -146,3 +147,25 @@ def test_heatmap_counts_tested_functions_and_skips_tests(toy_repo: Path) -> None
     price = files["src/shop/price.py"]
     assert price["lines"] > 0 and price["functions"] >= 1
     assert 0 < price["tested_functions"] <= price["functions"] and price["tests"] >= 1
+
+
+def test_hotspots_count_commits_per_source_file(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    d = TestClient(create_app(toy_repo)).get("/api/hotspots").json()
+    files = {f["path"]: f for f in d["files"]}
+    assert d["commits"] >= 1 and files["src/shop/price.py"]["changes"] >= 1
+    assert all(0 <= f["tested_functions"] <= f["functions"] for f in files.values())
+
+
+def test_replay_reports_a_labelled_change(toy_repo: Path) -> None:
+    c = _changed(toy_repo)
+    with Engine(toy_repo) as eng:
+        eng.select()
+        eng.learn()
+    d = c.get("/api/replay").json()
+    [a] = d["actual"]
+    assert a["total"] >= a["ran"] >= 1 and a["missed"] is False
+    assert [p["alpha"] for p in d["curve"]] == list(ALPHAS)
+    assert all(p["changes"] == 1 and 0 < p["run_share"] <= 1 for p in d["curve"])

@@ -4,6 +4,7 @@ tests against mutants, stores nothing) and ask (sends the page's evidence to the
 from __future__ import annotations
 
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -20,6 +21,7 @@ from ..commands.graph import parse_lines
 from ..engine import Engine
 from ..graph.impact import build_graph
 from ..graph.view import label
+from ..risk import replay
 
 
 def _engine(request: Request) -> Iterator[Engine]:
@@ -64,6 +66,47 @@ ASK_SYSTEM = (
     "numbers or line numbers. Write for someone who is not a testing expert: short, plain words, explain a term "
     "the first time you use it. Use at most 8 sentences or a short list. Use Markdown for code names."
 )
+
+
+def _source_files(eng: Engine) -> list[dict]:
+    """Per source file (test code left out): lines, functions, functions a recorded test runs, tests, importers."""
+    facts = eng.facts_now()
+    base = eng.store.latest_run_sha()
+    run = eng.store.get_run(base) if base else None
+    tests = set(eng.tests_now()) | (set(run.durations) if run else set())
+    covered = run.covered if run else {}
+    g = build_graph(facts, run)
+    root = Path(eng.root)
+    files = []
+    for path, ff in sorted(facts.items()):
+        name = path.rsplit("/", 1)[-1]
+        if path in tests or TEST_PATH.search(path) or name.startswith("test_") or name == "conftest.py":
+            continue                        # test code (also tests outside tests_dir) is not what the map measures
+        try:
+            n_lines = sum(1 for _ in (root / path).open(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        fns = [s for s in ff.symbols if s[1] in ("function", "method")]
+        run_by = {t: set(fl.get(path, [])) for t, fl in covered.items() if fl.get(path)}
+        tested = sum(1 for _, _, a, b in fns if any(lines & set(range(a, b + 1)) for lines in run_by.values()))
+        importers = {u for u, _, d in g.in_edges(path, data=True) if d["type"] == "static"} if path in g else set()
+        files.append({"path": path, "lines": n_lines, "functions": len(fns), "tested_functions": tested,
+                      "tests": len(run_by), "importers": len(importers)})
+    return files
+
+
+def _churn(root: str | Path) -> tuple[Counter, int]:
+    """How many non-merge commits changed each path, and how many commits were read (renames not followed)."""
+    out = subprocess.run(["git", "log", "--no-merges", "--relative", "--format=tformat:@@", "--name-only"], cwd=root, capture_output=True,
+                         text=True, check=False).stdout
+    churn: Counter = Counter()
+    commits = 0
+    for block in out.split("@@"):
+        paths = {p.strip() for p in block.splitlines() if p.strip()}
+        if paths:
+            commits += 1
+            churn.update(paths)
+    return churn, commits
 
 
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
@@ -192,29 +235,24 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
     def heatmap(eng: Eng) -> dict:
         """Per source file: size, functions, how many of them a recorded test runs, tests and importers.
         Drives the code health map (a treemap sized by lines, coloured by the share of functions tests run)."""
-        facts = eng.facts_now()
         base = eng.store.latest_run_sha()
-        run = eng.store.get_run(base) if base else None
-        tests = set(eng.tests_now()) | (set(run.durations) if run else set())
-        covered = run.covered if run else {}
-        g = build_graph(facts, run)
-        root = Path(eng.root)
-        files = []
-        for path, ff in sorted(facts.items()):
-            name = path.rsplit("/", 1)[-1]
-            if path in tests or TEST_PATH.search(path) or name.startswith("test_") or name == "conftest.py":
-                continue                    # test code (also tests outside tests_dir) is not what the map measures
-            try:
-                n_lines = sum(1 for _ in (root / path).open(encoding="utf-8", errors="replace"))
-            except OSError:
-                continue
-            fns = [s for s in ff.symbols if s[1] in ("function", "method")]
-            run_by = {t: set(fl.get(path, [])) for t, fl in covered.items() if fl.get(path)}
-            tested = sum(1 for _, _, a, b in fns if any(lines & set(range(a, b + 1)) for lines in run_by.values()))
-            importers = {u for u, _, d in g.in_edges(path, data=True) if d["type"] == "static"} if path in g else set()
-            files.append({"path": path, "lines": n_lines, "functions": len(fns), "tested_functions": tested,
-                          "tests": len(run_by), "importers": len(importers)})
-        return {"files": files, "recorded_commit": base, "has_coverage": run is not None}
+        return {"files": _source_files(eng), "recorded_commit": base, "has_coverage": base is not None}
+
+    @app.get("/api/hotspots")
+    def hotspots(eng: Eng) -> dict:
+        """Source files by how often git history changed them and how much of them tests run: a file that changes
+        often and is mostly untested is where a missed test is most likely (CodeScene-style hotspots)."""
+        churn, commits = _churn(eng.root)
+        files = [{**f, "changes": churn.get(f["path"], 0)} for f in _source_files(eng)]
+        return {"files": files, "commits": commits, "recorded_commit": eng.store.latest_run_sha()}
+
+    @app.get("/api/replay")
+    def history_replay(eng: Eng) -> dict:
+        """What really ran for every labelled change, and the same history replayed under other risk targets."""
+        changes = eng.store.labelled_changes()
+        durations = {sha: eng.store.durations(sha) for sha in {c["base"] for c in changes}}
+        return {"alpha": eng.cfg.alpha, "actual": replay.actual(changes, durations),
+                "curve": [replay.replay(changes, a, durations) for a in replay.ALPHAS]}
 
     @app.get("/api/file")
     def file_detail(eng: Eng, path: str) -> dict:
