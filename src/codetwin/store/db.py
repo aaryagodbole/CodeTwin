@@ -542,8 +542,10 @@ class Store:
                 "select test_id, label from recalibration_point where decision_id=? and test_id is not null", (did,))}
             scores = {files[t]: s for t, s in self.con.execute(
                 "select test_id, score from decision_score where decision_id=? and score is not null", (did,))}
+            selected = {files[t] for (t,) in self.con.execute(
+                "select test_id from decision_selection where decision_id=?", (did,))}
             out.append({"id": did, "base": sha, "verdict": verdict, "missed": bool(missed),
-                        "selected": set(self._tests_of("decision_selection", did)), "scores": scores,
+                        "selected": selected, "scores": scores,
                         "forced": {t for t in scores if t not in labels},
                         "affected": {t for t, lab in labels.items() if lab}})
         return out
