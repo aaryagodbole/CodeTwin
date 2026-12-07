@@ -313,3 +313,31 @@ def test_saved_decision_must_match_the_current_change(toy_repo, tmp_path, capsys
     p.write_text(p.read_text() + "\n\ndef more(x):\n    return x\n")
     with pytest.raises(SystemExit, match="does not describe the current change"):
         main(["-C", str(toy_repo), "review", "--decision", str(dec)])
+
+
+def test_forgotten_change_partners_need_support_and_confidence():
+    from codetwin.review.analyzers.forgotten_change import partners
+    commits = [{"a.py", "b.py"}, {"a.py", "b.py"}, {"a.py", "b.py", "c.py"}, {"a.py"}, {"c.py", "d.py"}]
+    found = partners(commits, {"a.py"})
+    assert found == {"a.py": [("b.py", 3, 4)]}                    # c.py: 1 of 4 commits, below both limits
+    assert partners(commits, {"a.py", "b.py"}) == {}               # a partner already in the change is not missing
+
+
+def test_forgotten_change_finds_the_twin_file_in_git_history(tmp_path):
+    import subprocess
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=tmp_path, check=True,
+                       capture_output=True)
+    git("init", "-q")
+    for i in range(4):
+        for f in ("src/a.py", "src/b.py", "NOTES.md"):
+            (tmp_path / f).parent.mkdir(exist_ok=True)
+            (tmp_path / f).write_text(f"v{i}\n")
+        git("add", "-A")
+        git("commit", "-qm", f"c{i}")
+    r = run(ReviewContext(root=tmp_path, decision=_decision(), changed={"src/a.py": [1]}),
+            select_analyzers(enabled=["forgotten_change"]))
+    [f] = r.findings                                               # NOTES.md is another file type: left out
+    assert f.rule == "CT008" and f.path == "src/a.py" and "`src/b.py`" in f.title
+    assert f.severity == Severity.LOW and "4 of 4" in f.evidence[0] and not r.blocking
