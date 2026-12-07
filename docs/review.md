@@ -43,6 +43,7 @@ Every finding names a rule. Ids are stable: never renumber or reuse one (`src/co
 | CT004 | `contracts` | high (medium if no consumer found) | an OpenAPI / JSON-schema change is breaking |
 | CT005 | `cross_repo` | medium (low if only unknowns) | a connected repository uses a symbol the change modifies |
 | CT006 | `blind_spots` | medium | a changed file has no recorded evidence (new or unparsed) |
+| CT008 | `forgotten_change` | low | a file that changed in at least half (and at least 3) of the commits that changed a changed file is not in this change |
 | CT100 | `llm_review` (off by default) | at most medium | a language model's comment on a line in the diff |
 
 A review is **blocking** when CodeTwin abstained or an evidence finding is high or critical. LLM findings
@@ -108,7 +109,7 @@ Analyzers only read the context; they must not change the selection, the decisio
 
 ```toml
 [review]
-analyzers = ["residual_risk", "untested_change", "blind_spots", "contracts", "cross_repo"]   # default: all evidence analyzers
+analyzers = ["residual_risk", "untested_change", "blind_spots", "contracts", "cross_repo", "forgotten_change"]   # default: all evidence analyzers
 skip = ["blind_spots"]
 ```
 
