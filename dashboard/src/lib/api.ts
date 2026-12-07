@@ -48,6 +48,23 @@ export async function get<T>(path: string, params?: Record<string, string | unde
   return (await res.json()) as T;
 }
 
+/** POST an action to the live API (review, weakcheck, ask). Only `codetwin serve` runs actions. */
+export async function post<T>(path: string, body: unknown): Promise<T> {
+  if (DATA_MODE !== "live") throw new Error("This action needs a running `codetwin serve` (live mode).");
+  const res = await fetch(`${BASE}/api${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}),
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const j = await res.json();
+      detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j);
+    } catch { /* not JSON */ }
+    throw new Error(detail);
+  }
+  return (await res.json()) as T;
+}
+
 export interface DemoMeta {
   generated: string;
   project: string;

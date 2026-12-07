@@ -1,14 +1,19 @@
 "use client";
 
-import { Activity, FolderTree, GitBranch, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
+import { Activity, FileCode2, FlaskConical, FolderTree, GitBranch, GitPullRequest, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { Suspense, useSyncExternalStore } from "react";
+import { AskPanel } from "@/components/ask-panel";
 
 const links = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/files/", label: "Files", icon: FileCode2 },
   { href: "/map/", label: "Dependency graph", icon: Network },
   { href: "/repository/", label: "Repository", icon: FolderTree },
+  { href: "/review/", label: "Pull request review", icon: GitPullRequest },
+  { href: "/crossrepo/", label: "Other repositories", icon: GitBranch },
+  { href: "/weakcheck/", label: "Weak tests", icon: FlaskConical },
   { href: "/decisions/", label: "Decisions", icon: ListChecks },
   { href: "/results/", label: "Results", icon: Activity },
 ];
@@ -91,7 +96,8 @@ export function Shell({ banner, children }: { banner?: React.ReactNode; children
           ))}
         </nav>
         <p className="mt-auto text-[11px] leading-relaxed text-muted">
-          Reads the CodeTwin API only. Code never leaves your machine.
+          Reads the CodeTwin API only. Source code never leaves your machine; Ask AI sends only the page&apos;s evidence to
+          your LLM provider.
         </p>
       </aside>
       <div className="min-w-0 flex-1">
@@ -109,6 +115,7 @@ export function Shell({ banner, children }: { banner?: React.ReactNode; children
         </header>
         {banner}
         <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <Suspense fallback={null}><AskPanel /></Suspense>
       </div>
     </div>
   );
