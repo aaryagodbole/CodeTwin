@@ -32,3 +32,14 @@ def test_actual_reports_what_ran_against_the_full_suite() -> None:
     [a] = replay.actual([_change(7, {"a": 0.9, "b": 0.2}, set(), {"a"})], {"b": {"a": 1.5, "b": 2.0}})
     assert a == {"id": 7, "verdict": "proceed", "missed": False, "ran": 1, "total": 2, "ran_seconds": 1.5,
                  "total_seconds": 3.5}
+
+
+def test_engine_history_reads_commits(toy_repo) -> None:
+    # `--format=@@` is rejected by newer git ("invalid --pretty format"); the error was swallowed, so the co-change
+    # feature silently saw no history. tformat: works on every git version.
+    from codetwin.cli import main
+    from codetwin.engine import Engine
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        [files] = eng.history()
+    assert "src/shop/price.py" in files

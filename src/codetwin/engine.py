@@ -56,7 +56,7 @@ class Engine:
         return diffmod.changed_lines(self.root, base, head, self.lang.extensions)
 
     def history(self) -> list[list[str]]:
-        out = subprocess.run(["git", "log", "--first-parent", "--name-only", "--format=@@", "-n", "300"],
+        out = subprocess.run(["git", "log", "--first-parent", "--name-only", "--format=tformat:@@", "-n", "300"],
                              cwd=self.root, capture_output=True, text=True, check=False).stdout
         commits = [c.split() for c in out.split("@@") if c.strip()]
         return commits[::-1]
