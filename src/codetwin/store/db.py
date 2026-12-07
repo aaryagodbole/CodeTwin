@@ -415,6 +415,32 @@ class Store:
         return [tuple(r) for r in self.con.execute("select id, alpha, alpha_t, missed from labelled_decision "
                                                    "where mode=? order by id", (mode,))]
 
+    def labelled_changes(self) -> list[dict]:
+        """Every labelled decision with what a replay needs, oldest first: id, base sha, verdict, missed, the tests it
+        ran, every candidate's score, and which candidates `learn` found affected. Tests with a score but no
+        recalibration point were forced (always run), so `affected` covers only the non-forced candidates."""
+        files = self._files()
+        out = []
+        for did, sha, verdict, missed in self.con.execute(
+                "select d.id, r.sha, d.verdict, o.missed from decision d join decision_outcome o on o.decision_id = d.id "
+                "join revision r on r.id = d.base_revision_id order by d.id").fetchall():
+            labels = {files[t]: lab for t, lab in self.con.execute(
+                "select test_id, label from recalibration_point where decision_id=? and test_id is not null", (did,))}
+            scores = {files[t]: s for t, s in self.con.execute(
+                "select test_id, score from decision_score where decision_id=? and score is not null", (did,))}
+            out.append({"id": did, "base": sha, "verdict": verdict, "missed": bool(missed),
+                        "selected": set(self._tests_of("decision_selection", did)), "scores": scores,
+                        "forced": {t for t in scores if t not in labels},
+                        "affected": {t for t, lab in labels.items() if lab}})
+        return out
+
+    def durations(self, sha: str) -> dict[str, float]:
+        """Seconds each test file took in the recorded run at `sha` (untimed tests left out)."""
+        return {p: d for p, d in self.con.execute(
+            "select e.path, x.duration from test_result x join test_run t on t.id = x.run_id "
+            "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
+            "where r.repository_id=1 and r.sha=? and x.duration is not null", (sha,))}
+
     def counts(self) -> dict[str, int]:
         return {"decisions": self.con.execute("select count(*) from decision").fetchone()[0],
                 "labelled_decisions": self.con.execute("select count(*) from decision_outcome").fetchone()[0]}
