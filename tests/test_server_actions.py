@@ -169,3 +169,19 @@ def test_replay_reports_a_labelled_change(toy_repo: Path) -> None:
     assert a["total"] >= a["ran"] >= 1 and a["missed"] is False
     assert [p["alpha"] for p in d["curve"]] == list(ALPHAS)
     assert all(p["changes"] == 1 and 0 < p["run_share"] <= 1 for p in d["curve"])
+
+
+def test_hotspots_list_files_that_change_together(toy_repo: Path) -> None:
+    import subprocess
+    main(["-C", str(toy_repo), "init"])
+    for i in range(3):
+        for f in ("src/shop/price.py", "src/shop/names.py"):
+            p = toy_repo / f
+            p.write_text(p.read_text() + f"\n# {i}\n")
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", f"c{i}"], cwd=toy_repo,
+                       check=True)
+    with Engine(toy_repo) as eng:
+        eng.record()
+    pairs = TestClient(create_app(toy_repo)).get("/api/hotspots").json()["coupled"]
+    assert {(p["file"], p["partner"]) for p in pairs} == {("src/shop/names.py", "src/shop/price.py")}
+    assert pairs[0]["together"] >= 3 and pairs[0]["confidence"] == 1.0
