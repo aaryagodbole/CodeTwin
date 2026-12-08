@@ -30,9 +30,11 @@ def run(args) -> int:
         print_json(status)
         return 0 if status.get("test", {}).get("ok", True) else 1
     for i, p in enumerate(status["providers"]):
-        role = "provider" if i == 0 else "fallback"
-        key = "key set" if p["has_key"] else f"no key: export {p['key_env']}=...  (get one at {p['get_key']})"
-        print(f"{role:9} {p['name']:7} model {p['model']:24} {key}")
+        role = "detected" if p.get("detected") else "provider" if i == 0 else "fallback"
+        key = ("no key needed" if not p["key_env"] else "key set") if p["has_key"] else \
+            f"no key: export {p['key_env']}=...  (get one at {p['get_key']})"
+        model = p["model"] or "(not set: [llm] model or CODETWIN_LLM_MODEL)"
+        print(f"{role:9} {p['name']:10} model {model:24} {key}")
     print("LLM explanations:", "on" if status["enabled"] else "off (the rest of CodeTwin works without them)")
     if "test" in status:
         t = status["test"]

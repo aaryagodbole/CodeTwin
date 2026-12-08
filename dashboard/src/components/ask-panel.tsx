@@ -8,7 +8,10 @@ import { analyseRepo } from "@/lib/analysis";
 import { DATA_MODE, get, post, type Graph } from "@/lib/api";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: string };
-type LlmStatus = { enabled: boolean; providers: { name: string; model: string; key_env: string; has_key: boolean; get_key: string }[] };
+type LlmStatus = {
+  enabled: boolean; other_keys?: string[];
+  providers: { name: string; model: string | null; key_env: string; has_key: boolean; get_key: string; needs_model?: boolean }[];
+};
 
 const norm = (p: string) => (p.endsWith("/") ? p : `${p}/`);
 
@@ -168,9 +171,13 @@ export function AskPanel() {
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm">
             {status.data && !status.data.enabled && (
               <div className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed">
-                AI answers are off: no LLM key is set for <code>codetwin serve</code>. Get a free key
-                ({status.data.providers.map((p) => p.name).join(" or ")}), then restart with
-                <code className="mt-1 block">export {status.data.providers[0]?.key_env}=…</code>
+                AI answers are off: no model is ready for <code>codetwin serve</code>. Any OpenAI-compatible model works.
+                Set one key and restart, for example
+                <code className="mt-1 block">export {status.data.providers.find((p) => p.key_env)?.key_env ?? "GROQ_API_KEY"}=…</code>
+                {!!status.data.other_keys?.length && <>or {status.data.other_keys.map((k, i) => <span key={k}>{i ? ", " : ""}<code>{k}</code></span>)}. </>}
+                For a local model with no internet:
+                <code className="mt-1 block">CODETWIN_LLM_PROVIDER=ollama CODETWIN_LLM_MODEL=llama3.2 codetwin serve</code>
+                {status.data.providers.some((p) => p.needs_model && p.has_key) && <> The chosen provider also needs a model: set <code>CODETWIN_LLM_MODEL</code>. </>}
                 Everything else on the dashboard works without it.
               </div>
             )}

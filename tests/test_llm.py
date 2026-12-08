@@ -22,7 +22,7 @@ def test_defaults_and_config(toy_repo):
     chain = [(p.name, m) for p, m in s.chain()]
     assert chain == [("groq", "openai/gpt-oss-120b"), ("gemini", "gemini-3.8-flash")]
     path = toy_repo / ".codetwin.toml"
-    path.write_text(path.read_text().replace('provider = "groq"', 'provider = "openai"'))
+    path.write_text(path.read_text().replace('provider = "groq"', 'provider = "nonesuch"'))
     with pytest.raises(ValueError, match="unknown provider"):
         settings_from_config(config.load(toy_repo))
 
@@ -69,3 +69,44 @@ def test_cli_status(toy_repo, capsys, monkeypatch):
     assert main(["-C", str(toy_repo), "llm", "--json"]) == 0
     st = json.loads(capsys.readouterr().out)
     assert st["enabled"] and [p["has_key"] for p in st["providers"]] == [False, True]
+
+
+def _cfg(tmp_path, llm: str):
+    (tmp_path / ".codetwin.toml").write_text(f"[llm]\n{llm}\n")
+    return config.load(tmp_path)
+
+
+def test_any_openai_compatible_model(tmp_path):
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        seen.append((str(req.url), req.headers.get("authorization"), body["model"]))
+        return httpx.Response(200, json=_ok(body["model"]))
+    cfg = _cfg(tmp_path, 'provider = "custom"\nfallback = ""\nbase_url = "http://gw.local/v1/"\nmodel = "my-model"')
+    s = settings_from_config(cfg, env={})
+    r = LLMClient(s, env={"CODETWIN_LLM_API_KEY": "k"}, transport=httpx.MockTransport(handler)).chat(
+        [{"role": "user", "content": "hi"}])
+    assert r["codetwin_provider"] == "custom"
+    # a local Ollama needs no key and sends no Authorization header; the environment overrides the file
+    s = settings_from_config(cfg, env={"CODETWIN_LLM_PROVIDER": "ollama", "CODETWIN_LLM_MODEL": "llama3.2"})
+    c = LLMClient(s, env={}, transport=httpx.MockTransport(handler))
+    assert c.status()["enabled"] and c.chat([{"role": "user", "content": "hi"}])["codetwin_model"] == "llama3.2"
+    assert seen == [("http://gw.local/v1/chat/completions", "Bearer k", "my-model"),
+                    ("http://localhost:11434/v1/chat/completions", None, "llama3.2")]
+
+
+def test_a_key_for_another_provider_is_detected(tmp_path):
+    c = LLMClient(settings_from_config(_cfg(tmp_path, 'provider = "groq"'), env={}), env={"OPENROUTER_API_KEY": "o"},
+                  transport=httpx.MockTransport(lambda req: httpx.Response(200, json=_ok("openrouter/auto"))))
+    assert [(p.name, m) for p, m in c.available()] == [("openrouter", "openrouter/auto")]
+    st = c.status()
+    assert st["enabled"] and st["providers"][-1]["detected"] and "OPENROUTER_API_KEY" not in st["other_keys"]
+
+
+def test_missing_model_and_base_url_are_explained(tmp_path):
+    with pytest.raises(ValueError, match="base_url"):
+        settings_from_config(_cfg(tmp_path, 'provider = "custom"'), env={})
+    s = settings_from_config(_cfg(tmp_path, 'provider = "openai"\nfallback = ""'), env={})
+    with pytest.raises(LLMNotConfigured, match="no model set for openai"):
+        LLMClient(s, env={"OPENAI_API_KEY": "x"}).chat([{"role": "user", "content": "hi"}])
