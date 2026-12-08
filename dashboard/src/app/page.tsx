@@ -32,8 +32,8 @@ function Headline({ rows, suite }: { rows: DecisionRow[]; suite: number }) {
   const med = median(known.map((d) => d.selected.length));
   const items = [
     { value: known.length, label: "real changes checked", sub: "each replayed and labelled by the full suite" },
-    { value: (proceeded / known.length) * 100, suffix: "%", label: "ran only the selected tests", sub: "the rest abstained and ran more" },
-    { value: med, decimals: med % 1 ? 1 : 0, label: `median test files run`, sub: suite ? `of ${suite} in the suite today` : "per change" },
+    { value: (proceeded / known.length) * 100, suffix: "%", label: "selected only the tests it needed", sub: "the rest abstained and selected more" },
+    { value: med, decimals: med % 1 ? 1 : 0, label: `median test files selected`, sub: suite ? `of ${suite} in the suite today` : "per change" },
     { value: misses, label: misses === 1 ? "needed test missed" : "needed tests missed", sub: `observed miss rate ${((misses / known.length) * 100).toFixed(1)}%` },
   ];
   return (

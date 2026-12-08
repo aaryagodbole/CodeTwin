@@ -137,7 +137,8 @@ function Detail({ path }: { path: string }) {
   const tests = usedBy.filter((l) => l.type.includes("runtime"));
   const importers = usedBy.filter((l) => !l.type.includes("runtime"));
   const uses = merge(d.uses);
-  const tested = d.symbols.filter((s) => s.tests.length).length;
+  const fns = d.symbols.filter((s) => s.kind === "function" || s.kind === "method");
+  const tested = fns.filter((s) => s.tests.length).length;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +150,7 @@ function Detail({ path }: { path: string }) {
       </div>
       <p className="text-sm text-muted">
         {d.kind === "source"
-          ? <>Used by <b>{importers.length}</b> {importers.length === 1 ? "file" : "files"} · run by <b>{tests.length}</b> test {tests.length === 1 ? "file" : "files"} · uses <b>{uses.filter((u) => u.path !== "?").length}</b> · {d.symbols.length} functions, {tested} run by a test</>
+          ? <>Used by <b>{importers.length}</b> {importers.length === 1 ? "file" : "files"} · run by <b>{tests.length}</b> test {tests.length === 1 ? "file" : "files"} · uses <b>{uses.filter((u) => u.path !== "?").length}</b> · {fns.length} functions, {tested} run by a test</>
           : <>Runs <b>{d.runs.length}</b> files while it executes · imports <b>{uses.length}</b> · {d.symbols.length} test functions</>}
       </p>
 

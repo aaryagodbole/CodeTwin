@@ -77,6 +77,17 @@ ASK_SYSTEM = (
 )
 
 
+def _symbol_tests(symbols: list, base_symbols: list, covered: dict, path: str) -> list[set[str] | None]:
+    """Tests that ran each current symbol at the recorded commit. Recorded coverage is in the recorded commit's line
+    numbers, so each symbol is matched by name and kind to its range there; None if it did not exist then."""
+    then = {(s[0], s[1]): set(range(s[2], s[3] + 1)) for s in base_symbols}
+    out: list[set[str] | None] = []
+    for name, kind, _start, _end in symbols:
+        span = then.get((name, kind))
+        out.append(None if span is None else {t for t, files in covered.items() if span & set(files.get(path, []))})
+    return out
+
+
 def _source_files(eng: Engine) -> list[dict]:
     """Per source file (test code left out): lines, functions, functions a recorded test runs, tests, importers."""
     facts = eng.facts_now()
@@ -84,6 +95,7 @@ def _source_files(eng: Engine) -> list[dict]:
     run = eng.store.get_run(base) if base else None
     tests = set(eng.tests_now()) | (set(run.durations) if run else set())
     covered = run.covered if run else {}
+    static_base = eng.store.get_static(base) if base else {}
     g = build_graph(facts, run)
     root = Path(eng.root)
     files = []
@@ -95,8 +107,9 @@ def _source_files(eng: Engine) -> list[dict]:
         except OSError:
             continue
         fns = [s for s in ff.symbols if s[1] in ("function", "method")]
-        run_by = {t: set(fl.get(path, [])) for t, fl in covered.items() if fl.get(path)}
-        tested = sum(1 for _, _, a, b in fns if any(lines & set(range(a, b + 1)) for lines in run_by.values()))
+        run_by = {t for t, fl in covered.items() if fl.get(path)}
+        base_ff = static_base.get(path)
+        tested = sum(1 for ts in _symbol_tests(fns, base_ff.symbols if base_ff else [], covered, path) if ts)
         importers = {u for u, _, d in g.in_edges(path, data=True) if d["type"] == "static"} if path in g else set()
         files.append({"path": path, "lines": n_lines, "functions": len(fns), "tested_functions": tested,
                       "tests": len(run_by), "importers": len(importers)})
@@ -296,11 +309,12 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
 
         covered = run.covered if run else {}
         ff = facts.get(path)
-        symbols = []
-        for name, kind, start, end in (ff.symbols if ff else []):
-            span = set(range(start, end + 1))
-            symbols.append({"name": name, "kind": kind, "start": start, "end": end,
-                            "tests": sorted(t for t, files in covered.items() if span & set(files.get(path, [])))})
+        cur = ff.symbols if ff else []
+        base_ff = eng.store.get_static(base).get(path) if base else None
+        symbols = [{"name": name, "kind": kind, "start": start, "end": end, "new": ts is None,
+                    "tests": sorted(ts or [])}
+                   for (name, kind, start, end), ts in zip(cur, _symbol_tests(cur, base_ff.symbols if base_ff else [],
+                                                                               covered, path), strict=True)]
         return {"path": path, "kind": "test" if path in tests else "source", "size": size,
                 "lines": text.splitlines() if text is not None else None, "symbols": symbols,
                 "uses": links(g.out_edges(path, data=True), 1) if path in g else [],
@@ -317,7 +331,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         from ..crossrepo.analysis import for_change
         try:
             diff = eng.changed(base)
-        except Exception as e:  # unknown ref, not a git repository
+        except RuntimeError as e:  # unknown ref, not a git repository (git helper raises RuntimeError)
             raise HTTPException(400, f"cannot diff against {base!r}: {e}") from e
         out = for_change(eng.cfg, eng.facts_now(), diff, eng.is_source)
         out["base"] = base
@@ -370,7 +384,12 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
             raise HTTPException(429, str(e)) from e
         except LLMError as e:
             raise HTTPException(502, str(e)) from e
-        answer = (r.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        try:
+            answer = r["choices"][0]["message"]["content"] or ""
+            if not isinstance(answer, str):
+                raise TypeError(type(answer).__name__)
+        except (KeyError, IndexError, TypeError) as e:
+            raise HTTPException(502, f"the LLM provider returned an answer of an unexpected shape ({e!r})") from e
         return {"answer": answer.strip(), "provider": r.get("codetwin_provider"), "model": r.get("codetwin_model")}
 
     if static_dir and Path(static_dir).is_dir():

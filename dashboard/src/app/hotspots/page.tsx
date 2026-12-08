@@ -69,7 +69,7 @@ export default function Hotspots() {
         )}
       </Card>
       <Card title="Top hotspots">
-        {hot.length === 0 ? <Empty>Every function in the files that changed is run by a test. Nothing to fix here.</Empty> : (
+        {hot.length === 0 ? <Empty>No hotspots: no file that changed in the history read has untested functions.</Empty> : (
           <ol className="divide-y divide-border text-sm">
             {hot.slice(0, 10).map((h, i) => (
               <li key={h.path} className="flex items-center gap-3 py-2">

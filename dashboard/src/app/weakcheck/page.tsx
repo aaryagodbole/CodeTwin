@@ -90,7 +90,7 @@ export default function WeakTests() {
                             : <p className={f.status === "unchecked" ? "text-bad-ink" : "text-muted"}>{f.status === "unchecked" ? "none: add an assertion on this function's result" : "–"}</p>}
                         </div>
                       </div>
-                      {f.baseline_failures.length > 0 && <p className="mt-1 text-xs text-muted">Ignored {f.baseline_failures.length} test file(s) that already fail without the change.</p>}
+                      {f.baseline_failures.length > 0 && <p className="mt-1 text-xs text-muted">Ignored {f.baseline_failures.length} test file(s) that already fail without the mutation.</p>}
                     </li>
                   );
                 })}

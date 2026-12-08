@@ -81,7 +81,7 @@ export default function HistoryReplay() {
                 <dd className={`font-medium ${cur.miss_rate > sel ? "text-bad-ink" : ""}`}>{cur.misses} of {cur.changes} ({pct(cur.miss_rate)})</dd></div>
             </dl>
             <p className="text-xs text-muted">
-              {cur.miss_rate <= sel ? "Stayed within the target." : "Above the target: in the real run the abstain fallback would catch these."}
+              {cur.miss_rate <= sel ? "Stayed within the target." : "Above the target with the threshold alone. The real pipeline also abstains when a change's estimated risk is above the project target, so some of these would have run more tests."}
               {" "}Your project&apos;s target is {pct(alpha)}. With very strict targets the first changes have too little history
               to calibrate, so a fixed threshold is used until there is.
             </p>

@@ -80,7 +80,7 @@ export function TradeoffChart({ curve, selected, actual, onPick }: {
   curve: CurvePoint[]; selected: number; actual: { run_share: number; miss_rate: number } | null; onPick: (alpha: number) => void;
 }) {
   const W = 560, H = 300, L = 46, B = 40, T = 12, R = 16;
-  const maxY = Math.ceil(Math.max(0.1, ...curve.map((c) => c.miss_rate)) * 1.1 * 10) / 10;   // round up to 10%
+  const maxY = Math.ceil(Math.max(0.1, actual?.miss_rate ?? 0, ...curve.map((c) => c.miss_rate)) * 1.1 * 10) / 10;   // round up to 10%
   const x = (v: number) => L + v * (W - L - R);
   const y = (v: number) => T + (1 - v / maxY) * (H - T - B);
   const sorted = [...curve].sort((a, b) => a.run_share - b.run_share);

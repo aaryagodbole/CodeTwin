@@ -53,7 +53,8 @@ export default function Review() {
     mutationFn: () => post<ReviewResult>("/review", { base: base.trim() || null, llm }),
     onSuccess: (d) => qc.setQueryData(["review-result"], d),
   });
-  const r = m.data ?? (qc.getQueryData(["review-result"]) as ReviewResult | undefined);
+  // after a failed new request, do not keep showing the previous review as if it were the answer
+  const r = m.data ?? (m.isError || m.isPending ? undefined : (qc.getQueryData(["review-result"]) as ReviewResult | undefined));
 
   return (
     <div className="space-y-6">
@@ -112,7 +113,7 @@ export default function Review() {
                   {r.files.map((f) => (
                     <li key={f.path}>
                       <code className="break-all">{f.path}</code>
-                      <p className="text-xs text-muted">{f.changed_lines} changed lines · {f.tests.length} covering tests · {f.findings} findings</p>
+                      <p className="text-xs text-muted">{f.changed_lines} changed lines · {f.tests.length} selected covering tests · {f.findings} findings</p>
                     </li>
                   ))}
                 </ul>
