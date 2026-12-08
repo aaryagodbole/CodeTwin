@@ -327,7 +327,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         """Cross-repository impact of the changes since `base` (default: uncommitted changes against HEAD):
         which files in connected repositories use what changed, which of their tests to run, and what is unknown.
         Read-only: unlike `codetwin crossrepo`, the analysis is not stored."""
-        base = _ref(base)
+        base = _ref(base) or "HEAD"
         from ..crossrepo.analysis import for_change
         try:
             diff = eng.changed(base)

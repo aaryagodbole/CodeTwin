@@ -184,10 +184,10 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
     sec = eng.cfg.section("review")
     sec = sec if isinstance(sec, dict) else {}
     given = decision is not None
-    decision = decision if given else eng.select(base).to_dict()
+    dec: dict = decision if decision is not None else eng.select(base).to_dict()
     ch = eng.change(base, require_run=False)
     base = ch.base if (ch.prev is not None or base) else None     # None: nothing recorded yet
-    saved = check_decision_base(decision, base, "the commit this review compares with")
+    saved = check_decision_base(dec, base, "the commit this review compares with")
     diff_base, diff_head = review_base(eng.root, base) if base else (None, None)
     # The change already holds the diff from the recorded base to the working tree; a pull request diffs its own
     # merge-base up to HEAD instead (#92).
@@ -216,7 +216,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         only = sorted({*(only or [m.NAME for m in select_analyzers()]), "llm_review"})
     patch = git(eng.root, "diff", "--unified=3", diff_base, *([diff_head] if diff_head else []), "--") \
         if diff_base else ""
-    ctx = ReviewContext(root=eng.root, decision=decision, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
+    ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
                         options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
                                  "history_rev": diff_base},
                         commentable=commentable(patch))
