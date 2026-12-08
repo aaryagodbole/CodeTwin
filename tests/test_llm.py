@@ -124,3 +124,16 @@ def test_any_provider_error_falls_back():
 def test_fallback_model_is_configurable(tmp_path):
     s = settings_from_config(_cfg(tmp_path, 'fallback_model = "gemini-pro-latest"'), env={})
     assert [(p.name, m) for p, m in s.chain()] == [("groq", "openai/gpt-oss-120b"), ("gemini", "gemini-pro-latest")]
+
+
+def test_low_reasoning_effort_only_where_supported(tmp_path):
+    bodies = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(req.content))
+        return httpx.Response(200, json=_ok("m"))
+    LLMClient(Settings(), env={"GROQ_API_KEY": "g"}, transport=httpx.MockTransport(handler)).chat(
+        [{"role": "user", "content": "hi"}], reasoning="low")
+    s = settings_from_config(_cfg(tmp_path, 'provider = "ollama"\nmodel = "llama3.2"'), env={})
+    LLMClient(s, env={}, transport=httpx.MockTransport(handler)).chat([{"role": "user", "content": "hi"}], reasoning="low")
+    assert bodies[0]["reasoning_effort"] == "low" and "reasoning_effort" not in bodies[1]

@@ -380,7 +380,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
             messages.append({"role": h.role, "content": h.content[:4000]})
         messages.append({"role": "user", "content": req.question})
         try:
-            r = client_from_config(eng.cfg).chat(messages, max_tokens=700, temperature=0.2)
+            r = client_from_config(eng.cfg).chat(messages, max_tokens=700, temperature=0.2, reasoning="low")
         except LLMNotConfigured as e:
             raise HTTPException(503, str(e)) from e
         except LLMRateLimited as e:

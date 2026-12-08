@@ -126,9 +126,13 @@ class LLMClient:
         return {"providers": rows, "enabled": bool(used),
                 "other_keys": [p.key_env for p in PROVIDERS.values() if p.key_env and p.name not in shown]}
 
-    def chat(self, messages: list[dict], tools: list[dict] | None = None, **extra: Any) -> dict[str, Any]:
+    def chat(self, messages: list[dict], tools: list[dict] | None = None, reasoning: str | None = None,
+             **extra: Any) -> dict[str, Any]:
         """One chat completion. Tries the provider, then the fallback on a missing key or any failure (rate limit,
         rejected key, unknown model, network); the last provider's error is raised if none answers.
+        `reasoning` ("low", "medium", "high") is sent as `reasoning_effort` only to models known to take it (gpt-oss
+        on Groq, Gemini): a reasoning model spends tokens thinking before it answers, so a short answer under a
+        small max_tokens can come back empty unless the effort is low.
         Returns the OpenAI-format response plus ``codetwin_provider`` and ``codetwin_model``."""
         chain = self.available()
         if not chain:
@@ -141,6 +145,8 @@ class LLMClient:
         last: LLMError | None = None
         for provider, model in chain:
             body: dict[str, Any] = {"model": model, "messages": messages, **extra}
+            if reasoning and _takes_reasoning_effort(provider, model):
+                body["reasoning_effort"] = reasoning
             if tools:
                 body["tools"] = tools
             try:
@@ -161,6 +167,10 @@ class LLMClient:
             data["codetwin_provider"], data["codetwin_model"] = provider.name, model
             return data
         raise last or LLMError("no provider answered")
+
+
+def _takes_reasoning_effort(provider: Provider, model: str) -> bool:
+    return (provider.name == "groq" and "gpt-oss" in model) or provider.name == "gemini"
 
 
 def client_from_config(cfg) -> LLMClient:
