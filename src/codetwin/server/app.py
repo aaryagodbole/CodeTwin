@@ -1,21 +1,26 @@
-"""FastAPI application. Every endpoint only reads evidence; nothing here changes a decision."""
+"""FastAPI application. GET endpoints only read evidence. The POST endpoints are actions a person starts from the
+dashboard, each the same as a CLI command: review (like `codetwin review`, stores its decision), weakcheck (runs
+tests against mutants, stores nothing) and ask (sends the page's evidence to the configured LLM, stores nothing)."""
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .. import __version__, views
 from ..commands.graph import build as build_view
 from ..commands.graph import parse_lines
+from ..commands.weakcheck import DEFAULT_TIMEOUT
 from ..engine import Engine
 from ..graph.impact import build_graph
 from ..graph.view import label
+from ..risk import replay
 
 
 def _engine(request: Request) -> Iterator[Engine]:
@@ -29,11 +34,109 @@ Eng = Annotated[Engine, Depends(_engine)]
 _clean_decision = views.decision_row      # kept for callers of the old name
 
 
+def _ref(base: str | None) -> str | None:
+    """A commit given by the browser. git would read a value starting with '-' as an option (e.g. --output=FILE)."""
+    if base is not None and (base.startswith("-") or "\0" in base):
+        raise HTTPException(400, f"not a commit: {base!r}")
+    return base
+
+
+class BaseRequest(BaseModel):
+    base: str | None = None             # commit to compare with (default: latest recorded run); checked by _ref
+
+
+class WeakRequest(BaseRequest):
+    timeout: int = Field(DEFAULT_TIMEOUT, ge=10, le=1800)   # seconds per test run, as `codetwin weakcheck --timeout`
+
+
+class ReviewRequest(BaseRequest):
+    llm: bool = False                   # add advisory comments from the configured LLM
+
+
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=8000)
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    page: str = Field("", max_length=200)
+    context: dict | list | None = None  # the evidence the page shows
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+ASK_SYSTEM = (
+    "You are CodeTwin AI, the assistant inside the CodeTwin dashboard. CodeTwin picks which tests a code change "
+    "needs, states the risk left after skipping the others (residual risk, kept at a target miss rate by "
+    "calibration), abstains (runs more tests) when its evidence is too weak, follows a change into other "
+    "repositories, and checks whether tests would notice a fault (extreme mutation). Answer the user's question "
+    "using only the evidence JSON given for the current page and the project summary. If the evidence does not "
+    "contain the answer, say so and say which CodeTwin page or command would show it. Never invent files, tests, "
+    "numbers or line numbers. Write for someone who is not a testing expert: short, plain words, explain a term "
+    "the first time you use it. Use at most 8 sentences or a short list. Use Markdown for code names."
+)
+
+
+def _symbol_tests(symbols: list, base_symbols: list, covered: dict, path: str) -> list[set[str] | None]:
+    """Tests that ran each current symbol at the recorded commit. Recorded coverage is in the recorded commit's line
+    numbers, so each symbol is matched by name and kind to its range there; None if it did not exist then."""
+    then = {(s[0], s[1]): set(range(s[2], s[3] + 1)) for s in base_symbols}
+    out: list[set[str] | None] = []
+    for name, kind, _start, _end in symbols:
+        span = then.get((name, kind))
+        out.append(None if span is None else {t for t, files in covered.items() if span & set(files.get(path, []))})
+    return out
+
+
+def _source_files(eng: Engine) -> list[dict]:
+    """Per source file (test code left out): lines, functions, functions a recorded test runs, tests, importers."""
+    facts = eng.facts_now()
+    base = eng.store.latest_run_sha()
+    run = eng.store.get_run(base) if base else None
+    tests = set(eng.tests_now()) | (set(run.durations) if run else set())
+    covered = run.covered if run else {}
+    static_base = eng.store.get_static(base) if base else {}
+    g = build_graph(facts, run)
+    root = Path(eng.root)
+    files = []
+    for path, ff in sorted(facts.items()):
+        if path in tests or eng.lang.is_test(path):
+            continue                        # test code, as the project's language adapter classifies it
+        try:
+            n_lines = sum(1 for _ in (root / path).open(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        fns = [s for s in ff.symbols if s[1] in ("function", "method")]
+        run_by = {t for t, fl in covered.items() if fl.get(path)}
+        base_ff = static_base.get(path)
+        tested = sum(1 for ts in _symbol_tests(fns, base_ff.symbols if base_ff else [], covered, path) if ts)
+        importers = {u for u, _, d in g.in_edges(path, data=True) if d["type"] == "static"} if path in g else set()
+        files.append({"path": path, "lines": n_lines, "functions": len(fns), "tested_functions": tested,
+                      "tests": len(run_by), "importers": len(importers)})
+    return files
+
+
+def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[dict]:
+    """Pairs of source files that history changes together (the rule behind review finding CT008), strongest first.
+    Coupling is asymmetric; a pair is shown in its stronger direction."""
+    from ..review.analyzers.forgotten_change import partners
+    best: dict[frozenset, dict] = {}
+    for a in sorted(sources):
+        for b, n, m in partners(commits, {a}).get(a, []):
+            if b not in sources:
+                continue
+            row = {"file": a, "partner": b, "together": n, "commits": m, "confidence": round(n / m, 3)}
+            key = frozenset((a, b))
+            if key not in best or (row["confidence"], n) > (best[key]["confidence"], best[key]["together"]):
+                best[key] = row
+    return sorted(best.values(), key=lambda x: (-x["confidence"], -x["together"], x["file"]))[:top]
+
+
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-                       allow_methods=["GET"], allow_headers=["*"])
+                       allow_methods=["GET", "POST"], allow_headers=["*"])
 
     app.state.root = root
 
@@ -150,6 +253,147 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
             return build_view(eng, file, parse_lines(lines))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
+
+    @app.get("/api/heatmap")
+    def heatmap(eng: Eng) -> dict:
+        """Per source file: size, functions, how many of them a recorded test runs, tests and importers.
+        Drives the code health map (a treemap sized by lines, coloured by the share of functions tests run)."""
+        base = eng.store.latest_run_sha()
+        return {"files": _source_files(eng), "recorded_commit": base, "has_coverage": base is not None}
+
+    @app.get("/api/hotspots")
+    def hotspots(eng: Eng) -> dict:
+        """Source files by how often git history changed them and how much of them tests run: a file that changes
+        often and is mostly untested is where a missed test is most likely (CodeScene-style hotspots)."""
+        from ..review.analyzers.forgotten_change import HISTORY, MAX_COMMIT_FILES, history
+        commits = history(eng.root)       # newest non-merge commits, bulk commits left out (as review CT008 reads it)
+        churn = Counter(p for c in commits for p in c)
+        files = [{**f, "changes": churn.get(f["path"], 0)} for f in _source_files(eng)]
+        return {"files": files, "commits": len(commits), "history_limit": HISTORY, "bulk_limit": MAX_COMMIT_FILES,
+                "coupled": _coupled({f["path"] for f in files}, commits), "recorded_commit": eng.store.latest_run_sha()}
+
+    @app.get("/api/replay")
+    def history_replay(eng: Eng) -> dict:
+        """What really ran for every labelled change, and the same history replayed under other risk targets."""
+        changes = eng.store.labelled_changes()
+        durations = {sha: eng.store.durations(sha) for sha in {c["base"] for c in changes}}
+        return {"alpha": eng.cfg.alpha, "actual": replay.actual(changes, durations),
+                "curve": [replay.replay(changes, a, durations) for a in replay.ALPHAS]}
+
+    @app.get("/api/file")
+    def file_detail(eng: Eng, path: str) -> dict:
+        """One file for the explorer: its text, its functions with the tests that run each, what it uses and what
+        uses it (typed by evidence). Only files CodeTwin analysed are served, never an arbitrary path."""
+        facts = eng.facts_now()
+        base = eng.store.latest_run_sha()
+        run = eng.store.get_run(base) if base else None
+        tests = set(eng.tests_now()) | (set(run.durations) if run else set())
+        # The file is looked up in CodeTwin's own list of analysed files; the request's text never becomes a path.
+        known = {k: k for k in (*facts, *tests)}
+        rel = known.get(path)
+        if rel is None:
+            raise HTTPException(404, f"{path} is not a file CodeTwin analysed")
+        root = Path(eng.root).resolve()
+        p = (root / rel).resolve()
+        if not p.is_relative_to(root) or not p.is_file():
+            raise HTTPException(404, f"{path} not found")
+        size = p.stat().st_size
+        text = p.read_text(encoding="utf-8", errors="replace") if size <= 400_000 else None
+        g = build_graph(facts, run)
+
+        def links(edges, far: int) -> list[dict]:
+            seen: dict[tuple[str, str], dict] = {}
+            for e in edges:
+                other, data = e[far], e[2]
+                key = (other, data["type"])
+                if key not in seen:
+                    seen[key] = {"path": other, "type": data["type"], **({"detail": data["detail"]} if data.get("detail") else {})}
+            return sorted(seen.values(), key=lambda x: (x["path"], x["type"]))
+
+        covered = run.covered if run else {}
+        ff = facts.get(path)
+        cur = ff.symbols if ff else []
+        base_ff = eng.store.get_static(base).get(path) if base else None
+        symbols = [{"name": name, "kind": kind, "start": start, "end": end, "new": ts is None,
+                    "tests": sorted(ts or [])}
+                   for (name, kind, start, end), ts in zip(cur, _symbol_tests(cur, base_ff.symbols if base_ff else [],
+                                                                               covered, path), strict=True)]
+        return {"path": path, "kind": "test" if path in tests else "source", "size": size,
+                "lines": text.splitlines() if text is not None else None, "symbols": symbols,
+                "uses": links(g.out_edges(path, data=True), 1) if path in g else [],
+                "used_by": links(g.in_edges(path, data=True), 0) if path in g else [],
+                "runs": sorted(covered.get(path, {})) if path in covered else [],
+                "recorded_commit": base, "has_coverage": run is not None}
+
+    @app.get("/api/crossrepo")
+    def crossrepo(eng: Eng, base: str = Query("HEAD")) -> dict:
+        """Cross-repository impact of the changes since `base` (default: uncommitted changes against HEAD):
+        which files in connected repositories use what changed, which of their tests to run, and what is unknown.
+        Read-only: unlike `codetwin crossrepo`, the analysis is not stored."""
+        base = _ref(base) or "HEAD"
+        from ..crossrepo.analysis import for_change
+        try:
+            diff = eng.changed(base)
+        except RuntimeError as e:  # unknown ref, not a git repository (git helper raises RuntimeError)
+            raise HTTPException(400, f"cannot diff against {base!r}: {e}") from e
+        out = for_change(eng.cfg, eng.facts_now(), diff, eng.is_source)
+        out["base"] = base
+        out["changed_files"] = sorted(f for f in diff if eng.is_source(f))
+        return out
+
+    @app.post("/api/review")
+    def review(eng: Eng, req: ReviewRequest) -> dict:
+        """Review the current change like `codetwin review --format json` (selects first, so a decision is stored)."""
+        from ..commands.review import review_change
+        try:
+            rev, ctx = review_change(eng, _ref(req.base) or None, use_llm=req.llm)
+        except (RuntimeError, SystemExit) as e:
+            raise HTTPException(400, str(e)) from e
+        out = rev.to_dict()
+        out["changed"] = {f: len(lines) for f, lines in ctx.changed.items()}
+        out["reasons"] = ctx.decision.get("reasons", [])
+        return out
+
+    @app.post("/api/weakcheck")
+    def weakcheck(eng: Eng, req: WeakRequest) -> dict:
+        """Extreme-mutation check of the changed functions, like `codetwin weakcheck --json`."""
+        from ..commands.weakcheck import check_weak
+        try:
+            return check_weak(eng, _ref(req.base) or None, timeout=req.timeout)
+        except RuntimeError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/ask")
+    def ask(eng: Eng, req: AskRequest) -> dict:
+        """Answer a question about what the dashboard shows. Sends the question, the page's evidence (JSON, no
+        source code) and a project summary to the configured LLM ([llm] settings); stores nothing."""
+        import json as _json
+
+        from ..llm import LLMError, LLMNotConfigured, LLMRateLimited, client_from_config
+        summary = {"packages": eng.cfg.packages, "target_miss_rate": eng.cfg.alpha,
+                   "labelled_changes": len(eng.store.calibration()), "recorded_commit": eng.store.latest_run_sha()}
+        evidence = _json.dumps(req.context, default=str)[:24000] if req.context is not None else "none"
+        messages = [{"role": "system", "content": ASK_SYSTEM},
+                    {"role": "user", "content": f"Project: {_json.dumps(summary)}\nPage: {req.page or 'unknown'}\n"
+                                                f"Evidence on this page (JSON):\n{evidence}"}]
+        for h in req.history[-6:]:
+            messages.append({"role": h.role, "content": h.content[:4000]})
+        messages.append({"role": "user", "content": req.question})
+        try:
+            r = client_from_config(eng.cfg).chat(messages, max_tokens=700, temperature=0.2, reasoning="low")
+        except LLMNotConfigured as e:
+            raise HTTPException(503, str(e)) from e
+        except LLMRateLimited as e:
+            raise HTTPException(429, str(e)) from e
+        except LLMError as e:
+            raise HTTPException(502, str(e)) from e
+        try:
+            answer = r["choices"][0]["message"]["content"] or ""
+            if not isinstance(answer, str):
+                raise TypeError(type(answer).__name__)
+        except (KeyError, IndexError, TypeError) as e:
+            raise HTTPException(502, f"the LLM provider returned an answer of an unexpected shape ({e!r})") from e
+        return {"answer": answer.strip(), "provider": r.get("codetwin_provider"), "model": r.get("codetwin_model")}
 
     if static_dir and Path(static_dir).is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="dashboard")

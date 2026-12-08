@@ -139,7 +139,7 @@ budget = 0.25                    # share of full-suite time in budget mode
 aci_gamma = 0.02                 # step size of adaptive calibration
 fallback = "file-coverage"       # broader run on abstention: file-coverage | full
 
-[llm]                            # optional: plain-language explanations; keys from GROQ_API_KEY / GEMINI_API_KEY
+[llm]                            # optional: plain-language explanations from any OpenAI-compatible model (docs/llm.md)
 provider = "groq"                # groq | gemini (both have free tiers)
 fallback = "gemini"
 ```
