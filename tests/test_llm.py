@@ -40,8 +40,6 @@ def test_request_shape_and_fallback_on_rate_limit():
     def handler(req: httpx.Request) -> httpx.Response:
         body = json.loads(req.content)
         seen.append((req.url.host, req.headers.get("authorization"), body["model"], "tools" in body))
-        if req.url.host == "generativelanguage.googleapis.com":
-            assert req.headers["x-goog-api-key"] == "m"            # Google's key header, not a Bearer token
         if req.url.host == "api.groq.com":
             return httpx.Response(429, json={"error": "rate limit"})
         return httpx.Response(200, json=_ok(body["model"]))
@@ -52,7 +50,7 @@ def test_request_shape_and_fallback_on_rate_limit():
     r = c.chat([{"role": "user", "content": "hi"}], tools=tools)
     assert r["codetwin_provider"] == "gemini" and r["codetwin_model"] == "gemini-3.8-flash"
     assert seen == [("api.groq.com", "Bearer g", "openai/gpt-oss-120b", True),
-                    ("generativelanguage.googleapis.com", None, "gemini-3.8-flash", True)]
+                    ("generativelanguage.googleapis.com", "Bearer m", "gemini-3.8-flash", True)]
 
 
 def test_only_fallback_key_and_rate_limit_everywhere():

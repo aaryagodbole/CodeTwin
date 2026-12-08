@@ -16,7 +16,6 @@ class Provider:
     key_env: str               # environment variable holding the API key; "" for a local server without keys
     default_model: str | None  # None: the model must be set ([llm] model or CODETWIN_LLM_MODEL)
     docs: str
-    key_header: str = "Authorization"   # Google's newer keys (AQ.…) are refused as a Bearer token
 
 
 # Every provider speaks the OpenAI chat-completions API, so any model behind one of these (or behind any other
@@ -25,7 +24,7 @@ PROVIDERS: dict[str, Provider] = {
     "groq": Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b",
                      "https://console.groq.com/keys"),
     "gemini": Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY",
-                       "gemini-3.8-flash", "https://aistudio.google.com/apikey", key_header="x-goog-api-key"),
+                       "gemini-3.8-flash", "https://aistudio.google.com/apikey"),
     "openai": Provider("openai", "https://api.openai.com/v1", "OPENAI_API_KEY", None,
                        "https://platform.openai.com/api-keys"),
     "anthropic": Provider("anthropic", "https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", "claude-sonnet-5-5",
@@ -147,9 +146,8 @@ class LLMClient:
             try:
                 with httpx.Client(timeout=self.settings.timeout, transport=self.transport) as http:
                     key = self.env.get(provider.key_env) if provider.key_env else None
-                    auth = ({provider.key_header: key} if provider.key_header != "Authorization"
-                            else {"Authorization": f"Bearer {key}"}) if key else {}
-                    r = http.post(f"{provider.base_url}/chat/completions", json=body, headers=auth)
+                    r = http.post(f"{provider.base_url}/chat/completions", json=body,
+                                  headers={"Authorization": f"Bearer {key}"} if key else {})
             except httpx.HTTPError as e:
                 last = LLMError(f"{provider.name}: {e}")
                 continue
