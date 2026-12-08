@@ -1,0 +1,35 @@
+{
+ "Go": {
+  "behaviour": 90
+ },
+ "TypeScript": {
+  "behaviour": 90
+ },
+ "JavaScript": {
+  "behaviour": 84,
+  "noop, same outcomes": 1
+ },
+ "Rust": {
+  "behaviour": 88,
+  "noop, same outcomes": 2
+ },
+ "Java": {
+  "behaviour": 87,
+  "noop, same outcomes": 3
+ },
+ "PHP": {
+  "behaviour": 85,
+  "noop, same outcomes": 1,
+  "noop, outcome changed": 4
+ },
+ "C#": {
+  "behaviour": 71
+ },
+ "Ruby": {
+  "behaviour": 90
+ },
+ "Kotlin": {
+  "behaviour": 81,
+  "noop, same outcomes": 2
+ }
+}

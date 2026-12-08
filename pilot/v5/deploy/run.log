@@ -1,0 +1,4 @@
+{'csharp': 7, 'go': 7, 'java': 8, 'javascript': 16, 'kotlin': 5, 'mixed': 10, 'php': 6, 'ruby': 7, 'rust': 8}
+stale macro {0: {'miss': 0.0072, 'selected': 0.1596}, 1: {'miss': 0.0124, 'selected': 0.1649}, 2: {'miss': 0.0123, 'selected': 0.1701}, 5: {'miss': 0.0235, 'selected': 0.183}, 10: {'miss': 0.0338, 'selected': 0.2064}, 20: {'miss': 0.0614, 'selected': 0.2626}}
+promise {'cases': 0, 'broken': 0, 'detected': 0, 'detection': None, 'false_alarm': None, 'not_broken': 0, 'median_delay': None}
+exit=0

@@ -1,0 +1,4 @@
+{'csharp': 7, 'go': 7, 'java': 8, 'javascript': 16, 'kotlin': 5, 'mixed': 10, 'php': 6, 'python': 3, 'ruby': 7, 'rust': 8}
+{'cases': 9, 'broken': 3, 'detected': 2, 'not_broken': 6, 'false_alarms': 0, 'delays': [23, 48]}
+[('pygments', 0.05, 90, 0.067, True, 83, 35), ('pygments', 0.1, 90, 0.122, True, None, 36), ('pygments', 0.2, 90, 0.144, False, None, None), ('rich', 0.05, 90, 0.011, False, None, None), ('rich', 0.1, 90, 0.033, False, None, None), ('rich', 0.2, 90, 0.133, False, None, None), ('sqlglot', 0.05, 90, 0.033, False, None, None), ('sqlglot', 0.1, 90, 0.111, True, 78, 55), ('sqlglot', 0.2, 90, 0.144, False, None, None)]
+exit=0

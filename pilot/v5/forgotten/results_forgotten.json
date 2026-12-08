@@ -1,0 +1,523 @@
+{
+ "groups": {
+  "Go": {
+   "commits": 1587,
+   "queries": 8504,
+   "recall": 0.2666980244590781,
+   "precision": 0.1211409037495994,
+   "fire_rate": 0.6712135465663217,
+   "noise": 0.5242596093257719,
+   "base_recall": 0.07725776105362182,
+   "base_precision": 0.025765716302600102,
+   "recall_ci": [
+    0.2503985285101165,
+    0.28380843785632837
+   ],
+   "precision_ci": [
+    0.10960818567506864,
+    0.1339588377723971
+   ]
+  },
+  "TypeScript": {
+   "commits": 1384,
+   "queries": 6685,
+   "recall": 0.3229618548990277,
+   "precision": 0.16776750330250992,
+   "fire_rate": 0.650261780104712,
+   "noise": 0.47760115606936415,
+   "base_recall": 0.08721017202692595,
+   "base_precision": 0.0291005291005291,
+   "recall_ci": [
+    0.30317599067599066,
+    0.34174209823415935
+   ],
+   "precision_ci": [
+    0.15019893899204245,
+    0.18744609487302347
+   ]
+  },
+  "JavaScript": {
+   "commits": 951,
+   "queries": 3835,
+   "recall": 0.3121251629726206,
+   "precision": 0.2242412888722368,
+   "fire_rate": 0.6088657105606258,
+   "noise": 0.40904311251314407,
+   "base_recall": 0.0680573663624511,
+   "base_precision": 0.022727272727272728,
+   "recall_ci": [
+    0.276850306065665,
+    0.3488429957700921
+   ],
+   "precision_ci": [
+    0.1875,
+    0.26475885531318794
+   ]
+  },
+  "Rust": {
+   "commits": 1355,
+   "queries": 6383,
+   "recall": 0.24032586558044808,
+   "precision": 0.08973384030418251,
+   "fire_rate": 0.691211029296569,
+   "noise": 0.5623616236162362,
+   "base_recall": 0.10292965690114367,
+   "base_precision": 0.03437271110181019,
+   "recall_ci": [
+    0.224293059125964,
+    0.2543103448275862
+   ],
+   "precision_ci": [
+    0.08119321464208813,
+    0.09985490040891704
+   ]
+  },
+  "Java": {
+   "commits": 1336,
+   "queries": 5738,
+   "recall": 0.06988497734402231,
+   "precision": 0.07125088841506752,
+   "fire_rate": 0.3687696061345416,
+   "noise": 0.22904191616766467,
+   "base_recall": 0.02701289647960962,
+   "base_precision": 0.009011104005581071,
+   "recall_ci": [
+    0.06033848417954378,
+    0.07989877078814173
+   ],
+   "precision_ci": [
+    0.05902328589909444,
+    0.08562618595825428
+   ]
+  },
+  "PHP": {
+   "commits": 1369,
+   "queries": 5901,
+   "recall": 0.3807829181494662,
+   "precision": 0.2258291457286432,
+   "fire_rate": 0.6703948483307914,
+   "noise": 0.42804967129291455,
+   "base_recall": 0.2001355702423318,
+   "base_precision": 0.06671185674744394,
+   "recall_ci": [
+    0.36079791847354725,
+    0.39973194840006704
+   ],
+   "precision_ci": [
+    0.19715447154471544,
+    0.258531291450621
+   ]
+  },
+  "C#": {
+   "commits": 1544,
+   "queries": 9174,
+   "recall": 0.23217789404839764,
+   "precision": 0.12924757281553398,
+   "fire_rate": 0.6230651842162633,
+   "noise": 0.4948186528497409,
+   "base_recall": 0.031393067364290386,
+   "base_precision": 0.010465876880587251,
+   "recall_ci": [
+    0.21762773309165062,
+    0.247283789656671
+   ],
+   "precision_ci": [
+    0.11624014685239176,
+    0.14502219403931516
+   ]
+  },
+  "Ruby": {
+   "commits": 995,
+   "queries": 4017,
+   "recall": 0.2693552402290266,
+   "precision": 0.14541056309635803,
+   "fire_rate": 0.6554642768235002,
+   "noise": 0.48040201005025124,
+   "base_recall": 0.07493154095095843,
+   "base_precision": 0.024977180316986144,
+   "recall_ci": [
+    0.24951923076923077,
+    0.2888835302628406
+   ],
+   "precision_ci": [
+    0.12563145179002855,
+    0.16776729559748427
+   ]
+  },
+  "Kotlin": {
+   "commits": 1518,
+   "queries": 8020,
+   "recall": 0.14251870324189525,
+   "precision": 0.09772571819425445,
+   "fire_rate": 0.5173316708229426,
+   "noise": 0.4137022397891963,
+   "base_recall": 0.02144638403990025,
+   "base_precision": 0.0071487946799667496,
+   "recall_ci": [
+    0.12988966900702106,
+    0.15508824633871574
+   ],
+   "precision_ci": [
+    0.08724327934546669,
+    0.1095659875996457
+   ]
+  },
+  "Python": {
+   "commits": 854,
+   "queries": 3138,
+   "recall": 0.2323135755258126,
+   "precision": 0.1714890613973183,
+   "fire_rate": 0.5697896749521989,
+   "noise": 0.5011709601873536,
+   "base_recall": 0.17335882727852134,
+   "base_precision": 0.05782312925170068,
+   "recall_ci": [
+    0.2126727334007415,
+    0.25315676008623345
+   ],
+   "precision_ci": [
+    0.1524547803617571,
+    0.19464544138929088
+   ]
+  }
+ },
+ "projects": {
+  "Go/ollama_ollama": {
+   "commits": 673,
+   "queries": 4029,
+   "recall": 0.29635145197319435,
+   "precision": 0.12182430364248546,
+   "fire_rate": 0.7289650037230082,
+   "noise": 0.5676077265973254,
+   "base_recall": 0.036733680814097794,
+   "base_precision": 0.01224456027136593,
+   "commits_total": 5144
+  },
+  "Go/JuliusBrussee_caveman": {
+   "commits": 464,
+   "queries": 1853,
+   "recall": 0.29627630868861304,
+   "precision": 0.2584745762711864,
+   "fire_rate": 0.5223961144090664,
+   "noise": 0.41379310344827586,
+   "base_recall": 0.16189962223421478,
+   "base_precision": 0.053966540744738264,
+   "commits_total": 1770
+  },
+  "Go/fatedier_frp": {
+   "commits": 450,
+   "queries": 2622,
+   "recall": 0.20022883295194507,
+   "precision": 0.07723995880535531,
+   "fire_rate": 0.6876430205949656,
+   "noise": 0.5733333333333334,
+   "base_recall": 0.07971014492753623,
+   "base_precision": 0.02661403285368649,
+   "commits_total": 1211
+  },
+  "TypeScript/shadcn-ui_ui": {
+   "commits": 226,
+   "queries": 1439,
+   "recall": 0.10771369006254343,
+   "precision": 0.09059029807130334,
+   "fire_rate": 0.42112578179291177,
+   "noise": 0.42920353982300885,
+   "base_recall": 0.04169562195969423,
+   "base_precision": 0.01389854065323141,
+   "commits_total": 2205
+  },
+  "TypeScript/google-gemini_gemini-cli": {
+   "commits": 695,
+   "queries": 3652,
+   "recall": 0.40498357064622126,
+   "precision": 0.17680812910938434,
+   "fire_rate": 0.7322015334063526,
+   "noise": 0.5064748201438849,
+   "base_recall": 0.061610076670317634,
+   "base_precision": 0.0205761316872428,
+   "commits_total": 5877
+  },
+  "TypeScript/tailwindlabs_tailwindcss": {
+   "commits": 463,
+   "queries": 1594,
+   "recall": 0.32936010037641156,
+   "precision": 0.18796992481203006,
+   "fire_rate": 0.6693851944792973,
+   "noise": 0.45788336933045354,
+   "base_recall": 0.18695106649937265,
+   "base_precision": 0.06231702216645755,
+   "commits_total": 6112
+  },
+  "JavaScript/affaan-m_ECC": {
+   "commits": 478,
+   "queries": 1488,
+   "recall": 0.30510752688172044,
+   "precision": 0.273164861612515,
+   "fire_rate": 0.5900537634408602,
+   "noise": 0.37656903765690375,
+   "base_recall": 0.06451612903225806,
+   "base_precision": 0.021505376344086023,
+   "commits_total": 4095
+  },
+  "JavaScript/DietrichGebert_ponytail": {
+   "commits": 0,
+   "queries": 0,
+   "recall": 0.0,
+   "precision": null,
+   "fire_rate": 0.0,
+   "noise": null,
+   "base_recall": 0.0,
+   "base_precision": null,
+   "commits_total": 361
+  },
+  "JavaScript/Mintplex-Labs_anything-llm": {
+   "commits": 473,
+   "queries": 2347,
+   "recall": 0.3165743502343417,
+   "precision": 0.20212187159956474,
+   "fire_rate": 0.6207925010651896,
+   "noise": 0.4418604651162791,
+   "base_recall": 0.07030251384746485,
+   "base_precision": 0.023504273504273504,
+   "commits_total": 2553
+  },
+  "Rust/rtk-ai_rtk": {
+   "commits": 429,
+   "queries": 1457,
+   "recall": 0.15374056280027454,
+   "precision": 0.18512396694214875,
+   "fire_rate": 0.425531914893617,
+   "noise": 0.32634032634032634,
+   "base_recall": 0.11599176389842142,
+   "base_precision": 0.038663921299473804,
+   "commits_total": 2158
+  },
+  "Rust/meilisearch_meilisearch": {
+   "commits": 392,
+   "queries": 1854,
+   "recall": 0.21790722761596548,
+   "precision": 0.0836092715231788,
+   "fire_rate": 0.6504854368932039,
+   "noise": 0.5102040816326531,
+   "base_recall": 0.08414239482200647,
+   "base_precision": 0.028047464940668825,
+   "commits_total": 11858
+  },
+  "Rust/herdrdev_herdr": {
+   "commits": 534,
+   "queries": 3072,
+   "recall": 0.294921875,
+   "precision": 0.08196869628155252,
+   "fire_rate": 0.841796875,
+   "noise": 0.7902621722846442,
+   "base_recall": 0.10807291666666667,
+   "base_precision": 0.03616163816577715,
+   "commits_total": 1817
+  },
+  "Java/iluwatar_java-design-patterns": {
+   "commits": 184,
+   "queries": 1166,
+   "recall": 0.0634648370497427,
+   "precision": 0.07684319833852545,
+   "fire_rate": 0.1758147512864494,
+   "noise": 0.17391304347826086,
+   "base_recall": 0.002572898799313894,
+   "base_precision": 0.0008576329331046312,
+   "commits_total": 3795
+  },
+  "Java/TheAlgorithms_Java": {
+   "commits": 584,
+   "queries": 1482,
+   "recall": 0.017543859649122806,
+   "precision": 0.29213483146067415,
+   "fire_rate": 0.06005398110661268,
+   "noise": 0.0136986301369863,
+   "base_recall": 0.0,
+   "base_precision": 0.0,
+   "commits_total": 2932
+  },
+  "Java/skylot_jadx": {
+   "commits": 568,
+   "queries": 3090,
+   "recall": 0.09741100323624595,
+   "precision": 0.06577797202797203,
+   "fire_rate": 0.5896440129449838,
+   "noise": 0.46830985915492956,
+   "base_recall": 0.04919093851132686,
+   "base_precision": 0.016420006481581505,
+   "commits_total": 2623
+  },
+  "PHP/composer_composer": {
+   "commits": 349,
+   "queries": 1432,
+   "recall": 0.23324022346368714,
+   "precision": 0.1676706827309237,
+   "fire_rate": 0.5614525139664804,
+   "noise": 0.34097421203438394,
+   "base_recall": 0.034916201117318434,
+   "base_precision": 0.011638733705772812,
+   "commits_total": 10539
+  },
+  "PHP/livewire_livewire": {
+   "commits": 505,
+   "queries": 2018,
+   "recall": 0.34390485629335976,
+   "precision": 0.37191854233654875,
+   "fire_rate": 0.5673934588701685,
+   "noise": 0.3425742574257426,
+   "base_recall": 0.23042616451932607,
+   "base_precision": 0.07680872150644202,
+   "commits_total": 5138
+  },
+  "PHP/guzzle_guzzle": {
+   "commits": 515,
+   "queries": 2451,
+   "recall": 0.49734802121583027,
+   "precision": 0.20009848982271833,
+   "fire_rate": 0.8188494492044064,
+   "noise": 0.570873786407767,
+   "base_recall": 0.2717258261933905,
+   "base_precision": 0.09057527539779682,
+   "commits_total": 3751
+  },
+  "C#/jellyfin_jellyfin": {
+   "commits": 371,
+   "queries": 1571,
+   "recall": 0.10502864417568428,
+   "precision": 0.1527777777777778,
+   "fire_rate": 0.36855506047103753,
+   "noise": 0.2776280323450135,
+   "base_recall": 0.03500954805856143,
+   "base_precision": 0.011669849352853808,
+   "commits_total": 22505
+  },
+  "C#/KnifeLemon_Filee": {
+   "commits": 502,
+   "queries": 2308,
+   "recall": 0.304159445407279,
+   "precision": 0.1706368497812348,
+   "fire_rate": 0.7196707105719238,
+   "noise": 0.6175298804780877,
+   "base_recall": 0.06022530329289428,
+   "base_precision": 0.020075101097631425,
+   "commits_total": 1887
+  },
+  "C#/bitwarden_server": {
+   "commits": 671,
+   "queries": 5295,
+   "recall": 0.23852691218130312,
+   "precision": 0.11190855927698033,
+   "fire_rate": 0.6564683663833806,
+   "noise": 0.5230998509687034,
+   "base_recall": 0.017752596789423983,
+   "base_precision": 0.0059190227315660225,
+   "commits_total": 5698
+  },
+  "Ruby/freeCodeCamp_devdocs": {
+   "commits": 263,
+   "queries": 1031,
+   "recall": 0.12415130940834142,
+   "precision": 0.0779537149817296,
+   "fire_rate": 0.41125121241513096,
+   "noise": 0.23574144486692014,
+   "base_recall": 0.041707080504364696,
+   "base_precision": 0.013902360168121564,
+   "commits_total": 6050
+  },
+  "Ruby/CocoaPods_CocoaPods": {
+   "commits": 260,
+   "queries": 959,
+   "recall": 0.4129301355578728,
+   "precision": 0.2285054818234276,
+   "fire_rate": 0.7559958289885297,
+   "noise": 0.46923076923076923,
+   "base_recall": 0.16579770594369134,
+   "base_precision": 0.05526590198123045,
+   "commits_total": 7946
+  },
+  "Ruby/basecamp_kamal": {
+   "commits": 472,
+   "queries": 2027,
+   "recall": 0.2752836704489393,
+   "precision": 0.13723561239547466,
+   "fire_rate": 0.7321164282190429,
+   "noise": 0.6228813559322034,
+   "base_recall": 0.048840651208682785,
+   "base_precision": 0.016280217069560926,
+   "commits_total": 1742
+  },
+  "Kotlin/iamgio_quarkdown": {
+   "commits": 446,
+   "queries": 2565,
+   "recall": 0.11929824561403508,
+   "precision": 0.07210179076343072,
+   "fire_rate": 0.5419103313840156,
+   "noise": 0.42152466367713004,
+   "base_recall": 0.031578947368421054,
+   "base_precision": 0.010526315789473684,
+   "commits_total": 3321
+  },
+  "Kotlin/JetBrains_ideavim": {
+   "commits": 564,
+   "queries": 2678,
+   "recall": 0.13330843913368184,
+   "precision": 0.1297709923664122,
+   "fire_rate": 0.4484690067214339,
+   "noise": 0.324468085106383,
+   "base_recall": 0.007094846900672144,
+   "base_precision": 0.0023649489668907146,
+   "commits_total": 6862
+  },
+  "Kotlin/JetBrains_Exposed": {
+   "commits": 508,
+   "queries": 2777,
+   "recall": 0.17284839755131437,
+   "precision": 0.1021059349074665,
+   "fire_rate": 0.5610370903853079,
+   "noise": 0.5059055118110236,
+   "base_recall": 0.025927259632697156,
+   "base_precision": 0.008642419877565718,
+   "commits_total": 3127
+  },
+  "Python/pallets_click": {
+   "commits": 297,
+   "queries": 998,
+   "recall": 0.19438877755511022,
+   "precision": 0.20062047569803515,
+   "fire_rate": 0.46392785571142287,
+   "noise": 0.39730639730639733,
+   "base_recall": 0.156312625250501,
+   "base_precision": 0.052104208416833664,
+   "commits_total": 2180
+  },
+  "Python/marshmallow-code_marshmallow": {
+   "commits": 197,
+   "queries": 688,
+   "recall": 0.23837209302325582,
+   "precision": 0.20372670807453416,
+   "fire_rate": 0.5305232558139535,
+   "noise": 0.4720812182741117,
+   "base_recall": 0.13662790697674418,
+   "base_precision": 0.045542635658914726,
+   "commits_total": 3051
+  },
+  "Python/Delgan_loguru": {
+   "commits": 360,
+   "queries": 1452,
+   "recall": 0.25550964187327824,
+   "precision": 0.14965711980637353,
+   "fire_rate": 0.6611570247933884,
+   "noise": 0.6027777777777777,
+   "base_recall": 0.2024793388429752,
+   "base_precision": 0.06758620689655172,
+   "commits_total": 1092
+  }
+ },
+ "macro": {
+  "recall": 0.2469144216449795,
+  "precision": 0.1443836485875704,
+  "noise": 0.4520450951861637,
+  "base_recall": 0.08637332426997545,
+  "base_precision": 0.0288104171114478
+ }
+}

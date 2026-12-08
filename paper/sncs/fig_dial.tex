@@ -1,0 +1,44 @@
+% Fig: the layer turns a fixed operating point into a setting. All values are the macro-averages
+% of results_v5.tex (gen_results.py); nothing is typed in by hand.
+\definecolor{dialOrange}{RGB}{213,94,0}
+\definecolor{dialBlue}{RGB}{0,114,178}
+\definecolor{dialGreen}{RGB}{0,158,115}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.55cm},
+  width=0.47\linewidth, height=4.7cm, xmode=log, log basis x=2,
+  xmin=4.2, xmax=24, xtick={5,10,20}, xticklabels={5\%,10\%,20\%},
+  xlabel={target miss rate chosen by the team}, xlabel style={font=\scriptsize},
+  ylabel style={font=\scriptsize}, tick label style={font=\scriptsize},
+  title style={font=\scriptsize\bfseries},
+  grid=major, grid style={gray!18}, axis line style={gray!60}, tick style={gray!60},
+  every axis plot/.append style={line width=1.1pt, mark size=2.2pt}]
+\nextgroupplot[title={Test time saved}, ymin=0, ymax=100, ylabel={time saved (\%)},
+  legend to name=diallegend, legend columns=3,
+  legend style={font=\scriptsize, draw=none, column sep=6pt}]
+\addplot[dialOrange, mark=*] coordinates {(5,\resAncFiveSaved) (10,\resAncTenSaved) (20,\resAncTwentySaved)};
+\addlegendentry{layer on file coverage}
+\addplot[dialBlue, mark=square*] coordinates {(5,\resAciFiveSaved) (10,\resAciTenSaved) (20,\resAciTwentySaved)};
+\addlegendentry{layer on whole suite}
+\addplot[dialGreen, mark=triangle*] coordinates {(5,\resAbFiveSaved) (10,\resAbTenSaved) (20,\resAbTwentySaved)};
+\addlegendentry{layer on whole suite + abstention}
+\addplot[gray!70, dashed, line width=0.8pt, mark=none, domain=4.2:24] {\resFileSaved};
+\addlegendentry{file coverage (fixed)}
+\addplot[gray!70, dotted, line width=1pt, mark=none, domain=4.2:24] {\resLineSaved};
+\addlegendentry{line coverage (fixed)}
+\addlegendimage{black!60, line width=0.6pt}
+\addlegendentry{target (miss = target)}
+\nextgroupplot[title={Changes missed}, ymin=0, ymax=22, ylabel={changes missed (\%)}]
+\addplot[black!60, line width=0.6pt, mark=none, domain=4.2:24, samples=2] {x};
+\addplot[gray!70, dashed, line width=0.8pt, mark=none, domain=4.2:24] {\resFileMiss};
+\addplot[gray!70, dotted, line width=1pt, mark=none, domain=4.2:24] {\resLineMiss};
+\addplot[dialOrange, mark=*] coordinates {(5,\resAncFiveMiss) (10,\resAncTenMiss) (20,\resAncTwentyMiss)};
+\addplot[dialBlue, mark=square*] coordinates {(5,\resAciFiveMiss) (10,\resAciTenMiss) (20,\resAciTwentyMiss)};
+\addplot[dialGreen, mark=triangle*] coordinates {(5,\resAbFiveMiss) (10,\resAbTenMiss) (20,\resAbTwentyMiss)};
+\end{groupplot}
+\node[anchor=north] at ($(group c1r1.south)!0.5!(group c2r1.south)-(0,0.95)$) {\pgfplotslegendfromname{diallegend}};
+\end{tikzpicture}
+\caption{From one operating point to a setting (macro-averages over ten groups, test changes of the history projects). File coverage and line coverage each offer one fixed trade-off (grey lines). The layer of Section~\ref{sec:layer} lets the team choose a target; points below the black line in the right panel kept it. On top of file coverage (orange) it saved more test time than file coverage at every target and its observed miss rate stayed within every target in every group (Table~\ref{tab:lang}); with abstention (green) it missed fewer changes than file coverage at a 5\% target, but saved far less time}
+\label{fig:dial}
+\end{figure}

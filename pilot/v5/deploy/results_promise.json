@@ -1,0 +1,105 @@
+{
+ "summary": {
+  "cases": 9,
+  "broken": 3,
+  "detected": 2,
+  "not_broken": 6,
+  "false_alarms": 0,
+  "delays": [
+   23,
+   48
+  ]
+ },
+ "cases": [
+  {
+   "project": "pygments",
+   "group": "python",
+   "alpha": 0.05,
+   "n": 90,
+   "rate": 0.06666666666666667,
+   "broken": true,
+   "alert": 83,
+   "onset": 35
+  },
+  {
+   "project": "pygments",
+   "group": "python",
+   "alpha": 0.1,
+   "n": 90,
+   "rate": 0.12222222222222222,
+   "broken": true,
+   "alert": null,
+   "onset": 36
+  },
+  {
+   "project": "pygments",
+   "group": "python",
+   "alpha": 0.2,
+   "n": 90,
+   "rate": 0.14444444444444443,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "rich",
+   "group": "python",
+   "alpha": 0.05,
+   "n": 90,
+   "rate": 0.011111111111111112,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "rich",
+   "group": "python",
+   "alpha": 0.1,
+   "n": 90,
+   "rate": 0.03333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "rich",
+   "group": "python",
+   "alpha": 0.2,
+   "n": 90,
+   "rate": 0.13333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "sqlglot",
+   "group": "python",
+   "alpha": 0.05,
+   "n": 90,
+   "rate": 0.03333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "sqlglot",
+   "group": "python",
+   "alpha": 0.1,
+   "n": 90,
+   "rate": 0.1111111111111111,
+   "broken": true,
+   "alert": 78,
+   "onset": 55
+  },
+  {
+   "project": "sqlglot",
+   "group": "python",
+   "alpha": 0.2,
+   "n": 90,
+   "rate": 0.14444444444444443,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  }
+ ]
+}

@@ -162,7 +162,9 @@ def main():
             ("Static threshold, $\\alpha$=0.05", "static 0.05"), ("Static threshold, $\\alpha$=0.10", "static 0.1"),
             ("ACI, $\\alpha$=0.05", "aci 0.05"), ("ACI, $\\alpha$=0.10", "aci 0.1"), ("ACI, $\\alpha$=0.20", "aci 0.2"),
             ("DtACI, $\\alpha$=0.10", "dtaci 0.1"),
+            ("ACI anchored, $\\alpha$=0.05", "aci anchored 0.05"),
             ("ACI anchored, $\\alpha$=0.10", "aci anchored 0.1"),
+            ("ACI anchored, $\\alpha$=0.20", "aci anchored 0.2"),
             ("ACI + abstention, $\\alpha$=0.05", "aci+abstain 0.05"),
             ("ACI + abstention, $\\alpha$=0.10", "aci+abstain 0.1")]
     cols = hist

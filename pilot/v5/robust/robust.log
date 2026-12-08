@@ -1,0 +1,14 @@
+projects 97
+R1 {'mean_r': 0.289, 'observed': 0.049, 'brier': 0.201, 'brier_const': 0.046, 'ece': 0.258, 'auc': 0.748, 'n': 252.1}
+R2 {'fc': 0.998, 'line': 0.953, 'aci': 0.924, 'anch': 0.924, 'abst': 0.99}
+R5 {'full_universe': (66, {'fc_miss': 0.016, 'fc_saved': 0.784, 'line_miss': 0.066, 'line_saved': 0.907, 'aci_miss': 0.045, 'aci_saved': 0.764, 'anch_miss': 0.053, 'anch_saved': 0.86}), 'sampled_universe': (23, {'fc_miss': 0.005, 'fc_saved': 0.821, 'line_miss': 0.092, 'line_saved': 0.917, 'aci_miss': 0.049, 'aci_saved': 0.866, 'anch_miss': 0.049, 'anch_saved': 0.893})}
+R3 0.05 {'saved_diff': 0.0287, 'saved_ci': [0.0131, 0.0409], 'miss_diff': 0.0089, 'miss_ci': [0.006, 0.0112]}
+R3 0.1 {'saved_diff': 0.0786, 'saved_ci': [0.0536, 0.0986], 'miss_diff': 0.0424, 'miss_ci': [0.0344, 0.0493]}
+R3 0.2 {'saved_diff': 0.1185, 'saved_ci': [0.0839, 0.1464], 'miss_diff': 0.0959, 'miss_ci': [0.0792, 0.1095]}
+R4 0.005 0.4 {'aci': {'miss': 0.0492, 'saved': 0.7437, 'over': 1}, 'anch': {'miss': 0.0563, 'saved': 0.8242, 'over': 1}}
+R4 0.01 0.4 {'aci': {'miss': 0.0491, 'saved': 0.7453, 'over': 1}, 'anch': {'miss': 0.0562, 'saved': 0.8235, 'over': 1}}
+R4 0.02 0.4 {'aci': {'miss': 0.0494, 'saved': 0.7487, 'over': 0}, 'anch': {'miss': 0.0555, 'saved': 0.823, 'over': 0}}
+R4 0.05 0.4 {'aci': {'miss': 0.0526, 'saved': 0.7479, 'over': 0}, 'anch': {'miss': 0.0569, 'saved': 0.8241, 'over': 0}}
+R4 0.02 0.3 {'aci': {'miss': 0.0464, 'saved': 0.615, 'over': 0}, 'anch': {'miss': 0.0552, 'saved': 0.8153, 'over': 0}}
+R4 0.02 0.5 {'aci': {'miss': 0.0477, 'saved': 0.7632, 'over': 1}, 'anch': {'miss': 0.0556, 'saved': 0.82, 'over': 1}}
+wrote results_robust.json

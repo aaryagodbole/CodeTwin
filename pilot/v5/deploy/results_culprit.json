@@ -1,0 +1,164 @@
+{
+ "0.05": {
+  "groups": {
+   "mixed": {
+    "batches": 72,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "csharp": {
+    "batches": 16,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "go": {
+    "batches": 107,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "java": {
+    "batches": 74,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "javascript": {
+    "batches": 74,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "kotlin": {
+    "batches": 3,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "php": {
+    "batches": 50,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "ruby": {
+    "batches": 28,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "rust": {
+    "batches": 22,
+    "coverage": 1.0,
+    "size": 4.0
+   }
+  },
+  "macro": {
+   "coverage": 1.0,
+   "size": 4.0
+  },
+  "trivial_size": 4
+ },
+ "0.1": {
+  "groups": {
+   "mixed": {
+    "batches": 72,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "csharp": {
+    "batches": 16,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "go": {
+    "batches": 107,
+    "coverage": 0.9532710280373832,
+    "size": 3.0093457943925235
+   },
+   "java": {
+    "batches": 74,
+    "coverage": 1.0,
+    "size": 3.310810810810811
+   },
+   "javascript": {
+    "batches": 74,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "kotlin": {
+    "batches": 3,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "php": {
+    "batches": 50,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "ruby": {
+    "batches": 28,
+    "coverage": 1.0,
+    "size": 2.9285714285714284
+   },
+   "rust": {
+    "batches": 22,
+    "coverage": 1.0,
+    "size": 4.0
+   }
+  },
+  "macro": {
+   "coverage": 0.9948078920041536,
+   "size": 3.694303114863862
+  },
+  "trivial_size": 4
+ },
+ "0.2": {
+  "groups": {
+   "mixed": {
+    "batches": 72,
+    "coverage": 0.8888888888888888,
+    "size": 1.9444444444444444
+   },
+   "csharp": {
+    "batches": 16,
+    "coverage": 1.0,
+    "size": 3.0625
+   },
+   "go": {
+    "batches": 107,
+    "coverage": 0.9345794392523364,
+    "size": 1.5981308411214954
+   },
+   "java": {
+    "batches": 74,
+    "coverage": 0.9054054054054054,
+    "size": 2.1216216216216215
+   },
+   "javascript": {
+    "batches": 74,
+    "coverage": 0.9324324324324325,
+    "size": 2.2432432432432434
+   },
+   "kotlin": {
+    "batches": 3,
+    "coverage": 1.0,
+    "size": 4.0
+   },
+   "php": {
+    "batches": 50,
+    "coverage": 0.98,
+    "size": 2.9
+   },
+   "ruby": {
+    "batches": 28,
+    "coverage": 0.75,
+    "size": 1.4285714285714286
+   },
+   "rust": {
+    "batches": 22,
+    "coverage": 1.0,
+    "size": 2.9545454545454546
+   }
+  },
+  "macro": {
+   "coverage": 0.9323673517754515,
+   "size": 2.47256189261641
+  },
+  "trivial_size": 4
+ }
+}

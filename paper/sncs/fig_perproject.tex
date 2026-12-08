@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, height=6.2cm, boxplot/draw direction=y, ymin=-3, ymax=103,
+  ylabel={time saved per project (\%)}, ylabel style={font=\footnotesize}, xtick={1,2,3,4,5,6,7},
+  xticklabels={{File coverage},{ACI 5\%},{ACI 10\%},{ACI 20\%},{Anchored 5\%},{Anchored 10\%},{Anchored 20\%}}, x tick label style={font=\scriptsize, rotate=20, anchor=east}, tick label style={font=\scriptsize},
+  grid=major, grid style={gray!18}, axis line style={gray!60}]
+\addplot[draw=gray!70, fill=gray!70, fill opacity=0.25, boxplot prepared={lower whisker=4.5, lower quartile=64.9, median=86.2, upper quartile=97.1, upper whisker=99.6, draw position=1}] coordinates {};
+\addplot[draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,0;green,114;blue,178}, fill opacity=0.25, boxplot prepared={lower whisker=0.0, lower quartile=0.0, median=0.0, upper quartile=0.0, upper whisker=98.1, draw position=2}] coordinates {};
+\addplot[draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,0;green,114;blue,178}, fill opacity=0.25, boxplot prepared={lower whisker=0.0, lower quartile=55.3, median=88.6, upper quartile=97.6, upper whisker=99.6, draw position=3}] coordinates {};
+\addplot[draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,0;green,114;blue,178}, fill opacity=0.25, boxplot prepared={lower whisker=4.5, lower quartile=82.1, median=93.3, upper quartile=98.0, upper whisker=99.9, draw position=4}] coordinates {};
+\addplot[draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,213;green,94;blue,0}, fill opacity=0.25, boxplot prepared={lower whisker=4.5, lower quartile=71.4, median=86.9, upper quartile=97.1, upper whisker=99.6, draw position=5}] coordinates {};
+\addplot[draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,213;green,94;blue,0}, fill opacity=0.25, boxplot prepared={lower whisker=4.5, lower quartile=76.9, median=93.0, upper quartile=97.7, upper whisker=99.6, draw position=6}] coordinates {};
+\addplot[draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,213;green,94;blue,0}, fill opacity=0.25, boxplot prepared={lower whisker=4.5, lower quartile=84.1, median=93.9, upper quartile=98.0, upper whisker=99.9, draw position=7}] coordinates {};
+\end{axis}
+\end{tikzpicture}

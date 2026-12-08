@@ -1,0 +1,131 @@
+Go ollama_ollama 5144 commits, 673 evaluated
+Go JuliusBrussee_caveman 1770 commits, 464 evaluated
+Go fatedier_frp 1211 commits, 450 evaluated
+TypeScript shadcn-ui_ui 2205 commits, 226 evaluated
+TypeScript google-gemini_gemini-cli 5877 commits, 695 evaluated
+TypeScript tailwindlabs_tailwindcss 6112 commits, 463 evaluated
+JavaScript affaan-m_ECC 4095 commits, 478 evaluated
+JavaScript DietrichGebert_ponytail 361 commits, 0 evaluated
+JavaScript Mintplex-Labs_anything-llm 2553 commits, 473 evaluated
+Rust rtk-ai_rtk 2158 commits, 429 evaluated
+Rust meilisearch_meilisearch 11858 commits, 392 evaluated
+Rust herdrdev_herdr 1817 commits, 534 evaluated
+Java iluwatar_java-design-patterns 3795 commits, 184 evaluated
+Java TheAlgorithms_Java 2932 commits, 584 evaluated
+Java skylot_jadx 2623 commits, 568 evaluated
+PHP composer_composer 10539 commits, 349 evaluated
+PHP livewire_livewire 5138 commits, 505 evaluated
+PHP guzzle_guzzle 3751 commits, 515 evaluated
+C# jellyfin_jellyfin 22505 commits, 371 evaluated
+C# KnifeLemon_Filee 1887 commits, 502 evaluated
+C# bitwarden_server 5698 commits, 671 evaluated
+Ruby freeCodeCamp_devdocs 6050 commits, 263 evaluated
+Ruby CocoaPods_CocoaPods 7946 commits, 260 evaluated
+Ruby basecamp_kamal 1742 commits, 472 evaluated
+Kotlin iamgio_quarkdown 3321 commits, 446 evaluated
+Kotlin JetBrains_ideavim 6862 commits, 564 evaluated
+Kotlin JetBrains_Exposed 3127 commits, 508 evaluated
+Python pallets_click 2180 commits, 297 evaluated
+Python marshmallow-code_marshmallow 3051 commits, 197 evaluated
+Python Delgan_loguru 1092 commits, 360 evaluated
+{
+ "macro": {
+  "recall": 0.2469144216449795,
+  "precision": 0.1443836485875704,
+  "noise": 0.4520450951861637,
+  "base_recall": 0.08637332426997545,
+  "base_precision": 0.0288104171114478
+ },
+ "groups": {
+  "Go": {
+   "commits": 1587,
+   "queries": 8504,
+   "recall": 0.267,
+   "precision": 0.121,
+   "noise": 0.524,
+   "base_recall": 0.077,
+   "base_precision": 0.026
+  },
+  "TypeScript": {
+   "commits": 1384,
+   "queries": 6685,
+   "recall": 0.323,
+   "precision": 0.168,
+   "noise": 0.478,
+   "base_recall": 0.087,
+   "base_precision": 0.029
+  },
+  "JavaScript": {
+   "commits": 951,
+   "queries": 3835,
+   "recall": 0.312,
+   "precision": 0.224,
+   "noise": 0.409,
+   "base_recall": 0.068,
+   "base_precision": 0.023
+  },
+  "Rust": {
+   "commits": 1355,
+   "queries": 6383,
+   "recall": 0.24,
+   "precision": 0.09,
+   "noise": 0.562,
+   "base_recall": 0.103,
+   "base_precision": 0.034
+  },
+  "Java": {
+   "commits": 1336,
+   "queries": 5738,
+   "recall": 0.07,
+   "precision": 0.071,
+   "noise": 0.229,
+   "base_recall": 0.027,
+   "base_precision": 0.009
+  },
+  "PHP": {
+   "commits": 1369,
+   "queries": 5901,
+   "recall": 0.381,
+   "precision": 0.226,
+   "noise": 0.428,
+   "base_recall": 0.2,
+   "base_precision": 0.067
+  },
+  "C#": {
+   "commits": 1544,
+   "queries": 9174,
+   "recall": 0.232,
+   "precision": 0.129,
+   "noise": 0.495,
+   "base_recall": 0.031,
+   "base_precision": 0.01
+  },
+  "Ruby": {
+   "commits": 995,
+   "queries": 4017,
+   "recall": 0.269,
+   "precision": 0.145,
+   "noise": 0.48,
+   "base_recall": 0.075,
+   "base_precision": 0.025
+  },
+  "Kotlin": {
+   "commits": 1518,
+   "queries": 8020,
+   "recall": 0.143,
+   "precision": 0.098,
+   "noise": 0.414,
+   "base_recall": 0.021,
+   "base_precision": 0.007
+  },
+  "Python": {
+   "commits": 854,
+   "queries": 3138,
+   "recall": 0.232,
+   "precision": 0.171,
+   "noise": 0.501,
+   "base_recall": 0.173,
+   "base_precision": 0.058
+  }
+ }
+}

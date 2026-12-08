@@ -2,6 +2,7 @@
 \usepackage[a4paper,margin=2.2cm]{geometry}
 \usepackage{graphicx,booktabs,array,multirow,amsmath,amssymb,xcolor,tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric,backgrounds}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}\usepgfplotslibrary{statistics}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{./}{figures/}}
@@ -140,8 +141,10 @@
 \newcommand{\vSelRuleWorst}{6.2}
 \newcommand{\vSelRuleWorstLang}{Go}
 
-\title{Online Resource 1\\[4pt]\large Knowing What You Cannot See: Risk-Calibrated Test Selection with Abstention Across Languages, Mixed-Language Code and Repository Boundaries\\[4pt]\normalsize\textit{Software Quality Journal}}
-\author{Arya Godbole, Suhani Bhati, Madhura Suryawanshi, Shreya Gole and T.\,A. Kamble\\\small Department of Computer Science and Engineering (Data Science), TSSM's Padmabhooshan Vasantdada Patil Institute of Technology, Pune, India\\\small Corresponding author: Arya Godbole, \texttt{aaryagodbole550@gmail.com}\\\small Supplementary material to the article in \emph{Software Quality Journal}}
+\input{results_forgotten.tex}
+\input{results_extra.tex}
+\title{Online Resource 1\\[4pt]\large Which Tests, at What Risk? Calibrated Regression Test Selection with Abstention Across Languages and Repositories\\[4pt]\normalsize}
+\author{Arya Godbole, Suhani Bhati, Madhura Suryawanshi, Shreya Gole and T.\,A. Kamble\\\small Department of Computer Science and Engineering (Data Science), TSSM's Padmabhooshan Vasantdada Patil Institute of Technology, Pune, India\\\small Corresponding author: Arya Godbole, \texttt{aaryagodbole550@gmail.com}\\\small Supplementary material to the article}
 \date{}
 
 \begin{document}
@@ -224,7 +227,7 @@ File-level dependencies keep the analysis cheap, but they can select tests that 
 Selection across languages follows two lines of work. The dynamic line records what a test touches below the level of any single language, an idea introduced by Celik et al.\ with RTSLinux. This Linux kernel module records every file a test accesses, including accesses through spawned processes and native code, and on 21 Java projects that leave the JVM it skipped 74.17\% of tests and saved 52.83\% of test time~\cite{celik2017jvm}. Elsner et al.\ trace system calls to collect the file-level dependencies of each test across Java and C/C++ and select by checksums of those files~\cite{elsner2022multilang}, and BinaryRTS extends the approach to C++ binaries through dynamic binary instrumentation~\cite{elsner2023binaryrts}. The static line is represented by BabelRTS, in which language-specific patterns and actions find file dependencies for many languages and their combinations~\cite{maurina2025babelrts}. Our language adapters borrow BabelRTS's idea of a small per-language description, while the risk layer above them is the same for every language. Across these techniques, how well selection works depends on the dependency model, the languages supported and the handling of dependencies that cannot be resolved, and every evaluation we read reports safety and savings as averages over changes.
 
 \subsection*{Coverage and change structure}
-Prioritisation orders tests instead of dropping them. Rothermel et al.\ ordered tests by total coverage, additional coverage or estimated fault-revealing ability and compared how quickly each order found faults with untreated, random and optimal orders~\cite{rothermel2001prioritizing}. Keeping coverage up to date after every change costs time, which iJaCoCo addresses by building on Ekstazi and JaCoCo and running a minimal subset of tests to refresh only the coverage a change affects. On 1,122 versions of 22 repositories it made end-to-end coverage analysis 1.86$\times$ faster than JaCoCo on average and up to 8.20$\times$ faster. It was faster on 17 of the 22 repositories and selected 47.34\% of test classes, compared with 20.63\% for Ekstazi~\cite{wang2024ijacoco}. Altiero et al.\ measure structural change with tree kernels over abstract syntax trees and use the measure to prioritise tests. On five Java projects with 100 fault-injected variants per version pair (more than 5,000 scenarios), their ordering beat well-known techniques at what was typically a negligible cost~\cite{altiero2024treekernel}. Ivankovi\'c et al.\ describe how coverage is used at Google on changesets and in code review, drawing on five years of adoption data and 512 survey responses from 3,000 developers~\cite{ivankovic2019coverage}, which is evidence from practice rather than from a controlled experiment. Coverage also promises more than it delivers. Niedermayr et al.\ emptied the bodies of covered methods and checked whether any covering test failed. Often none did, and they concluded that coverage indicates test effectiveness only for unit tests~\cite{niedermayr2016will}. In a study of 30 Java classes from six projects, such \emph{oracle gaps}, statements that tests execute but no assertion depends on, made up between 5\% and 39\% of covered statements~\cite{maton2025oracle}. Executing a line therefore does not mean that a fault on it would be detected. CodeTwin AI uses coverage from the previous commit together with structural change features, and Section~4.8 of the article defines how covered changed lines that go unchecked are found, which RQ5 (Section~7.5) then measures.
+Prioritisation orders tests instead of dropping them. Rothermel et al.\ ordered tests by total coverage, additional coverage or estimated fault-revealing ability and compared how quickly each order found faults with untreated, random and optimal orders~\cite{rothermel2001prioritizing}. Keeping coverage up to date after every change costs time, which iJaCoCo addresses by building on Ekstazi and JaCoCo and running a minimal subset of tests to refresh only the coverage a change affects. On 1,122 versions of 22 repositories it made end-to-end coverage analysis 1.86$\times$ faster than JaCoCo on average and up to 8.20$\times$ faster. It was faster on 17 of the 22 repositories and selected 47.34\% of test classes, compared with 20.63\% for Ekstazi~\cite{wang2024ijacoco}. Altiero et al.\ measure structural change with tree kernels over abstract syntax trees and use the measure to prioritise tests. On five Java projects with 100 fault-injected variants per version pair (more than 5,000 scenarios), their ordering beat well-known techniques at what was typically a negligible cost~\cite{altiero2024treekernel}. Ivankovi\'c et al.\ describe how coverage is used at Google on changesets and in code review, drawing on five years of adoption data and 512 survey responses from 3,000 developers~\cite{ivankovic2019coverage}, which is evidence from practice rather than from a controlled experiment. Coverage also promises more than it delivers. Niedermayr et al.\ emptied the bodies of covered methods and checked whether any covering test failed. Often none did, and they concluded that coverage indicates test effectiveness only for unit tests~\cite{niedermayr2016will}. In a study of 30 Java classes from six projects, such \emph{oracle gaps}, statements that tests execute but no assertion depends on, made up between 5\% and 39\% of covered statements~\cite{maton2025oracle}. Executing a line therefore does not mean that a fault on it would be detected. CodeTwin AI uses coverage from the previous commit together with structural change features, and Section~4.9 of the article defines how covered changed lines that go unchecked are found, which RQ5 (Section~7.5) then measures.
 
 \subsection*{Selection for Python}
 Dependency analysis is harder in Python, because modules run code when they are imported and many call targets are known only at run time. PyCG builds static call graphs by tracking assignments across modules. On a micro-benchmark of 112 small programs it was complete on 111 and sound on 103, but on five real-world packages it reached about 99.2\% precision and only about 69.9\% recall~\cite{salis2021pycg}. Roughly 30\% of real call edges were missing, and a selection technique built on such a graph would quietly treat each of them as no dependency at all. NameRTS avoids call graphs altogether. It builds a bipartite graph of code elements and names and selects a test when a modified element can be reached from a name the test uses~\cite{wang2026namerts}. On a new dataset of 500 commits from ten projects it skipped 69.9\% of test files on average, cut end-to-end testing time by 45.6\% and kept all affected tests on 99.6\% of commits, while the file-level baseline was safe on only 76.6\%. Although NameRTS is conservative by design, its answer is still yes or no, so it says nothing about how risky a particular commit is and does not show its rare misses to the developer. Coverage-based selection has been tried for Python as well. Kauhanen et al.\ added a coverage-based selection tool to their CI pipeline and evaluated it with mutation testing on three open-source projects, where the selected subsets missed 0--2\% of faults at file level but 16--24\% at line level~\cite{kauhanen2021python}. For prioritisation, pytest-ranking reorders pytest suites and found failures sooner than the default and random orders on 4,308 GitHub Actions builds of 14 Python projects, with little overhead~\cite{cheng2025pytestranking}.
@@ -242,7 +245,7 @@ AI coding agents make this gap a practical concern. SWE-bench contains 2,294 rea
 None of the components in this section was implemented or evaluated in the study.
 
 \subsection*{S2.1\quad Model-based components}
-One principle runs through the framework: \emph{analysis computes, the model suggests}. Facts about the code come from program analysis and test runs, machine learning turns them into a risk estimate (Section~4.6), and statistics checks whether that estimate is honest (Section~4.8). Besides link suggestion we designed three more model-based components, each kept below the evidence. \emph{Retrieval} searches configuration, templates, documentation, other repositories and earlier CI logs for dynamic uses of a changed name and returns every hit with its source. \emph{Targeted test generation} asks a language model for a test only where no test executes a path, and the test runs before it is accepted, so the resulting drop in residual risk can be shown. \emph{Explanation} turns evidence records into readable text and may not add any fact that is not in a record. Four rules limit the risks of these components: suggestions stay ``suggested'' until a probe or test confirms them, generated text may only restate the evidence records, the effect of suggestions on the miss rate is measured and reported even when it is negative, and seeds as well as model and tool versions are recorded with the list of evaluated commits. None of these components was implemented or evaluated in this study.
+One principle runs through the framework: \emph{analysis computes, the model suggests}. Facts about the code come from program analysis and test runs, machine learning turns them into a risk estimate (Section~4.4), and statistics checks whether that estimate is honest (Section~4.5). Besides link suggestion we designed three more model-based components, each kept below the evidence. \emph{Retrieval} searches configuration, templates, documentation, other repositories and earlier CI logs for dynamic uses of a changed name and returns every hit with its source. \emph{Targeted test generation} asks a language model for a test only where no test executes a path, and the test runs before it is accepted, so the resulting drop in residual risk can be shown. \emph{Explanation} turns evidence records into readable text and may not add any fact that is not in a record. Four rules limit the risks of these components: suggestions stay ``suggested'' until a probe or test confirms them, generated text may only restate the evidence records, the effect of suggestions on the miss rate is measured and reported even when it is negative, and seeds as well as model and tool versions are recorded with the list of evaluated commits. None of these components was implemented or evaluated in this study.
 
 \subsection*{S2.2\quad Developer and agent interfaces}
 The design offers the same analysis through three interfaces (Table~\ref{tab:interfaces}). The main one is the \emph{VS Code extension}, in which a developer selects code and sees its impact before changing it. The \emph{GitHub Actions check} runs the analysis on every pull request and comments with the affected components, selected tests, residual risk, unknowns and a recommendation. Used as a \emph{risk-bearing receipt}, it allows a merge only if the residual risk is below the team's target or a named reviewer has accepted the risk. The \emph{MCP server} serves AI coding agents, which can ask before opening a pull request whether their change is safe to submit. An agent gets the same calibrated answer as a developer and cannot override it, and if CodeTwin AI abstains, the agent is told to run more tests or ask a human. Existing support for agents provides a fixed map from code to tests~\cite{alonso2026tdad}, to which the MCP server would add a calibrated go/no-go decision from the same engine. None of these interfaces was part of the evaluated prototype, and GitHub Actions served only to run the experiments (Section~5). They belong to the proposed design, and this paper makes no claim about their usefulness.
@@ -278,7 +281,7 @@ Risk-bearing receipt & merge allowed only below the target risk or with a review
 \end{table}
 
 \subsection*{S2.3\quad Planned extensions}
-The same principle carries over to further features that we plan once the core is evaluated: a model or heuristic suggests, evidence confirms, risk is calibrated and the tool abstains when it is uncertain. \emph{Active link verification} runs a small probe for those uncertain links whose confirmation would lower the residual risk most. An \emph{evidence freshness meter} raises the risk as coverage and dependency data age. A \emph{consumer-evidence contract check} links every API or schema change to consumer code and tests in other repositories, and a \emph{cross-repository collision radar} warns when open pull requests in different repositories have overlapping impact. A \emph{flaky-evidence discount} would treat a pass from a flaky test as weaker evidence. A \emph{covered-but-unchecked discount} would raise $r(c)$ and $q(c)$ when the evidence of Section~4.10 shows that the covering tests do not check the change, and a \emph{self-confirming test discount} would give a pass-on-base test (Section~4.10) less weight than a fail-on-base one. At present both kinds of evidence are only reported. \emph{Non-code evidence} would record which libraries, configuration keys, environment variables and data files each test reads, so that a dependency or configuration change selects only those tests and an input that no test reads counts as unknown. Finally, a \emph{conformal culprit set} would report, for a failing test, a small set of commits that contains the cause with a chosen confidence.
+The same principle carries over to further features that we plan once the core is evaluated: a model or heuristic suggests, evidence confirms, risk is calibrated and the tool abstains when it is uncertain. \emph{Active link verification} runs a small probe for those uncertain links whose confirmation would lower the residual risk most. An \emph{evidence freshness meter} raises the risk as coverage and dependency data age. A \emph{consumer-evidence contract check} links every API or schema change to consumer code and tests in other repositories, and a \emph{cross-repository collision radar} warns when open pull requests in different repositories have overlapping impact. A \emph{flaky-evidence discount} would treat a pass from a flaky test as weaker evidence. A \emph{covered-but-unchecked discount} would raise $r(c)$ and $q(c)$ when the evidence of Section~4.9 shows that the covering tests do not check the change, and a \emph{self-confirming test discount} would give a pass-on-base test (Section~4.9) less weight than a fail-on-base one. At present both kinds of evidence are only reported. \emph{Non-code evidence} would record which libraries, configuration keys, environment variables and data files each test reads, so that a dependency or configuration change selects only those tests and an input that no test reads counts as unknown. Finally, a \emph{conformal culprit set} would report, for a failing test, a small set of commits that contains the cause with a chosen confidence.
 
 \clearpage
 \section*{S3\quad Study workflow}
@@ -454,6 +457,7 @@ The article reports these results in condensed form (Section~S6). The paragraphs
 
 \clearpage
 \section*{S6\quad Detailed results of the Python study and the pull-request replication}
+\noindent\emph{Note.} In this section RQ1--RQ6 are the research questions of the earlier Python study, which differ from those of the article.\par\medskip
 This section gives the setup and results of the Python study, on which the approach was developed, and of the earlier replication on pull requests of Multi-SWE-bench. They were obtained before the multi-language study of the article and with the protocol described here, which differs from the article in two points: the risk model was trained leave-one-project-out on the Python projects, and the pull requests of one language were pooled into one calibration sequence. RQ numbers refer to the research questions of that study: RQ1 selection quality, RQ2 calibration and residual risk, RQ3 triggers and abstention, RQ4 seeded faults and NameRTS, RQ5 change evidence and RQ6 other languages.
 
 \subsection*{S6.1\quad Subject projects}
@@ -768,7 +772,7 @@ Table~\ref{tab:budgetdrift} gives the two pre-registered analyses that the artic
 
 
 \section*{S8\quad Material moved from the article}
-This section holds material that the article summarises in a sentence: the survey protocol (Section~3.1 of the article), the classification of the reviewed selection techniques (Section~3.5), the requirements and design decisions (Section~4) and the status of every analysis (Section~6.1), followed by further details of the Python collection (Section~5).
+This section holds material that the article summarises in a sentence: the survey protocol (Section~3.1 of the article), the classification of the reviewed selection techniques (Section~3.4), the requirements and design decisions (Section~4) and the status of every analysis (Section~6.1), followed by further details of the Python collection (Section~5).
 
 \subsection*{S8.1\quad Survey protocol}
 Four survey questions guided the search.
@@ -817,7 +821,7 @@ TDAD~\citep{alonso2026tdad} & Python & Static code-to-test map & Test & Map for 
 \end{table}
 
 \subsection*{S8.2\quad Requirements and design decisions}
-Table~\ref{tab:req} traces each gap of Section~3.5 of the article to a requirement, the component meant to meet it, the research question that tests it and how far the article goes (R7 comes from SQ4). Table~\ref{tab:decisions} lists the main design questions, the alternatives we considered and the choice made. Where the survey did not settle a question, the prototype implements both alternatives and the evaluation decides.
+Table~\ref{tab:req} traces each gap of Section~3.4 of the article to a requirement, the component meant to meet it, the research question that tests it and how far the article goes (R7 comes from SQ4). Table~\ref{tab:decisions} lists the main design questions, the alternatives we considered and the choice made. Where the survey did not settle a question, the prototype implements both alternatives and the evaluation decides.
 
 \begin{table}[htbp]
 \caption{Requirements derived from the gaps, and how far this paper goes. RQ: research question (Section 6 of the article); MCP: Model Context Protocol}
@@ -831,11 +835,11 @@ Table~\ref{tab:req} traces each gap of Section~3.5 of the article to a requireme
 \textbf{Gap} & \textbf{Requirement} & \textbf{Component (Section)} & \textbf{RQ} & \textbf{Status in this paper} \\
 \midrule
 G1 & R1: estimate the risk that the selection for one change misses an affected test & Residual risk $r(c)$ and change-level risk $q(c)$ (4.7, S8.5) & RQ2, RQ3 & Prototype; $r(c)$ evaluated, $q(c)$ in this document \\
-G1 & R2: keep the miss rate at a target the user chooses, also when the project drifts & Conformal risk control, ACI, DtACI and anchored selection (4.5, 4.6) & RQ1, RQ2 & Prototype; evaluated \\
+G1 & R2: keep the miss rate at a target the user chooses, also when the project drifts & Conformal risk control, ACI, DtACI and anchored selection (4.5, 4.6, 4.8) & RQ1, RQ2 & Prototype; evaluated \\
 G2 & R3: record dependencies the analysis cannot resolve and show them instead of dropping them & Unresolved edges and dynamic-call facts in the evidence graph (4.3) & RQ3, RQ4 & Partly: blind spots evaluated by their price and as warnings; evidence store proposed \\
 G3 & R4: run a broader set of tests when the evidence for a change is weak & Risk-based abstention and uncertainty triggers (4.7, S8.5) & RQ3 & Prototype; evaluated \\
-G4 & R5: work for other languages, mixed-language code and across repositories & Language adapters; cross-repository evidence (4.9, 5) & RQ1--RQ4 & Prototype; evaluated \\
-G5 & R6: weaken evidence from tests that run a change without checking it, or that pass without it & Unchecked functions and self-confirming tests (4.8) & RQ3 & Partly: measured; discounts in $r(c)$ proposed \\
+G4 & R5: work for other languages, mixed-language code and across repositories & Language adapters; cross-repository evidence (4.10, 5) & RQ1--RQ4 & Prototype; evaluated \\
+G5 & R6: weaken evidence from tests that run a change without checking it, or that pass without it & Unchecked functions and self-confirming tests (4.9) & RQ3 & Partly: measured; discounts in $r(c)$ proposed \\
 SQ4 & R7: give developers and AI agents the decision and its evidence before merging & VS Code extension, pull-request check, MCP server (S2) & --- & Proposed; not evaluated \\
 \bottomrule
 \end{tabular}
@@ -885,7 +889,7 @@ Designed before collection, exploratory & Checks of co-changed tests and extreme
 \end{table}
 
 \subsection*{S8.4\quad Implementation details of the Python study}
-The experiments ran on GitHub Actions with Python~3.12. One workflow splits the changes of each project into contiguous shards and runs 52 collection jobs in parallel on Ubuntu runners, after which a final job combines the data and runs the analysis. A cutoff date (10 November 2026) fixes the list of commits, so a rerun selects the same changes, and for the NameRTS projects we pinned the pandas and NumPy versions of the NameRTS replication environment so that older commits still run. A fourth script (360 lines, with a 94-line helper for the no-op check) computes the change-level analyses of Section~4.8 of the article and Section~S8.5 from the same collected data. It runs no tests and reads only the old and new source of each change from the repositories. A fifth script (207 lines) runs the co-changed test files of each test change on the new and on the parent version. We ran it after the main study on a single machine with Python~3.12, a 90-second timeout per run and input closed, so that interactive tests cannot wait.
+The experiments ran on GitHub Actions with Python~3.12. One workflow splits the changes of each project into contiguous shards and runs 52 collection jobs in parallel on Ubuntu runners, after which a final job combines the data and runs the analysis. A cutoff date (10 November 2026) fixes the list of commits, so a rerun selects the same changes, and for the NameRTS projects we pinned the pandas and NumPy versions of the NameRTS replication environment so that older commits still run. A fourth script (360 lines, with a 94-line helper for the no-op check) computes the change-level analyses of Section~4.9 of the article and Section~S8.5 from the same collected data. It runs no tests and reads only the old and new source of each change from the repositories. A fifth script (207 lines) runs the co-changed test files of each test change on the new and on the parent version. We ran it after the main study on a single machine with Python~3.12, a 90-second timeout per run and input closed, so that interactive tests cannot wait.
 
 
 \subsection*{S8.5\quad Technical details shortened in the article}
@@ -903,6 +907,9 @@ Two abstention rules use $q(c)$. The \emph{$q$-rule} abstains when $q(c)>\alpha$
 
 
 \subsection*{S8.6\quad Replaced projects and repeated runs}
+\paragraph{First-round projects.} Single-language: Go (gin, echo), Java (gson, jackson-core), JavaScript/TypeScript (axios, h3), Rust (regex, serde\_json), PHP (Carbon) and Ruby (rake), each with the last 80 commits before the cutoff that change a source file. Mixed-language: mitmproxy and locust (Python and TypeScript), authelia and navidrome (Go and TypeScript) and mlflow (Python, TypeScript and Java), with the last 80 source-changing commits, 24 for authelia and mlflow, whose full runs take longest.
+
+
 In the first round, projects were chosen by popularity and by whether our runner could build them, not at random; the second round, which added most projects, used the written rule of Section~6.2 of the article. Three first-round choices could not be built and were replaced (hanami by rake, jsoup by gson, Polly by spectre.console), grape was dropped because its own coverage tool conflicted with ours, and spectre.console then produced no usable change, so C\# entered the histories only in the second round. Among the pairs, regex with ripgrep was replaced by serde with serde\_json after no client test passed, and vite by tsup as the client of esbuild, because at the cutoff vite used esbuild only as an optional dependency. Of the 13 library--client pairs of our final configuration, 11 are reported. In two our runs did not build the client against the library: guzzle with psr7, whose package manager refused the local library, and yargs with yargs-parser, whose library lacks a lockfile, so that in three runs most older commits did not compile with the dependencies that resolve today and most mutants were not type-correct. Three reported pairs needed further runs after the first gave no usable change (jackson-databind kept the released library, serde\_json resolved part of serde from the registry instead of the library, and tsup lacked a coverage provider); each fix concerned only how the client is built and is recorded in the replication package. The rerun with declared package names is exploratory and was done after we had seen the default results. The test universe of each project is a sample of up to 40 test files per language plus the files the evaluated changes touch.
 
 \subsection*{S8.7\quad Pull requests of Multi-SWE-bench}
@@ -914,6 +921,9 @@ Table~S19 gives the results on the pull requests that Section~7.2 of the article
 \input{tab_pr.tex}
 \end{table}
 
+
+\subsection*{S8.7a\quad Toolchain}
+All collections installed CodeTwin at commit \texttt{f90a9dc} with its declared dependencies (\texttt{tree-sitter}~$\ge$0.23 and \texttt{tree-sitter-language-pack}~$\ge$0.9 for the parsers, \texttt{coverage}~$\ge$7.6 and \texttt{pytest}~$\ge$8 for Python), resolved at run time and not pinned further. The GitHub Actions workflows fix the toolchains: Python~3.12, Node.js~22 (with corepack for yarn and pnpm), Go (stable, or the version of the project's \texttt{go.mod}), Java~21 (Temurin) with Maven or Gradle as the project uses, Ruby~3.3, PHP~8.3 with pcov, .NET~8 to~10 with \texttt{dotnet-coverage}, and Rust (stable) with \texttt{cargo-llvm-cov}. A test file counts as failing if its runner reports a failure or an error or the file times out; a file that does not parse is recorded as a blind spot of the change and contributes no static facts. Each version is run once, so flaky tests are not separated from real failures (Section~9 of the article). The run logs of every job are part of the replication package.
 
 \subsection*{S8.8\quad Language-neutral evidence per adapter}
 Table~S20 lists, for every language adapter, the constructs it records as unresolved calls, the code it treats as load-time code and the tool that records per-test coverage (Section~4.3 of the article).
@@ -940,6 +950,240 @@ Rust & none recorded & none recorded & \texttt{cargo llvm-cov} (LCOV) \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section*{S9\quad RQ5: hints for forgotten source changes}
+\label{sec:s9}
+A change can also leave out an edit to source code that it needed, not only a test. The open-source tool flags such
+a case in pull-request review (rule CT008): a file that changed in at least 3, and in at least half, of the commits
+that changed a changed file, has the same extension and is missing from the change, is reported as a possibly
+forgotten partner, at most three per changed file, in the way of ROSE~\citep{zimmermann2004rose}. This analysis was
+pre-registered separately (\texttt{pilot/v5/forgotten/PREREGISTRATION.md}, with a SHA-256 of the protocol and
+script taken before any data was mined). It was added after the main pre-registration and answers part of RQ5.
+
+\paragraph{Subjects.} The first three selected repositories of each language in the sample of the main study (list
+order) and three Python projects of the earlier study (click, marshmallow, loguru), 30 repositories in 10 language
+groups. One JavaScript repository had fewer than 500 non-merge commits and was not evaluated, as fixed in the
+script, which leaves \resFcProjects{} projects.
+
+\paragraph{Protocol.} Non-merge commits are processed in time order; each of the newest 1000 uses only the 2000
+commits before it as history, and commits touching more than 30 files are ignored. A commit qualifies if it changes
+at least two code files of one extension. Leaving each such file $f$ out in turn, the query is the rest of the
+commit; it is a \emph{hit} if $f$ is among the hints. Recall is hits over queries and precision hits over hints
+given. \emph{Noise} is the share of complete commits for which the rule gives any hint; it bounds false alarms from
+above, since some of those hints may name files that were in fact forgotten. The baseline suggests the three files
+of the same extension changed most often in the window. Intervals are 95\% bootstrap intervals over commits.
+Following a recorded deviation, history is read without rename detection, so a renamed file counts as one file
+removed and one added.
+
+\paragraph{Results.} Table~S21 gives the results. Over \resFcCommits{} commits and \resFcQueries{} queries, the
+hints named the left-out file in \resFcRecall\% of queries (macro-average) with a precision of \resFcPrecision\%,
+against \resFcBaseRecall\% and \resFcBasePrecision\% for the baseline, and both were higher than the baseline's in
+\resFcAllBeatBase{} language group. Recall ranged from \resFcWorstRecall\% (\resFcWorstLang{}) to
+\resFcBestRecall\% (\resFcBestLang{}). The rule also fired on \resFcNoise\% of complete commits. Co-change history
+therefore carries a signal in every language group we tried, but one that is too noisy to block a change; the tool
+reports it as a low-severity hint. Whether it should raise a change's residual risk was not evaluated.
+
+\begin{table}[htbp]
+\caption{Hints for a left-out file: co-change rule (CT008) and most-changed-files baseline, per language group (\%;
+recall and precision of the rule with 95\% bootstrap intervals)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tab_forgotten.tex}
+\end{table}
+
+
+
+\section*{S10\quad Changes that alter no behaviour, across language groups}
+\label{sec:s10}
+This analysis belongs to RQ5 and was pre-registered separately (\texttt{pilot/v5/noop/PREREGISTRATION.md}, hashed
+before any commit content was read). It uses the 30 repositories of Section~S9 and the newest 1000 non-merge commits
+of each (all, if fewer). Every modified code file is compared old against new with the tool's own classifier: for
+Python the abstract syntax trees without documentation strings, for the other languages the tree-sitter tokens
+without comments and whitespace. A commit is a no-op if all of its code files are, annotation-only if the remaining
+difference is in type annotations, and unparsable if a file could not be parsed and none changed behaviour. Added,
+deleted and renamed code files count as changes in behaviour. No test is run, so the analysis measures how common
+such commits are; whether they change test outcomes was measured on the Python study (RQ5 there).
+
+Table~S22 gives the shares. Over \resNoCommits{} commits, \resNoMacro\% were no-ops (macro-average), from
+\resNoMin\% in \resNoMinLang{} to \resNoMax\% in \resNoMaxLang{}, where a change to a documentation string alone
+counts as a no-op. Fewer than one commit in a hundred could not be parsed in any group.
+
+\textit{Test outcomes.} As added to the protocol before it ran, the collected changes of the main study were
+classified the same way for the 27 repositories that are in both samples, and for every no-op the outcome of each
+test file was compared between the recorded runs of the change and of its parent. Of \resNoStudyNoops{} no-op changes
+in \resNoStudyGroups{} groups, \resNoStudySame{} kept every outcome. The other \resNoStudyFlaky{} are all from
+guzzle/guzzle (PHP); in that project every one of the 30 collected changes, no-op or not, changed the outcome of
+3 to 14 test files between the two runs, and 5 to 18 test files failed in each run, so its suite does not give stable
+outcomes in the collection environment.
+
+\begin{table}[htbp]
+\caption{Commits that change code without changing behaviour, per language group (\%, with 95\% bootstrap
+intervals for no-ops)}
+\centering
+\scriptsize
+\input{tab_noop.tex}
+\end{table}
+
+
+\section*{S11\quad RQ6: stale evidence}
+\label{sec:s11}
+The protocol was pre-registered after the main study and hashed before the analysis ran
+(\texttt{pilot/v5/deploy/PREREGISTRATION.md}). It uses the collected changes of the single- and mixed-language
+histories, loaded and split exactly as in the main study. For test change $c_i$ of a project and $k\in\{0,1,2,5,10,20\}$,
+file-coverage selection uses the run recorded for the parent of $c_{i-k}$ instead of the parent of $c_i$: it selects the
+tests whose recorded coverage includes a changed source file, the tests the change adds or modifies, and every test
+the older run did not record. A change is missed if an affected test is left out. Only changes with $i\ge 20$ and all
+six runs available are used, so every $k$ is measured on the same changes; this leaves \resStChanges{} changes in
+\resStGroups{} groups (the TypeScript projects are counted with JavaScript, as in the collection).
+
+Table~S23 gives miss rates and the share of tests selected. The second pre-registered analysis of RQ6, a monitor that
+warns when the lower end of a 95\% Wilson interval of the miss rate over the last 50 changes exceeds the target,
+requires at least 20 test changes per project; no project of this sample had that many. As a check outside the reported results, and as recorded in the protocol before it ran, the monitor was then applied unchanged to the three larger Python projects of the main study (pygments, rich, sqlglot), whose histories are longer, with the threshold fitted once on their calibration changes and risk models trained on the other groups. Of \resPmCases{} project--target cases, \resPmBroken{} broke the target over all test changes; the monitor warned in \resPmDetected{} of these, \resPmDelayMin{} and \resPmDelayMax{} changes after the running miss rate settled above the target, and in none of the \resPmNotBroken{} cases that kept it.
+
+\begin{table}[htbp]
+\caption{File-coverage selection from a run recorded $k$ changes before the parent: miss rate (\%) and, in
+parentheses, tests selected (\%), per language group}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tab_stale.tex}
+\end{table}
+
+
+\section*{S12\quad RQ6: conformal culprit set}
+\label{sec:s12}
+This is analysis A6 of the main pre-registration, implemented as written there (\texttt{pilot/v5/deploy/culprit.py},
+hashed before it ran). Batches are four consecutive changes of a project. For every change $j$ with a detected
+seeded fault, the batch is $j$ and its three predecessors, and the failing test $f$ is the first test, in path order,
+that detects the fault. Each change $m$ of the batch is scored by $s_m=p_m(f)$, the probability that the risk model of
+the group (trained on the other groups) gives to $f$ being affected by $m$, from the evidence before $m$; a test that
+did not yet exist scores 0. The threshold $q$ is the $\lfloor\alpha(n+1)\rfloor$-th smallest culprit score over the
+$n$ batches of the project whose culprit lies in its calibration changes, and the set is $\{m: s_m\ge q\}$, all
+changes when $\lfloor\alpha(n+1)\rfloor=0$. Coverage is the share of test batches whose culprit is in the set; the
+trivial set has all four changes and coverage 1.
+
+Table~S24 gives coverage and set size per group. The strict target $\alpha=0.05$ needs at least 19 calibration
+batches in a project to shrink the set at all; no project had that many.
+
+\begin{table}[htbp]
+\caption{Conformal culprit set for batches of four changes: coverage of the culprit (\%) and mean set size, per
+language group and target}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tab_culprit.tex}
+\end{table}
+
+\section*{S13\quad RQ3: price of a blind spot and evidence of co-changed tests}
+The two tables below give the per-group results that Section~7.3 of the article summarises.
+
+\begin{table}[htbp]
+\caption{Price tag of a blind spot, $\Delta R_k$: miss probability of line-coverage selection with blind spot $k$ minus without it, in percentage points (test changes). $^\ast$95\% bootstrap interval above zero; $^\dagger$below zero; --: the rule fired on all or no changes. The four fixed rules are the line-level triggers of Table~S5; Table~S20 lists the constructs behind the first and the last per language}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\input{tab_pricetag.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Evidence of the tests that arrive with a change (all changes of the history projects). Extreme mutant: the body of a changed function replaced by an early return of a default value, made by each language's adapter. Killed: some test file that executed the function fails on the mutant and passes without it}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\input{tab_evidence.tex}}
+\end{table}
+
+\section*{S14\quad The layer on four bases and two scores (exploratory)}
+Table~S27 gives the analysis that Section~7.2 of the article summarises, for both scores and for the projects whose calibration sets held at least 19 changes. Protocol and script: \texttt{pilot/v5/layer} (fixed and hashed before the run, after the main results were known). Each cell gives the excess miss rate (misses the base itself would not have made) and the time saved, in percent, as macro-averages over language groups; the first numeric column gives the base's own miss rate and saving. The learned score is the risk model of the main study; the co-change score is the share of the last 300 commits touching the changed files that also touched the test, which needs no training. Static import selects the tests that import a changed module.
+
+\begin{table}[htbp]
+\caption{The layer on four bases and two scores: excess miss rate / time saved (\%)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_layer_full.tex}
+\end{table}
+
+\section*{S15\quad Robustness checks (exploratory)}
+Protocol and script: \texttt{pilot/v5/robust} (fixed and hashed before the run, after the main results were known). Table~S28 checks the reliability of the residual-risk estimate $r(c)$ on the ACI selections at $\alpha=0.10$: the mean estimate, the observed miss rate, the Brier score of $r(c)$ and of a constant forecast at the observed rate, the expected calibration error over five equal-width bins and the AUC for separating missed from safe changes. Table~S29 replaces the coverage ground truth by a fault-based one: on the test changes with at least one extreme mutant that some test kills, the share of such mutants for which the selection contains a killing test. Table~S30 varies the step size $\gamma$ of ACI and the share of changes used for calibration ($\alpha=0.10$; macro miss and saving in percent, and the number of groups above the target).
+
+\begin{table}[htbp]
+\caption{Reliability of $r(c)$ for the ACI selections at $\alpha=0.10$ (history projects, test changes; percentages for the mean estimate and the observed miss rate)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_robust_rel.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Fault-based ground truth: share (\%) of killable extreme mutants for which the selection contains a killing test ($\alpha=0.10$)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_robust_fault.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Sensitivity of ACI and anchored ACI to the step size and the calibration share ($\alpha=0.10$)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_robust_sens.tex}
+\end{table}
+
+\section*{S16\quad Per-class (Mondrian) calibration (exploratory)}
+Protocol and script: \texttt{pilot/v5/mondrian}. A change has a blind spot if any line-level trigger of the design fired (dynamic call, untested change, static/runtime conflict, load-time change). Marginal calibration is the ACI of the main study, evaluated per class; per-class calibration runs ACI separately on the changes of each class, with its own window and level. Cells give miss rate / time saved (\%, macro over groups) and the number of groups above the target.
+
+\begin{table}[htbp]
+\caption{Marginal versus per-class calibration, by blind-spot class}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_mondrian.tex}
+\end{table}
+
+\section*{S17\quad Group-level uncertainty of the main results}
+Table~S32 gives, for every language group of the history projects, the observed miss rate of ACI and anchored ACI at each target with its 95\% Wilson interval (\%), and the number of test changes. Intervals that reach above the target do not contradict the observed result, but show that small groups cannot establish the true rate with high confidence.
+
+\begin{table}[htbp]
+\caption{Observed miss rate (\%) with 95\% Wilson interval, per language group}
+\centering
+\tiny
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\input{tab_wilson.tex}}
+\end{table}
+
+\section*{S18\quad Observed against target miss rate per language group}
+Fig.~\ref{fig:calibS} plots, for the history projects, the observed miss rate against the target for the threshold fitted once and for adaptive conformal inference, one line per language group; Section~7 of the article and Table~S32 give the numbers.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/calibration_lang.pdf}
+\caption{Observed miss rate against the target for the threshold fitted once (left) and adaptive conformal inference (right), one line per language group (history projects, test changes). Points on or below the dashed diagonal meet the target}
+\label{fig:calibS}
+\end{figure}
+
+\section*{S19\quad Promise monitor on long histories in nine language groups}
+The monitor of analysis B (\texttt{pilot/v5/deploy}) needs at least 20 test changes per project. Before any artifact was read, the protocol recorded its run on the 80-change histories of 20 further projects, two per language group other than Python, collected by run 48024835298 of the workflow \texttt{study-v5-long}; the clarification that the set has nine groups was added, also before any download. One Ruby project (fluentd) yielded no usable change and one PHP project fewer than 20 test changes, and they are reported as missing, not replaced. One collection job of arthas reached the time limit, so that project contributes 76 instead of 80 changes. Table~S33 gives the result; the Python-only check above remains as it was.
+
+\begin{table}[htbp]
+\caption{Promise monitor per language group: combinations of project and target, those in which the once-fitted threshold broke its promise, those the monitor detected, and false alarms}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_monitor.tex}
+\end{table}
+
+\section*{S20\quad Time saved per project}
+Macro-averages can hide how unevenly the saving is spread. Fig.~\ref{fig:perproject} shows its distribution over the 97 history projects. At $\alpha=0.05$ plain ACI saved nothing in most projects, because their calibration sets were too small for this target (Section~7.2 of the article); the anchored selection fell back to file coverage there.
+
+\begin{figure}[htbp]
+\centering
+\input{fig_perproject.tex}
+\caption{Time saved per project (history projects, test changes): box from the lower to the upper quartile, line at the median, whiskers at minimum and maximum. Grey: file coverage; blue: ACI; orange: anchored ACI}
+\label{fig:perproject}
+\end{figure}
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}

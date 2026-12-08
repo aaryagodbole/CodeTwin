@@ -1,0 +1,7 @@
+aci 0.05 {'projects': 97, 'save_gt_10': 20, 'save_le_1': 76}
+anchored 0.05 {'projects': 97, 'save_gt_10': 96, 'save_le_1': 0}
+aci 0.1 {'projects': 97, 'save_gt_10': 93, 'save_le_1': 2}
+anchored 0.1 {'projects': 97, 'save_gt_10': 96, 'save_le_1': 0}
+aci 0.2 {'projects': 97, 'save_gt_10': 96, 'save_le_1': 0}
+anchored 0.2 {'projects': 97, 'save_gt_10': 96, 'save_le_1': 0}
+{'min': 7, 'median': 12.0, 'max': 100, 'le12': 76, 'ge19': 21, 'n': 97}

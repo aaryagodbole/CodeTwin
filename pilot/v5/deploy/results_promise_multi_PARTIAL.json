@@ -1,0 +1,626 @@
+{
+ "summary": {
+  "projects": 19,
+  "groups": 9,
+  "cases": 54,
+  "broken": 9,
+  "detected": 4,
+  "not_broken": 45,
+  "false_alarms": 0,
+  "delays": [
+   3,
+   5,
+   19,
+   19
+  ],
+  "projects_per_group": {
+   "csharp": 2,
+   "go": 2,
+   "java": 2,
+   "javascript": 4,
+   "kotlin": 2,
+   "mixed": 2,
+   "php": 2,
+   "ruby": 1,
+   "rust": 2
+  },
+  "per_group": {
+   "csharp": {
+    "cases": 6,
+    "broken": 0,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "go": {
+    "cases": 6,
+    "broken": 2,
+    "detected": 2,
+    "false_alarms": 0
+   },
+   "java": {
+    "cases": 6,
+    "broken": 0,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "javascript": {
+    "cases": 12,
+    "broken": 3,
+    "detected": 2,
+    "false_alarms": 0
+   },
+   "kotlin": {
+    "cases": 6,
+    "broken": 1,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "mixed": {
+    "cases": 6,
+    "broken": 3,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "php": {
+    "cases": 3,
+    "broken": 0,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "ruby": {
+    "cases": 3,
+    "broken": 0,
+    "detected": 0,
+    "false_alarms": 0
+   },
+   "rust": {
+    "cases": 6,
+    "broken": 0,
+    "detected": 0,
+    "false_alarms": 0
+   }
+  }
+ },
+ "cases": [
+  {
+   "project": "v5:mixed_mixed__alibaba__open-code-review",
+   "group": "mixed",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.041666666666666664,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:mixed_mixed__alibaba__open-code-review",
+   "group": "mixed",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.14583333333333334,
+   "broken": true,
+   "alert": null,
+   "onset": 31
+  },
+  {
+   "project": "v5:mixed_mixed__alibaba__open-code-review",
+   "group": "mixed",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.14583333333333334,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:mixed_mixed__ollama__ollama",
+   "group": "mixed",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:mixed_mixed__ollama__ollama",
+   "group": "mixed",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.16666666666666666,
+   "broken": true,
+   "alert": null,
+   "onset": 13
+  },
+  {
+   "project": "v5:mixed_mixed__ollama__ollama",
+   "group": "mixed",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.22916666666666666,
+   "broken": true,
+   "alert": null,
+   "onset": 46
+  },
+  {
+   "project": "v5:single_csharp__MonoGame__MonoGame",
+   "group": "csharp",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_csharp__MonoGame__MonoGame",
+   "group": "csharp",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_csharp__MonoGame__MonoGame",
+   "group": "csharp",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_csharp__jasontaylordev__CleanArchitecture",
+   "group": "csharp",
+   "alpha": 0.05,
+   "n": 41,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_csharp__jasontaylordev__CleanArchitecture",
+   "group": "csharp",
+   "alpha": 0.1,
+   "n": 41,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_csharp__jasontaylordev__CleanArchitecture",
+   "group": "csharp",
+   "alpha": 0.2,
+   "n": 41,
+   "rate": 0.04878048780487805,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_go__caddyserver__caddy",
+   "group": "go",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_go__caddyserver__caddy",
+   "group": "go",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.08333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_go__caddyserver__caddy",
+   "group": "go",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.08333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_go__fatedier__frp",
+   "group": "go",
+   "alpha": 0.05,
+   "n": 47,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_go__fatedier__frp",
+   "group": "go",
+   "alpha": 0.1,
+   "n": 47,
+   "rate": 0.3829787234042553,
+   "broken": true,
+   "alert": 22,
+   "onset": 3
+  },
+  {
+   "project": "v5:single_go__fatedier__frp",
+   "group": "go",
+   "alpha": 0.2,
+   "n": 47,
+   "rate": 0.5106382978723404,
+   "broken": true,
+   "alert": 25,
+   "onset": 6
+  },
+  {
+   "project": "v5:single_java__alibaba__arthas",
+   "group": "java",
+   "alpha": 0.05,
+   "n": 42,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_java__alibaba__arthas",
+   "group": "java",
+   "alpha": 0.1,
+   "n": 42,
+   "rate": 0.023809523809523808,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_java__alibaba__arthas",
+   "group": "java",
+   "alpha": 0.2,
+   "n": 42,
+   "rate": 0.023809523809523808,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_java__apache__dubbo",
+   "group": "java",
+   "alpha": 0.05,
+   "n": 47,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_java__apache__dubbo",
+   "group": "java",
+   "alpha": 0.1,
+   "n": 47,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_java__apache__dubbo",
+   "group": "java",
+   "alpha": 0.2,
+   "n": 47,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_javascript__iamkun__dayjs",
+   "group": "javascript",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.3125,
+   "broken": true,
+   "alert": 33,
+   "onset": 30
+  },
+  {
+   "project": "v5:single_javascript__iamkun__dayjs",
+   "group": "javascript",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.3125,
+   "broken": true,
+   "alert": 37,
+   "onset": 32
+  },
+  {
+   "project": "v5:single_javascript__iamkun__dayjs",
+   "group": "javascript",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.3125,
+   "broken": true,
+   "alert": null,
+   "onset": 37
+  },
+  {
+   "project": "v5:single_javascript__serverless__serverless",
+   "group": "javascript",
+   "alpha": 0.05,
+   "n": 45,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_javascript__serverless__serverless",
+   "group": "javascript",
+   "alpha": 0.1,
+   "n": 45,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_javascript__serverless__serverless",
+   "group": "javascript",
+   "alpha": 0.2,
+   "n": 45,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_kotlin__iamgio__quarkdown",
+   "group": "kotlin",
+   "alpha": 0.05,
+   "n": 30,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_kotlin__iamgio__quarkdown",
+   "group": "kotlin",
+   "alpha": 0.1,
+   "n": 30,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_kotlin__iamgio__quarkdown",
+   "group": "kotlin",
+   "alpha": 0.2,
+   "n": 30,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_kotlin__tidain__YunX-Desktop",
+   "group": "kotlin",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.08333333333333333,
+   "broken": true,
+   "alert": null,
+   "onset": 14
+  },
+  {
+   "project": "v5:single_kotlin__tidain__YunX-Desktop",
+   "group": "kotlin",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.08333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_kotlin__tidain__YunX-Desktop",
+   "group": "kotlin",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.08333333333333333,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_php__guzzle__guzzle",
+   "group": "php",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_php__guzzle__guzzle",
+   "group": "php",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_php__guzzle__guzzle",
+   "group": "php",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.10416666666666667,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_ruby__sidekiq__sidekiq",
+   "group": "ruby",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_ruby__sidekiq__sidekiq",
+   "group": "ruby",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_ruby__sidekiq__sidekiq",
+   "group": "ruby",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.125,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__casey__just",
+   "group": "rust",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__casey__just",
+   "group": "rust",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__casey__just",
+   "group": "rust",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__h4ckf0r0day__obscura",
+   "group": "rust",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__h4ckf0r0day__obscura",
+   "group": "rust",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_rust__h4ckf0r0day__obscura",
+   "group": "rust",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.041666666666666664,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__colbymchenry__codegraph",
+   "group": "javascript",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__colbymchenry__codegraph",
+   "group": "javascript",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__colbymchenry__codegraph",
+   "group": "javascript",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__tailwindlabs__tailwindcss",
+   "group": "javascript",
+   "alpha": 0.05,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__tailwindlabs__tailwindcss",
+   "group": "javascript",
+   "alpha": 0.1,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  },
+  {
+   "project": "v5:single_typescript__tailwindlabs__tailwindcss",
+   "group": "javascript",
+   "alpha": 0.2,
+   "n": 48,
+   "rate": 0.0,
+   "broken": false,
+   "alert": null,
+   "onset": null
+  }
+ ]
+}
