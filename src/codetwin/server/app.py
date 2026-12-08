@@ -288,10 +288,13 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         base = eng.store.latest_run_sha()
         run = eng.store.get_run(base) if base else None
         tests = set(eng.tests_now()) | (set(run.durations) if run else set())
-        if path not in facts and path not in tests:
+        # The file is looked up in CodeTwin's own list of analysed files; the request's text never becomes a path.
+        known = {k: k for k in (*facts, *tests)}
+        rel = known.get(path)
+        if rel is None:
             raise HTTPException(404, f"{path} is not a file CodeTwin analysed")
         root = Path(eng.root).resolve()
-        p = (root / path).resolve()
+        p = (root / rel).resolve()
         if not p.is_relative_to(root) or not p.is_file():
             raise HTTPException(404, f"{path} not found")
         size = p.stat().st_size

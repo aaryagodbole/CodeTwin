@@ -120,22 +120,12 @@ def test_api_survives_parallel_requests(toy_repo: Path) -> None:
 
 
 def test_store_can_close_on_another_thread(tmp_path: Path) -> None:
-    import threading
+    from concurrent.futures import ThreadPoolExecutor
 
     from codetwin.store.db import Store
     st = Store(tmp_path / "s.db")
-    err: list[BaseException] = []
-
-    def close() -> None:
-        try:
-            st.close()
-        except BaseException as e:  # noqa: BLE001 - any error here is the failure
-            err.append(e)
-
-    t = threading.Thread(target=close)
-    t.start()
-    t.join()
-    assert not err
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(st.close).result()                  # re-raises the worker's error, if any
 
 
 def test_heatmap_counts_tested_functions_and_skips_tests(toy_repo: Path) -> None:
