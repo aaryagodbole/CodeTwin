@@ -55,6 +55,11 @@ mac = {"LayCells": cells(A), "LayOver": over(A), "LayLongCells": cells(L), "LayL
        "LayStaticTenEx": f(A["static import | model | 0.1"]["macro"]["excess"]),
        "LayFcTenSaved": f(A["file coverage | model | 0.1"]["macro"]["saved"]),
        "LayFcTenEx": f(A["file coverage | model | 0.1"]["macro"]["excess"]),
-       "LayCoFcTenSaved": f(A["file coverage | cochange | 0.1"]["macro"]["saved"])}
+       "LayCoFcTenSaved": f(A["file coverage | cochange | 0.1"]["macro"]["saved"]),
+       "LayLineBaseMiss": f(A["base | line coverage"]["macro"]["miss"]),
+       "LayLineTenMiss": f(A["line coverage | model | 0.1"]["macro"]["miss"]),
+       "LayLineTenEx": f(A["line coverage | model | 0.1"]["macro"]["excess"]),
+       "LayLineTenSaved": f(A["line coverage | model | 0.1"]["macro"]["saved"]),
+       "LayLineBaseSaved": f(A["base | line coverage"]["macro"]["saved"])}
 (out / "results_layer.tex").write_text("".join(f"\\newcommand{{\\res{k}}}{{{v}}}\n" for k, v in mac.items()))
 print(mac)
