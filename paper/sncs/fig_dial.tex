@@ -6,8 +6,8 @@
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.55cm},
-  width=0.47\linewidth, height=4.7cm, xmode=log, log basis x=2,
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.35cm},
+  width=0.44\linewidth, height=4.7cm, xmode=log, log basis x=2,
   xmin=4.2, xmax=24, xtick={5,10,20}, xticklabels={5\%,10\%,20\%},
   xlabel={target miss rate chosen by the team}, xlabel style={font=\scriptsize},
   ylabel style={font=\scriptsize}, tick label style={font=\scriptsize},
@@ -15,7 +15,7 @@
   grid=major, grid style={gray!18}, axis line style={gray!60}, tick style={gray!60},
   every axis plot/.append style={line width=1.1pt, mark size=2.2pt}]
 \nextgroupplot[title={Test time saved}, ymin=0, ymax=100, ylabel={time saved (\%)},
-  legend to name=diallegend, legend columns=3,
+  legend to name=diallegend, legend columns=2,
   legend style={font=\scriptsize, draw=none, column sep=6pt}]
 \addplot[dialOrange, mark=*] coordinates {(5,\resAncFiveSaved) (10,\resAncTenSaved) (20,\resAncTwentySaved)};
 \addlegendentry{layer on file coverage}

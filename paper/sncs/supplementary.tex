@@ -1185,6 +1185,17 @@ Macro-averages can hide how unevenly the saving is spread. Fig.~\ref{fig:perproj
 \label{fig:perproject}
 \end{figure}
 
+\section*{S21\quad Per-test versus per-change calibration (exploratory)}
+Protocol and script: \texttt{pilot/v5/pertest} (hashed before the run, after the main results). Both use the scores of the main study and a threshold fitted once on the calibration changes. Per-test calibration controls the share of affected tests (outside the forced set) whose score falls below the threshold; per-change calibration is the static threshold of the main study. Table~S34 gives macro-averages over the ten groups (\%) and the number of groups whose change-level miss rate exceeded the target. We had expected per-test calibration to miss more changes; it did not, but it saved much less time at the two looser targets.
+
+\begin{table}[htbp]
+\caption{Per-test versus per-change calibration (history projects, test changes)}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tab_pertest.tex}
+\end{table}
+
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 \end{document}
