@@ -47,6 +47,7 @@ everything else works.
 provider = "groq"                # groq | gemini | openai | anthropic | openrouter | ollama | custom
 fallback = "gemini"              # tried when the provider has no key or hits its free-tier limit; "" for none
 # model = "openai/gpt-oss-120b"  # override the provider's default model (required for openai, ollama, custom)
+# fallback_model = "gemini-pro-latest"   # override the fallback provider's default model
 # base_url = "http://localhost:8000/v1"   # provider "custom": an OpenAI-compatible endpoint
 # key_env = "MY_GATEWAY_KEY"     # provider "custom": variable holding its key ("" for none)
 # timeout = 60                   # seconds
