@@ -124,7 +124,8 @@ class LLMClient:
                 "other_keys": [p.key_env for p in PROVIDERS.values() if p.key_env and p.name not in shown]}
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None, **extra: Any) -> dict[str, Any]:
-        """One chat completion. Tries the provider, then the fallback on a missing key or rate limit.
+        """One chat completion. Tries the provider, then the fallback on a missing key or any failure (rate limit,
+        rejected key, unknown model, network); the last provider's error is raised if none answers.
         Returns the OpenAI-format response plus ``codetwin_provider`` and ``codetwin_model``."""
         chain = self.available()
         if not chain:
@@ -150,8 +151,9 @@ class LLMClient:
             if r.status_code == 429:
                 last = LLMRateLimited(f"{provider.name}: free-tier rate limit reached; try again shortly")
                 continue
-            if r.status_code >= 400:
-                raise LLMError(f"{provider.name} returned {r.status_code}: {r.text[:300]}")
+            if r.status_code >= 400:          # wrong key, unknown model, provider down: try the next one
+                last = LLMError(f"{provider.name} returned {r.status_code}: {r.text[:300]}")
+                continue
             data = r.json()
             data["codetwin_provider"], data["codetwin_model"] = provider.name, model
             return data

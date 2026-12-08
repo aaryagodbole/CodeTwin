@@ -110,3 +110,12 @@ def test_missing_model_and_base_url_are_explained(tmp_path):
     s = settings_from_config(_cfg(tmp_path, 'provider = "openai"\nfallback = ""'), env={})
     with pytest.raises(LLMNotConfigured, match="no model set for openai"):
         LLMClient(s, env={"OPENAI_API_KEY": "x"}).chat([{"role": "user", "content": "hi"}])
+
+
+def test_any_provider_error_falls_back():
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.host == "api.groq.com":
+            return httpx.Response(401, json={"error": "invalid key"})
+        return httpx.Response(200, json=_ok("gemini-3.8-flash"))
+    c = LLMClient(Settings(), env={"GROQ_API_KEY": "bad", "GEMINI_API_KEY": "m"}, transport=httpx.MockTransport(handler))
+    assert c.chat([{"role": "user", "content": "hi"}])["codetwin_provider"] == "gemini"
