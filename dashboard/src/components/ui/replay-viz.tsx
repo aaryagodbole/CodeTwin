@@ -223,3 +223,60 @@ export function HotspotChart({ items, onOpen }: { items: Hotspot[]; onOpen?: (pa
     </div>
   );
 }
+
+/* ------------------------------------------------------------------------------------------- changes as columns */
+
+export type ChangeColumn = { id: number; ran: number; total: number; verdict: "proceed" | "abstain"; missed: boolean };
+
+/** One column per change, oldest left. The full column is every test file that existed; the coloured part is what
+ *  CodeTwin selected (blue: proceeded, amber: abstained and selected more). A red cap marks a missed needed test. */
+export function ChangeColumns({ points, onOpen }: { points: ChangeColumn[]; onOpen?: (id: number) => void }) {
+  const W = 1000, H = 220, L = 34, B = 24, T = 10, R = 8;
+  const maxY = Math.max(1, ...points.map((p) => p.total));
+  const step = (W - L - R) / Math.max(points.length, 1);
+  const bw = Math.max(1.5, step - 2);                       // 2px surface gap between columns
+  const x = (i: number) => L + i * step + (step - bw) / 2;
+  const y = (v: number) => T + (1 - v / maxY) * (H - T - B);
+  const [hover, setHover] = useState<number | null>(null);
+  const h = hover != null ? points[hover] : null;
+  const color = (p: ChangeColumn) => (p.verdict === "proceed" ? "var(--accent)" : "var(--warn)");
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="Test files selected out of the suite, for each change" onMouseLeave={() => setHover(null)}>
+        {[0, Math.round(maxY / 2), maxY].map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--border)" />
+            <text x={L - 8} y={y(t) + 4} fontSize={11} textAnchor="end" fill="var(--muted)">{t}</text>
+          </g>
+        ))}
+        {points.map((p, i) => (
+          <g key={p.id} className="cursor-pointer outline-none" onMouseEnter={() => setHover(i)} onClick={() => onOpen?.(p.id)}
+            tabIndex={0} role="button" onFocus={() => setHover(i)} onBlur={() => setHover(null)} onKeyDown={onPress(() => onOpen?.(p.id))}
+            aria-label={`Decision ${p.id}: ${p.verdict}, selected ${p.ran} of ${p.total} test files${p.missed ? ", missed a needed test" : ""}. Open decision`}>
+            <rect x={x(i)} y={y(p.total)} width={bw} height={Math.max(0, y(0) - y(p.total))} rx={Math.min(2, bw / 2)}
+              fill="var(--muted)" opacity={hover === i ? 0.32 : 0.16} />
+            <rect x={x(i)} y={y(p.ran)} width={bw} height={Math.max(0, y(0) - y(p.ran))} rx={Math.min(2, bw / 2)} fill={color(p)}
+              opacity={hover == null || hover === i ? 1 : 0.6} />
+            {p.missed && <rect x={x(i)} y={y(p.total) - 4} width={bw} height={3} fill="var(--bad)" />}
+          </g>
+        ))}
+        <text x={L} y={H - 4} fontSize={11} fill="var(--muted)">oldest change</text>
+        <text x={W - R} y={H - 4} fontSize={11} fill="var(--muted)" textAnchor="end">newest</text>
+      </svg>
+      {h && hover != null && (
+        <div className="pointer-events-none absolute top-2 z-10 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-xl"
+          style={{ left: `min(calc(${((x(hover) + bw) / W) * 100}% + 10px), calc(100% - 200px))` }}>
+          <p className="font-semibold">Decision #{h.id} · {h.verdict}</p>
+          <p className="text-muted">selected {h.ran} of {h.total} test files</p>
+          <p className={h.missed ? "text-bad-ink" : "text-good-ink"}>{h.missed ? "missed a needed test" : "no needed test missed"}</p>
+        </div>
+      )}
+      <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-accent" />proceeded: only the selected tests</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-warn" />abstained: evidence weak, selected more</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-muted/30" />test files skipped</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1 w-2.5 bg-bad" />missed a needed test</span>
+      </div>
+    </div>
+  );
+}

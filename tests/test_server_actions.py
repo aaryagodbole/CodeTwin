@@ -191,3 +191,34 @@ def test_coupled_pairs_show_the_stronger_direction() -> None:
     commits = [{"a.py", "b.py"}] * 4 + [{"a.py"}] * 4             # b -> a: 4 of 4; a -> b: 4 of 8
     [p] = _coupled({"a.py", "b.py"}, commits)
     assert (p["file"], p["partner"], p["confidence"]) == ("b.py", "a.py", 1.0)
+
+
+def test_check_my_change_flow(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    assert c.get("/api/change").json()["files"] == []
+    applied = c.post("/api/sample-change", json={"action": "apply"}).json()
+    assert applied["path"].startswith("src/shop/")
+    assert c.post("/api/sample-change", json={"action": "apply"}).status_code == 409      # only one at a time
+    ch = c.get("/api/change").json()
+    assert [f["path"] for f in ch["files"]] == [applied["path"]] and ch["sample"]["function"] == applied["function"]
+    sel = c.post("/api/select").json()
+    assert sel["decision"] in ("proceed", "abstain") and 1 <= len(sel["selected"]) <= sel["total"]
+    ran = c.post("/api/run", json={"tests": sel["selected"]}).json()
+    assert ran["passed"] and {r["test"] for r in ran["results"]} == set(sel["selected"])
+    assert c.post("/api/run", json={"tests": ["../outside.py"]}).status_code == 400   # only the project's tests
+    assert c.post("/api/sample-change", json={"action": "undo"}).status_code == 200
+    assert c.get("/api/change").json()["files"] == []
+
+
+def test_sample_undo_never_discards_later_edits(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    path = toy_repo / c.post("/api/sample-change", json={"action": "apply"}).json()["path"]
+    path.write_text(path.read_text() + "\n# my own edit\n")
+    r = c.post("/api/sample-change", json={"action": "undo"})
+    assert r.status_code == 409 and "# my own edit" in path.read_text()

@@ -1,0 +1,176 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, CircleSlash, FileDiff, Play, RotateCcw, ShieldAlert, Sparkles, Terminal, Wand2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { AiExplain } from "@/components/ai-explain";
+import { ErrorBox, Loading } from "@/components/state";
+import { PageHeader } from "@/components/ui/info";
+import { Term } from "@/components/ui/term";
+import { DATA_MODE, get, post } from "@/lib/api";
+
+type Change = { base: string; files: { path: string; status: string; lines: number; kind: string }[]; sample: { path: string; function: string } | null };
+type Selection = { id: number; decision: "proceed" | "abstain"; residual_risk: number; selected: string[]; total: number; reasons: string[];
+  seconds_selected: number; seconds_all: number };
+type RunResult = { results: { test: string; passed: boolean | null }[]; seconds: number; passed: boolean; full_suite_seconds: number | null };
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
+  return (
+    <section className="card-shadow rounded-2xl border border-border bg-card p-5">
+      <div className="mb-4 flex items-center gap-3">
+        <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${done ? "bg-good/15 text-good-ink" : "bg-accent-soft text-accent"}`}>
+          {done ? <CheckCircle2 size={16} aria-hidden /> : n}
+        </span>
+        <h2 className="text-base font-semibold">{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default function CheckMyChange() {
+  const qc = useQueryClient();
+  const change = useQuery({ queryKey: ["change"], queryFn: () => get<Change>("/change"), enabled: DATA_MODE === "live" });
+  const [sel, setSel] = useState<Selection | null>(null);
+  const [ran, setRan] = useState<RunResult | null>(null);
+  const reset = () => { setSel(null); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); };
+  const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
+  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}), onSuccess: (d) => { setSel(d); setRan(null); } });
+  const run = useMutation({ mutationFn: (tests: string[]) => post<RunResult>("/run", { tests }), onSuccess: setRan });
+
+  if (DATA_MODE !== "live") return <ErrorBox error={new Error("This page needs `codetwin serve` running in your project.")} />;
+  if (change.error) return <ErrorBox error={change.error} />;
+  if (!change.data) return <Loading />;
+  const c = change.data;
+  const source = c.files.filter((f) => f.kind === "source");
+  const cmd = sel ? `codetwin run ${sel.selected.join(" ")}` : "codetwin select && codetwin run";
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Check my change">
+        Edit your code, then come here. CodeTwin tells you which tests your change needs, how much
+        <Term k="residual-risk"> risk is left</Term> if you skip the others, and runs them for you. Three steps:
+      </PageHeader>
+
+      <Step n={1} title="Your change" done={c.files.length > 0}>
+        {c.files.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <p className="text-muted">No change yet: the project is the same as the <Term k="recorded-commit">recorded commit</Term> <code>{c.base.slice(0, 8)}</code>. Edit any file, or try a sample:</p>
+            <button onClick={() => sample.mutate("apply")} disabled={sample.isPending}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium hover:border-accent disabled:opacity-50">
+              <Wand2 size={15} aria-hidden /> Try a sample change
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <ul className="divide-y divide-border rounded-xl border border-border text-sm">
+              {c.files.map((f) => (
+                <li key={f.path} className="flex items-center gap-3 px-3 py-2">
+                  <FileDiff size={15} className="text-muted" aria-hidden />
+                  <Link href={`/files/?path=${encodeURIComponent(f.path)}`} className="font-mono hover:text-accent">{f.path}</Link>
+                  <span className="ml-auto text-xs text-muted">{f.kind} · {f.lines} line{f.lines === 1 ? "" : "s"} changed</span>
+                </li>
+              ))}
+            </ul>
+            {c.sample && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3 py-2 text-xs">
+                <span>Sample change: one harmless line added to <code>{c.sample.function}</code> in <code>{c.sample.path}</code>.</span>
+                <button onClick={() => sample.mutate("undo")} disabled={sample.isPending}
+                  className="ml-auto inline-flex items-center gap-1 font-medium text-accent hover:underline"><RotateCcw size={13} aria-hidden /> Undo sample</button>
+              </div>
+            )}
+            {source.length === 0 && <p className="text-xs text-muted">Only tests or other files changed: CodeTwin runs the changed tests and nothing else.</p>}
+          </div>
+        )}
+        {sample.error && <p className="mt-2 text-sm text-bad-ink">{(sample.error as Error).message}</p>}
+      </Step>
+
+      <Step n={2} title="Which tests should I run?" done={!!sel}>
+        {!sel ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <button onClick={() => pick.mutate()} disabled={pick.isPending || c.files.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-medium text-white disabled:opacity-50">
+              <Sparkles size={15} aria-hidden /> {pick.isPending ? "Thinking…" : "Find the tests my change needs"}
+            </button>
+            {c.files.length === 0 && <span className="text-muted">Make a change first (step 1).</span>}
+            {pick.error && <span className="text-bad-ink">{(pick.error as Error).message}</span>}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className={`flex gap-3 rounded-xl border p-4 text-sm ${sel.decision === "proceed" ? "border-good/40 bg-good/10" : "border-warn/40 bg-warn/10"}`}>
+              {sel.decision === "proceed" ? <CheckCircle2 className="mt-0.5 shrink-0 text-good" size={18} /> : <ShieldAlert className="mt-0.5 shrink-0 text-warn" size={18} />}
+              <div>
+                <p className="font-semibold">
+                  Run {sel.selected.length} of {sel.total} test files · skip {sel.total - sel.selected.length} ({pct(sel.total ? 1 - sel.selected.length / sel.total : 0)})
+                </p>
+                <p className="mt-1">
+                  {sel.decision === "proceed"
+                    ? <>Safe to skip the rest: the <Term k="residual-risk">risk left</Term> is {pct(sel.residual_risk)}, under your <Term k="target">target</Term>.</>
+                    : <>CodeTwin was not sure enough to skip by score alone, so it <Term k="abstain">abstained</Term>: it picked every test that runs the code you changed. Still {sel.total - sel.selected.length} test files you do not need to run.</>}
+                </p>
+                <p className="mt-1 text-xs text-muted">Recorded test time: {sel.seconds_selected.toFixed(2)} s for these vs {sel.seconds_all.toFixed(2)} s for all. <Link href={`/decisions/detail/?id=${sel.id}`} className="text-accent hover:underline">Why these tests?</Link></p>
+              </div>
+            </div>
+            <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+              {sel.selected.map((t) => {
+                const r = ran?.results.find((x) => x.test === t);
+                return (
+                  <li key={t} className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
+                    {r == null ? <Play size={13} className="text-muted" aria-hidden /> : r.passed ? <CheckCircle2 size={14} className="text-good" aria-label="passed" />
+                      : r.passed === false ? <XCircle size={14} className="text-bad" aria-label="failed" /> : <CircleSlash size={14} className="text-muted" aria-label="could not run" />}
+                    <code className="truncate">{t}</code>
+                  </li>
+                );
+              })}
+            </ul>
+            <button onClick={() => pick.mutate()} className="text-xs text-muted hover:text-accent">Ask again after more edits</button>
+          </div>
+        )}
+      </Step>
+
+      <Step n={3} title="Run the tests" done={!!ran}>
+        <div className="space-y-4 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <button onClick={() => sel && run.mutate(sel.selected)} disabled={!sel || run.isPending || sel.selected.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-medium text-white disabled:opacity-50">
+              <Play size={15} aria-hidden /> {run.isPending ? "Running…" : `Run ${sel ? sel.selected.length : ""} selected test file${sel?.selected.length === 1 ? "" : "s"} on this computer`}
+            </button>
+            {!sel && <span className="text-muted">Get the tests first (step 2).</span>}
+            {run.error && <span className="text-bad-ink">{(run.error as Error).message}</span>}
+          </div>
+          {ran && (
+            <div className={`flex gap-3 rounded-xl border p-4 ${ran.passed ? "border-good/40 bg-good/10" : "border-bad/40 bg-bad/10"}`}>
+              {ran.passed ? <CheckCircle2 className="shrink-0 text-good" size={18} /> : <XCircle className="shrink-0 text-bad" size={18} />}
+              <p>
+                <b>{ran.passed ? "All selected tests passed." : `${ran.results.filter((r) => r.passed !== true).length} test file(s) failed: fix them before you push.`}</b>{" "}
+                Took {ran.seconds.toFixed(1)} s with the project&apos;s own test runner.
+                {ran.full_suite_seconds != null && <span className="text-muted"> (The whole suite took {ran.full_suite_seconds.toFixed(1)} s when recorded; on a suite this small, starting the runner costs more than the tests.)</span>}
+              </p>
+            </div>
+          )}
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-xl border border-border p-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold"><Terminal size={14} aria-hidden /> In your terminal</p>
+              <code className="mt-2 block overflow-x-auto whitespace-nowrap rounded-lg bg-card-2 px-2 py-1.5 text-xs">{cmd}</code>
+              <button onClick={() => navigator.clipboard?.writeText(cmd)} className="mt-1.5 text-xs text-accent hover:underline">Copy</button>
+            </div>
+            <div className="rounded-xl border border-border p-3 text-xs">
+              <p className="font-semibold">On GitHub (CI)</p>
+              <p className="mt-2 text-muted">Nothing to click: with the CodeTwin GitHub Action, every pull request gets this same selection, runs only those tests, and posts the result as a comment on the pull request.</p>
+            </div>
+          </div>
+        </div>
+      </Step>
+
+      {sel && (
+        <AiExplain page="Check my change" label="Explain in plain words"
+          question="In plain words for a developer: what did CodeTwin decide for this change, why these tests, and what should I do next? Use only this evidence."
+          context={{ changed_files: c.files, decision: sel.decision, residual_risk: sel.residual_risk, selected: sel.selected,
+            test_files: sel.total, reasons: sel.reasons, run: ran ? { passed: ran.passed, results: ran.results } : "not run yet" }} />
+      )}
+    </div>
+  );
+}

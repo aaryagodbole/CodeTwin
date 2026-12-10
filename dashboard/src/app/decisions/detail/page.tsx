@@ -5,12 +5,14 @@ import { ArrowLeft, CheckCircle2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { AiExplain } from "@/components/ai-explain";
 import { Empty, ErrorBox, Loading } from "@/components/state";
 import { Badge } from "@/components/ui/badge";
 import { Card, Stat } from "@/components/ui/card";
 import { fmtPct, RiskGauge } from "@/components/ui/charts";
 import { Info, PageHeader } from "@/components/ui/info";
-import { DATA_MODE, get, type DecisionRow, type Summary } from "@/lib/api";
+import { Term } from "@/components/ui/term";
+import { DATA_MODE, get, type DecisionDetail, type DecisionRow, type Summary } from "@/lib/api";
 import { skippedShare } from "@/lib/analysis";
 
 function Detail() {
@@ -41,13 +43,16 @@ function Detail() {
   if (one.isPending && Number.isInteger(id) && id > 0) return <Loading />;
   const d = one.data;
   if (!d) return <Empty>No decision with that number. <Link href="/decisions/" className="text-accent underline">Back to all decisions</Link></Empty>;
-  const total = summary.data?.test_files ?? 0;
-  const skip = skippedShare(d, total, summary.data?.recorded_commit);
+  // Candidates scored for this change: the suite as it was at the decision's base, not today's.
+  const scores = (d as Partial<DecisionDetail>).scores ?? {};      // the demo list has no scores
+  const candidates = Object.keys(scores).length;
+  const total = candidates || (summary.data?.test_files ?? 0);
+  const skip = candidates ? 1 - d.selected.length / candidates : skippedShare(d, total, summary.data?.recorded_commit);
   const abstain = d.decision === "abstain";
   return (
     <div className="space-y-6">
       <Link href="/decisions/" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft size={14} /> All decisions</Link>
-      <PageHeader title={`Decision #${d.id}`} actions={<Badge tone={abstain ? "amber" : "green"}>{d.decision}</Badge>}>
+      <PageHeader title={`Decision #${d.id}`} actions={<Term k={abstain ? "abstain" : "proceed"} align="end"><Badge tone={abstain ? "amber" : "green"}>{d.decision}</Badge></Term>}>
         {new Date(d.recorded * 1000).toLocaleString()} · base commit <code>{d.base.slice(0, 10)}</code> · mode {d.mode}
       </PageHeader>
 
@@ -63,18 +68,27 @@ function Detail() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Residual risk">
           <RiskGauge value={d.residual_risk ?? null} target={d.alpha} />
+          <p className="mt-2 text-center text-xs text-muted"><Term k="residual-risk">Residual risk</Term>: chance a skipped test mattered. <Term k="target">Target</Term>: the most risk accepted.</p>
         </Card>
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-          <Stat label={<>Tests to run <Info>Test files CodeTwin selected for this change.</Info></>} value={d.selected.length}
-            hint={total && d.base === summary.data?.recorded_commit ? `of ${total} test files` : undefined} />
+          <Stat label={<Term k="selection" align="start">Tests to run</Term>} value={d.selected.length}
+            hint={candidates ? `of ${candidates} test files at that commit` : total && d.base === summary.data?.recorded_commit ? `of ${total} test files` : undefined} />
           <Stat label={<>Tests skipped <Info>Share of test files left out. An estimate of effort saved, not of time (it assumes similar test durations).</Info></>}
             value={summary.error ? "error" : skip == null ? "–" : `${(skip * 100).toFixed(0)}%`}
-            hint={summary.error ? "could not load the test count" : "estimate"} />
-          <Stat label="Outcome" value={d.missed == null ? "pending" : d.missed ? "missed" : "safe"}
+            hint={summary.error ? "could not load the test count" : "share of test files; time saved can differ"} />
+          <Stat label={<Term k="missed" align="start">Outcome</Term>} value={d.missed == null ? "pending" : d.missed ? "missed" : "safe"}
             hint={d.missed == null ? "not labelled yet: known after a full test run of this change" : "from the later full run"} />
-          <Stat label="Selection threshold" value={d.threshold == null ? "–" : d.threshold.toFixed(2)} hint={d.alpha == null ? undefined : `target miss rate ${fmtPct(d.alpha)}`} />
+          <Stat label={<Term k="cutoff" align="end">Cut-off score</Term>} value={d.threshold == null ? "–" : d.threshold.toFixed(2)} hint={d.alpha == null ? undefined : `target miss rate ${fmtPct(d.alpha)}`} />
         </div>
       </div>
+
+      <AiExplain page={`Decision #${d.id} (${d.decision})`}
+        question="Explain in plain words why CodeTwin made this decision for this change: why these tests, what the residual risk means here, and why it proceeded or abstained. Then suggest what the developer should do next. Use only this evidence."
+        context={{ decision: d.decision, residual_risk: d.residual_risk, target: d.alpha, threshold: d.threshold,
+          outcome: d.missed == null ? "not labelled yet" : d.missed ? "missed a needed test" : "no needed test missed",
+          reasons: d.reasons, selected: d.selected, test_files_at_commit: candidates || null,
+          top_scores: Object.entries(scores).filter(([, v]) => v != null).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 10) }}
+        label="Explain this decision" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Why CodeTwin decided this">

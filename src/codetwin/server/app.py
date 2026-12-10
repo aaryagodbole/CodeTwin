@@ -49,6 +49,14 @@ class WeakRequest(BaseRequest):
     timeout: int = Field(DEFAULT_TIMEOUT, ge=10, le=1800)   # seconds per test run, as `codetwin weakcheck --timeout`
 
 
+class RunRequest(BaseModel):
+    tests: list[str] = Field(min_length=1, max_length=500)
+
+
+class SampleRequest(BaseModel):
+    action: Literal["apply", "undo"]
+
+
 class ReviewRequest(BaseRequest):
     llm: bool = False                   # add advisory comments from the configured LLM
 
@@ -353,6 +361,42 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         out["changed"] = {f: len(lines) for f, lines in ctx.changed.items()}
         out["reasons"] = ctx.decision.get("reasons", [])
         return out
+
+    @app.get("/api/change")
+    def my_change(eng: Eng) -> dict:
+        """The working tree's change against the recorded commit (what `codetwin select` would judge)."""
+        from . import workflow
+        try:
+            return workflow.current_change(eng)
+        except RuntimeError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/select")
+    def select(eng: Eng) -> dict:
+        """Like `codetwin select`: decide which tests the current change needs (the decision is stored)."""
+        from . import workflow
+        try:
+            return workflow.select_for_change(eng)
+        except RuntimeError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/run")
+    def run_selected(eng: Eng, req: RunRequest) -> dict:
+        """Like `codetwin run`: run the given test files of this project with its own test runner."""
+        from . import workflow
+        try:
+            return workflow.run_tests(eng, req.tests)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/sample-change")
+    def sample_change(eng: Eng, req: SampleRequest) -> dict:
+        """Demo helper on a clean checkout: add one harmless line to a tested function, or take it out again."""
+        from . import workflow
+        try:
+            return workflow.apply_sample(eng) if req.action == "apply" else workflow.undo_sample(eng)
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(409, str(e)) from e
 
     @app.post("/api/weakcheck")
     def weakcheck(eng: Eng, req: WeakRequest) -> dict:
