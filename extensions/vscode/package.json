@@ -110,7 +110,7 @@
     "directory": "extensions/vscode"
   },
   "dependencies": {
-    "cytoscape": "^3.34.4"
+    "cytoscape": "^3.35.0"
   },
   "preview": true,
   "icon": "media/icon.png",
