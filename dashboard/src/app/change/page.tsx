@@ -154,7 +154,7 @@ export default function CheckMyChange() {
         )}
       </Step>
 
-      <Step n={3} title="Run the tests" done={!!ran}>
+      <Step n={3} title="Run the tests" done={!!ran && ran.passed}>
         <div className="space-y-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => sel && run.mutate({ tests: sel.selected, gen: gen.current })} disabled={!sel || run.isPending || sel.selected.length === 0}

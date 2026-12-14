@@ -262,8 +262,10 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
         began = time.monotonic()
         try:
             ok = eng.lang.run_all(Path(eng.root), [t], limit)
-        except Exception:                # the runner itself broke: keep what ran, say this file did not
-            results.append({"test": t, "status": "failed", "passed": False})
+        except Exception as e:           # the runner itself broke
+            if not results:
+                raise RuntimeError(f"the test runner could not run {t}: {e}") from e       # nothing ran: say why (400)
+            results.append({"test": t, "status": "failed", "passed": False, "error": str(e)})   # keep what ran
             for rest in list(dict.fromkeys(tests))[len(results):]:
                 results.append({"test": rest, "status": "not_run", "passed": None})
             break

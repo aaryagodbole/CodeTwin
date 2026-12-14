@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -144,9 +145,12 @@ def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[
 
 
 def _is_local_host(host: str) -> bool:
-    """localhost or an IP address, with or without a port: a name an attacker's DNS cannot point at this machine."""
-    name = host.rsplit(":", 1)[0] if not host.endswith("]") and host.count(":") == 1 else host
-    name = name.strip("[]")
+    """localhost or an IP address, with or without a port (IPv6 in brackets): a name an attacker's DNS cannot point
+    at this machine."""
+    try:
+        name = urlsplit("//" + host).hostname or ""
+    except ValueError:
+        return False
     if name == "localhost":
         return True
     try:
@@ -156,7 +160,9 @@ def _is_local_host(host: str) -> bool:
     return True
 
 
-def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
+def create_app(root: str | Path = ".", static_dir: str | Path | None = None, trust_host_names: bool = False) -> FastAPI:
+    """`trust_host_names`: the person started `serve` on a non-loopback address on purpose, so a page served by this
+    very server under a host name (devbox.local, a reverse proxy) may POST to it; otherwise only localhost or an IP."""
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
     dev_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
@@ -170,7 +176,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         origin = request.headers.get("origin")
         if request.method == "POST" and origin and origin not in dev_origins and not (
                 origin.split("://", 1)[-1] == request.headers.get("host")
-                and _is_local_host(request.headers.get("host", ""))):
+                and (trust_host_names or _is_local_host(request.headers.get("host", "")))):
             return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
         return await call_next(request)
 

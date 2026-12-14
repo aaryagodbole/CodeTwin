@@ -536,3 +536,28 @@ def test_a_runner_that_breaks_keeps_the_results_so_far(toy_repo: Path, monkeypat
     assert r.status_code == 200
     body = r.json()
     assert [x["status"] for x in body["results"]] == ["passed", "failed"] and body["complete"] is True
+
+
+def test_ipv6_and_trusted_names_pass_the_origin_check(toy_repo: Path) -> None:
+    from codetwin.server.app import _is_local_host
+    assert _is_local_host("[::1]:8000") and _is_local_host("127.0.0.1:8000") and _is_local_host("localhost")
+    assert not _is_local_host("devbox.local:8000") and not _is_local_host("evil.example")
+    main(["-C", str(toy_repo), "init"])
+    hdr = {"Origin": "http://devbox.local:8000", "Host": "devbox.local:8000"}
+    assert TestClient(create_app(toy_repo)).post("/api/select", headers=hdr).status_code == 403
+    assert TestClient(create_app(toy_repo, trust_host_names=True)).post("/api/select", headers=hdr).status_code != 403
+    other = {"Origin": "http://evil.example", "Host": "devbox.local:8000"}      # Origin must still equal Host
+    assert TestClient(create_app(toy_repo, trust_host_names=True)).post("/api/select", headers=other).status_code == 403
+
+
+def test_a_runner_that_cannot_start_says_so_instead_of_failing_every_test(toy_repo: Path, monkeypatch) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    from codetwin.lang.python import Python
+
+    def dead(self, root, files, timeout):
+        raise RuntimeError("no test runner configured")
+    monkeypatch.setattr(Python, "run_all", dead, raising=False)
+    r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": ["tests/test_price.py"]})
+    assert r.status_code == 400 and "no test runner configured" in r.json()["detail"]

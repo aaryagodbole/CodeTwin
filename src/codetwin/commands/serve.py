@@ -25,5 +25,6 @@ def run(args) -> int:
     has_ui = Path(static).is_dir()
     where = f"dashboard on http://{args.host}:{args.port}/ and " if has_ui else ""
     print(f"CodeTwin: {where}API on http://{args.host}:{args.port}/api/docs", flush=True)
-    uvicorn.run(create_app(args.root, static if has_ui else None), host=args.host, port=args.port, log_level="warning")
+    exposed = args.host not in ("127.0.0.1", "localhost", "::1")      # bound beyond this computer on purpose
+    uvicorn.run(create_app(args.root, static if has_ui else None, trust_host_names=exposed), host=args.host, port=args.port, log_level="warning")
     return 0
