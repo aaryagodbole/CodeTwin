@@ -11,7 +11,7 @@ import { Term } from "@/components/ui/term";
 import { DATA_MODE, get, post } from "@/lib/api";
 
 type Change = { base: string; files: { path: string; status: string; lines: number; kind: string }[]; sample: { path: string; function: string } | null };
-type Selection = { id: number; decision: "proceed" | "abstain"; residual_risk: number; selected: string[]; total: number; reasons: string[];
+type Selection = { id: number | null; decision: "proceed" | "abstain"; residual_risk: number; selected: string[]; total: number; reasons: string[];
   seconds_selected: number; seconds_all: number };
 type RunResult = { results: { test: string; passed: boolean | null }[]; seconds: number; passed: boolean; full_suite_seconds: number | null };
 
@@ -111,7 +111,7 @@ export default function CheckMyChange() {
                     ? <>Safe to skip the rest: the <Term k="residual-risk">risk left</Term> is {pct(sel.residual_risk)}, under your <Term k="target">target</Term>.</>
                     : <>CodeTwin was not sure enough to skip by score alone, so it <Term k="abstain">abstained</Term>: it picked every test that runs the code you changed. Still {sel.total - sel.selected.length} test files you do not need to run.</>}
                 </p>
-                <p className="mt-1 text-xs text-muted">Recorded test time: {sel.seconds_selected.toFixed(2)} s for these vs {sel.seconds_all.toFixed(2)} s for all. <Link href={`/decisions/detail/?id=${sel.id}`} className="text-accent hover:underline">Why these tests?</Link></p>
+                <p className="mt-1 text-xs text-muted">Recorded test time: {sel.seconds_selected.toFixed(2)} s for these vs {sel.seconds_all.toFixed(2)} s for all. {sel.id !== null && <Link href={`/decisions/detail/?id=${sel.id}`} className="text-accent hover:underline">Why these tests?</Link>}</p>
               </div>
             </div>
             <ul className="grid gap-1.5 text-sm sm:grid-cols-2">

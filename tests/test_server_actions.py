@@ -222,3 +222,53 @@ def test_sample_undo_never_discards_later_edits(toy_repo: Path) -> None:
     path.write_text(path.read_text() + "\n# my own edit\n")
     r = c.post("/api/sample-change", json={"action": "undo"})
     assert r.status_code == 409 and "# my own edit" in path.read_text()
+
+
+def test_sample_line_goes_after_a_docstring_and_skips_one_line_functions() -> None:
+    from codetwin.server.workflow import _insertion
+    doc = 'def f(x):\n    """Say it."""\n    return x\n'
+    assert _insertion(doc, "f") == (3, "    ")                   # after the docstring, so __doc__ stays
+    assert _insertion('def f(x):\n    """Only a docstring."""\n', "f") == (3, "    ")
+    assert _insertion('def f(x):\n    """One.\n\n    Two.\n    """\n    return x\n', "f") == (6, "    ")
+    assert _insertion("def f(x):\n    return x\n", "f") == (2, "    ")
+    assert _insertion("async def f(x):\n    return x\n", "f") == (2, "    ")
+    assert _insertion("def f(x): return x\n", "f") is None         # no line of its own
+    assert _insertion("def g(x):\n    return x\n", "f") is None     # not found
+    assert _insertion("def f(:\n", "f") is None                    # does not parse
+
+
+def test_sample_change_keeps_the_docstring_and_the_file_valid(toy_repo: Path) -> None:
+    import ast
+    import subprocess
+    price = toy_repo / "src/shop/price.py"
+    price.write_text(price.read_text().replace("    return sum", '    """Add up the prices."""\n    return sum', 1))
+    subprocess.run(["git", "-C", str(toy_repo), "commit", "-qam", "docstring"], check=True)
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    applied = c.post("/api/sample-change", json={"action": "apply"}).json()
+    assert applied["path"].endswith(".py")
+    after = ast.parse((toy_repo / applied["path"]).read_text())                      # still valid Python
+    original = ast.parse(subprocess.run(["git", "-C", str(toy_repo), "show", f"HEAD:{applied['path']}"],
+                                        check=True, capture_output=True, text=True).stdout)
+
+    def docs(tree: ast.Module) -> dict:
+        return {n.name: ast.get_docstring(n) for n in tree.body if isinstance(n, ast.FunctionDef)}
+    assert docs(after) == docs(original)                                             # no __doc__ changed
+
+
+def test_select_returns_no_id_when_it_stored_no_decision(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    with Engine(toy_repo) as eng:
+        before = (eng.store.last_decision() or {}).get("id")
+    first = c.post("/api/select").json()                           # a clean tree: nothing new to judge
+    assert first["id"] is None or first["id"] > (before or 0)      # never an older decision's id
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+    second = c.post("/api/select").json()
+    with Engine(toy_repo) as eng:
+        assert second["id"] == eng.store.last_decision()["id"] and second["id"] != before
