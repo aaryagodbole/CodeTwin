@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin decisions [--limit N] [--json|--csv]` command (`src/codetwin/commands/decisions.py`): list stored decisions newest first in terminal table, JSON, or CSV format (#53).
 - Hosted dashboard with real data (cloud mode): decisions, summary and calibration of `aaryagodbole/CodeTwin` come
   from CodeTwin Cloud, uploaded by the project's own CI on every pull request (OIDC); the dependency graph and impact
   views come from a snapshot of the repository itself (`scripts/repo_snapshot.py`, paths and links only). A banner
