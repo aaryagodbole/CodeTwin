@@ -56,8 +56,8 @@ export default function CheckMyChange() {
   const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
   // Asking again drops the old selection and its run at once, so neither can be used while the new one is pending or after it failed.
   const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}),
-    onMutate: () => { gen.current += 1; setSel(null); setRan(null); run.reset(); },
-    onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); } });
+    onMutate: () => { gen.current += 1; setSel(null); setRan(null); run.reset(); return gen.current; },
+    onSuccess: (d, _v, g) => { if (g !== gen.current) return; setSel(d); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); } });
   const [copy, setCopy] = useState<"idle" | "ok" | "failed">("idle");
 
   if (DATA_MODE !== "live") return <ErrorBox error={new Error("This page needs `codetwin serve` running in your project.")} />;
@@ -82,7 +82,7 @@ export default function CheckMyChange() {
         {c.files.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <p className="text-muted">No change yet: the project is the same as the <Term k="recorded-commit">recorded commit</Term> <code>{c.base.slice(0, 8)}</code>. Edit any file, or try a sample:</p>
-            <button onClick={() => sample.mutate("apply")} disabled={sample.isPending || run.isPending}
+            <button onClick={() => sample.mutate("apply")} disabled={sample.isPending || run.isPending || pick.isPending}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium hover:border-accent disabled:opacity-50">
               <Wand2 size={15} aria-hidden /> Try a sample change
             </button>
@@ -101,7 +101,7 @@ export default function CheckMyChange() {
             {c.sample && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3 py-2 text-xs">
                 <span>Sample change: one harmless line added to <code>{c.sample.function}</code> in <code>{c.sample.path}</code>.</span>
-                <button onClick={() => sample.mutate("undo")} disabled={sample.isPending || run.isPending}
+                <button onClick={() => sample.mutate("undo")} disabled={sample.isPending || run.isPending || pick.isPending}
                   className="ml-auto inline-flex items-center gap-1 font-medium text-accent hover:underline"><RotateCcw size={13} aria-hidden /> Undo sample</button>
               </div>
             )}
@@ -149,7 +149,7 @@ export default function CheckMyChange() {
                 );
               })}
             </ul>
-            <button onClick={() => pick.mutate()} disabled={run.isPending} className="text-xs disabled:opacity-50 text-muted hover:text-accent">Ask again after more edits</button>
+            <button onClick={() => pick.mutate()} disabled={run.isPending || pick.isPending} className="text-xs disabled:opacity-50 text-muted hover:text-accent">Ask again after more edits</button>
           </div>
         )}
       </Step>

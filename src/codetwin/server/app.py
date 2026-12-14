@@ -3,6 +3,7 @@ dashboard, each the same as a CLI command: review (like `codetwin review`, store
 tests against mutants, stores nothing) and ask (sends the page's evidence to the configured LLM, stores nothing)."""
 from __future__ import annotations
 
+import ipaddress
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -142,6 +143,19 @@ def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[
     return sorted(best.values(), key=lambda x: (-x["confidence"], -x["together"], x["file"]))[:top]
 
 
+def _is_local_host(host: str) -> bool:
+    """localhost or an IP address, with or without a port: a name an attacker's DNS cannot point at this machine."""
+    name = host.rsplit(":", 1)[0] if not host.endswith("]") and host.count(":") == 1 else host
+    name = name.strip("[]")
+    if name == "localhost":
+        return True
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
@@ -150,11 +164,13 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
     @app.middleware("http")
     async def same_origin_posts(request: Request, call_next):
         """A page open in the browser must not be able to start a selection, run tests or edit a file: a POST that
-        names an Origin is refused unless it is this server's own page or the dev dashboard. Calls with no Origin
-        (curl, the CLI, scripts) are not browser pages and pass."""
+        names an Origin is refused unless it is the dev dashboard or this server's own page, reached by an IP address
+        or localhost (a made-up host name can be pointed at 127.0.0.1 by an attacker: DNS rebinding; an IP cannot).
+        Calls with no Origin (curl, the CLI, scripts) are not browser pages and pass."""
         origin = request.headers.get("origin")
-        if request.method == "POST" and origin and origin not in dev_origins \
-                and origin.split("://", 1)[-1] != request.headers.get("host"):
+        if request.method == "POST" and origin and origin not in dev_origins and not (
+                origin.split("://", 1)[-1] == request.headers.get("host")
+                and _is_local_host(request.headers.get("host", ""))):
             return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
         return await call_next(request)
 
@@ -391,6 +407,8 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         from . import workflow
         try:
             return workflow.select_for_change(eng)
+        except workflow.Busy as e:
+            raise HTTPException(409, str(e)) from e
         except (ValueError, RuntimeError) as e:
             raise HTTPException(400, str(e)) from e
 

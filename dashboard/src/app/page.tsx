@@ -82,6 +82,7 @@ export default function Overview() {
   const shares = rows.map((d) => skippedShare(d, s.test_files, s.recorded_commit)).filter((x): x is number => x != null);
   const avgSkipped = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
   const cols = (replay.data?.actual ?? []).filter((c) => c.total > 0);   // changes made before any test file are not drawn
+  const replayState = DATA_MODE !== "live" ? null : replay.error ? <ErrorBox error={replay.error} /> : replay.isPending ? <Loading /> : null;
   const ranAll = cols.reduce((a, c) => a + c.ran, 0), suiteAll = cols.reduce((a, c) => a + c.total, 0);
   const rate = calibration.data && calibration.data.labelled ? calibration.data.misses / calibration.data.labelled : null;
   return (
@@ -151,7 +152,7 @@ export default function Overview() {
           action={<Info align="end">One column per change that was later checked against the whole test suite. The full column is every test file that existed then; the coloured part is what CodeTwin selected. Changes made before the project had any test file are not drawn. Click a column to open the decision.</Info>}>
           <ChangeColumns points={cols} onOpen={(id) => router.push(`/decisions/detail/?id=${id}`)} />
         </Card>
-      ) : history.data && history.data.some((d) => d.missed != null) && (
+      ) : replayState ? replayState : history.data && history.data.some((d) => d.missed != null) && (
         <Card title="Every change, oldest to newest"
           action={<Info align="end">One dot per change with a known outcome. Height: test files CodeTwin ran. A low dot that never turns red is the point: few tests, nothing needed was skipped.</Info>}>
           <DecisionTimeline

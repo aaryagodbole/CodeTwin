@@ -490,7 +490,49 @@ def test_a_browser_page_from_another_origin_cannot_post(toy_repo: Path) -> None:
     c = TestClient(create_app(toy_repo))
     bad = c.post("/api/select", headers={"Origin": "http://evil.example"})
     assert bad.status_code == 403
-    ok = c.post("/api/select", headers={"Origin": "http://testserver"})     # the server's own page
+    ok = c.post("/api/select", headers={"Origin": "http://localhost:8000", "Host": "localhost:8000"})   # its own page
     assert ok.status_code != 403
     dev = c.post("/api/select", headers={"Origin": "http://localhost:3000"})
     assert dev.status_code != 403
+
+
+def test_a_made_up_host_name_cannot_pass_the_origin_check(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    c = TestClient(create_app(toy_repo))
+    rebound = c.post("/api/select", headers={"Origin": "http://evil.example:8000", "Host": "evil.example:8000"})
+    assert rebound.status_code == 403                      # same Origin and Host, but a name, not an address
+    by_ip = c.post("/api/select", headers={"Origin": "http://127.0.0.1:8000", "Host": "127.0.0.1:8000"})
+    assert by_ip.status_code != 403
+
+
+def test_select_waits_for_nothing_it_refuses_while_a_run_is_busy(toy_repo: Path) -> None:
+    from codetwin.server import workflow
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    with workflow._exclusive():
+        r = c.post("/api/select")
+    assert r.status_code == 409
+
+
+def test_a_runner_that_breaks_keeps_the_results_so_far(toy_repo: Path, monkeypatch) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        tests = sorted(eng.tests_now())[:2]
+    if len(tests) < 2:
+        pytest.skip("toy repo has one test file")
+    from codetwin.lang.python import Python
+    calls = {"n": 0}
+
+    def flaky(self, root, files, timeout):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("runner died")
+        return True
+    monkeypatch.setattr(Python, "run_all", flaky, raising=False)
+    r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": tests})
+    assert r.status_code == 200
+    body = r.json()
+    assert [x["status"] for x in body["results"]] == ["passed", "failed"] and body["complete"] is True

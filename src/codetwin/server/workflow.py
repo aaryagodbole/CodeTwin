@@ -207,7 +207,7 @@ def _undo_sample(eng: Engine) -> dict:
 def select_for_change(eng: Engine) -> dict:
     """`codetwin select` for the current change (stored like the CLI's), with the numbers a person reads.
     `id` is the decision this call stored; it is None when the call stored none (nothing to judge), never an older one."""
-    with _SELECT_LOCK:
+    with _exclusive(), _SELECT_LOCK:         # never on a tree a sample change or a test run is half way through
         before = (eng.store.last_decision() or {}).get("id")
         d = eng.select()
         last = eng.store.last_decision() or {}
@@ -260,7 +260,13 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
             continue
         limit = min(timeout, max(1, int(left)))
         began = time.monotonic()
-        ok = eng.lang.run_all(Path(eng.root), [t], limit)
+        try:
+            ok = eng.lang.run_all(Path(eng.root), [t], limit)
+        except Exception:                # the runner itself broke: keep what ran, say this file did not
+            results.append({"test": t, "status": "failed", "passed": False})
+            for rest in list(dict.fromkeys(tests))[len(results):]:
+                results.append({"test": rest, "status": "not_run", "passed": None})
+            break
         status = _status(ok, time.monotonic() - began, limit, timeout)
         results.append({"test": t, "status": status, "passed": ok})
     seconds = time.monotonic() - start
