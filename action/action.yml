@@ -27,6 +27,11 @@ inputs:
   upload-server:
     description: CodeTwin Cloud API URL (https). Required when `upload` is true; without it the upload is skipped with a warning.
     default: ""
+  sync-repos:
+    description: >-
+      Clone or update the connected repositories given by url in .codetwin.toml ([[repos]], docs/crossrepo.md)
+      before selecting. Private ones need git credentials for their host; a failed sync only warns.
+    default: "true"
 outputs:
   decision:
     description: proceed or abstain
@@ -58,6 +63,14 @@ runs:
         [ -f .codetwin.toml ] || codetwin init
         codetwin record
         git checkout -q --detach "$HEAD_SHA"
+
+    - name: Sync connected repositories
+      # Not for pull requests from forks: their .codetwin.toml could make the runner clone any URL.
+      if: >-
+        inputs.sync-repos == 'true' && (github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository)
+      shell: bash
+      run: codetwin repos --sync || echo "::warning::CodeTwin could not sync every connected repository; their impact is reported as unknown"
 
     - name: Select tests
       id: select
@@ -109,8 +122,8 @@ runs:
     - name: Run selected tests
       if: inputs.run-selected == 'true' && steps.select.outputs.count != '0'
       shell: bash
-      # The tests of this decision, from the file select wrote: a change that only edits tests is not stored, so
-      # "the last stored decision" would be an older one. The project's own test runner (pytest, jest, go test, ...).
+      # The tests of this decision, from the file select wrote (the same decision review and push use). The
+      # project's own test runner (pytest, jest, go test, ...).
       # A `package` pinned to a release before 0.2.0 has no `run --decision`: fall back to the old behaviour.
       run: |
         if codetwin run --help | grep -q -- --decision; then

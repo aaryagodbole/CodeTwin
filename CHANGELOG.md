@@ -8,9 +8,74 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing` list), plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
+- Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first, bounded by `limit`) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing_cases`), backed by `Store.run_summaries()` / `views.run_summaries()`, plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
+- Hosted dashboard with real data (cloud mode): decisions, summary and calibration of `aaryagodbole/CodeTwin` come
+  from CodeTwin Cloud, uploaded by the project's own CI on every pull request (OIDC); the dependency graph and impact
+  views come from a snapshot of the repository itself (`scripts/repo_snapshot.py`, paths and links only). A banner
+  says where the numbers come from.
+- Dependency graph redesign: nodes are cards with their name inside, coloured by area of the repository (fixed
+  categorical palette, up to seven areas plus "other", the same colour in every view; tests have a dashed outline);
+  a *Folders* view laid out in layers (dagre) with line thickness for the number of links, the default above 40
+  files; a *Files* view of one folder and its neighbours (force layout that respects card sizes); full-width canvas
+  with a dot grid, floating details, a legend of areas and a Fit button.
+- Connected repositories by URL: `[[repos]]` entries take `url` (https, ssh or file; optional `ref`) as well as
+  `path`, any number of each. `codetwin repos --sync` (or `crossrepo --sync`) clones them into `.codetwin/repos`;
+  analysis stays offline and reports an unsynced entry as an unknown. `codetwin repos` lists every entry and its
+  state. The Action syncs before selecting (`sync-repos`, default on). URLs with credentials, `ext::` and
+  duplicate names are refused with a stated reason. Migration 0006 adds the `not-synced` and `invalid` statuses.
+- `select --json` and `codetwin explain` report `risk_before`, the estimated residual risk of the first selection,
+  next to `residual_risk`, the risk of the tests that run (#96).
+- Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
+
+### Changed
+- Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
+  policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
+  Python described by a language spec like every other language. Decisions and API answers are unchanged; the
+  working tree is parsed once per decision instead of up to six times. `Engine.analyse()` and
+  `Engine.without_runtime_evidence()` are removed; `Engine.change()` returns a `ChangeContext`.
+- The knowledge graph and the co-change features read git history with one reader (`evidence/history.py`).
+- No import cycles left in the package (CodeQL `py/cyclic-import`, #94): `.codetwin.toml` templates live in
+  `config_templates.py`, `codetwin init` writes the file, the Python mutant moved into the Python adapter, the
+  store's legacy import no longer imports the store, and `ChangeContext` is typed against a small `Workspace`
+  protocol.
+- `Store.decisions()` reads selections and reasons with one query per table instead of two per row
+  (`/api/decisions?limit=500` went from about 1,000 queries to 3, #91).
+- `codetwin push` adds `alpha_t`, `test_files` and `suite_seconds` to the report, and the cloud API shows them, so
+  its summary, decisions and calibration match `codetwin serve` instead of repeating `alpha` and summing per-test
+  times. The cloud no longer invents a target of 10% for a project without one (`alpha` is null).
+- `codetwin review` chooses the commit it diffs against once: in a pull request, where the branch left the PR's
+  base; elsewhere the recorded base. Findings, the LLM patch, SARIF and inline comments all use that diff, so a
+  cached store with an older recorded base no longer reports lines the pull request did not change.
+- Dashboard: the theme toggle has a third "system" state that drops the saved choice; theme colours are defined
+  once (`light-dark()`); every percentage uses one formatter; SVG gradients have unique ids; the demo detail page
+  reuses the decisions list it already downloaded.
+- AGENTS.md: wording of the review process aligned (merge `dev` before the first and final review only, what plain
+  `/code-review` reviews, `git reset --hard origin/<branch>` is allowed, the review rules live in three files).
+- Review process (AGENTS.md, PR template): open pull requests as drafts and mark them ready after the self-review,
+  so the code owner is asked only then; merge-review re-runs cover the whole pull request, at most twice, and a
+  correctness or security finding left after the second is fixed and read by the code owner; the self-review
+  stops by the same rule.
+- Isotonic recalibration of risk scores starts only with at least 5 affected and 5 unaffected test examples from
+  `codetwin learn`; before that the model's scores are used as they are and `select` says so. A fit on a few points
+  used to report 0.0% residual risk (#99).
+- `record` stores a run that did not complete (whole-run timeout; pytest exit codes 2, 3, 4) with a warning, and
+  `select` never picks it as the default base (a base named with `--base` is used, with a note); `record` then
+  exits 1 (#99).
 
 ### Fixed
+- VS Code impact graph: the webview ignores messages from any origin but its own (CodeQL `js/missing-origin-check`).
+- Co-change evidence was always empty: `git log --format=@@` is not a valid format, and the error was ignored. It now
+  works, reads history only up to the recorded base commit (E5), and a shallow clone or missing history is stated in
+  the decision's reasons (#99).
+- `record` stores the run and the static facts in one transaction (E6); the store uses SQLite WAL and a 5 s busy
+  timeout, so the CLI, the server and the VS Code extension can share it (#99).
+- A corrupt `.codetwin/model.json` gives a clear error instead of a raw JSON traceback (#99).
+- The stored risk of a decision now describes its stored selection: an abstention to a broader selection keeps
+  both risks and states both in its reason (E1), and the override to every test for files without runtime evidence
+  recomputes the risk (E2) (#96).
+- A change that edits only tests is stored (mode `no-source-change`), so `run`, `learn` and `explain` no longer use
+  an older decision; `learn` stores its outcome without changing calibration (E3) (#96).
+- The report sections (`extras`) of a decision are stored, so `explain` shows them later (E4, migration 0005) (#96).
 - `codetwin run --decision FILE` runs the tests of that `select --json` file; the GitHub Action uses it. A change
   that edits only tests is printed but not stored, so the Action used to run an older decision's tests or none.
 - `codetwin learn` stores its label in one transaction, so a run that stops part way can simply be repeated.
