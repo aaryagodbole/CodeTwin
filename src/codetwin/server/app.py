@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -144,8 +145,20 @@ def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[
 def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-                       allow_methods=["GET", "POST"], allow_headers=["*"])
+    dev_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @app.middleware("http")
+    async def same_origin_posts(request: Request, call_next):
+        """A page open in the browser must not be able to start a selection, run tests or edit a file: a POST that
+        names an Origin is refused unless it is this server's own page or the dev dashboard. Calls with no Origin
+        (curl, the CLI, scripts) are not browser pages and pass."""
+        origin = request.headers.get("origin")
+        if request.method == "POST" and origin and origin not in dev_origins \
+                and origin.split("://", 1)[-1] != request.headers.get("host"):
+            return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
+        return await call_next(request)
+
+    app.add_middleware(CORSMiddleware, allow_origins=dev_origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
     app.state.root = root
 

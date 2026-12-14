@@ -60,9 +60,11 @@ def sample_state(eng: Engine) -> dict | None:
         return None
     try:
         s = json.loads(p.read_text())
-        return {"path": s["path"], "function": s["function"], "line": s["line"]}
+        out = {"path": s["path"], "function": s["function"], "line": s["line"]}
+        text = (Path(eng.root) / s["path"]).read_bytes().decode("utf-8", errors="replace")
     except (OSError, ValueError, KeyError, TypeError):
         return None                     # a record cut off by a crash must not break the whole page
+    return out if SAMPLE_MARK in text else None     # the person took the line out themselves: nothing to undo
 
 
 def _targets(eng: Engine) -> list[tuple[int, str, str]]:
@@ -145,6 +147,7 @@ def _apply_sample(eng: Engine) -> dict:
     """Add one harmless line to a tested Python function. Only on a checkout with no changed source file."""
     if sample_state(eng):
         raise ValueError("a sample change is already applied; undo it first")
+    (Path(eng.cfg.state_dir) / SAMPLE_FILE).unlink(missing_ok=True)      # a leftover record whose line is gone
     if any(eng.is_source(f) for f in eng.change().diff):
         raise ValueError("you already have changed source files: check your own change instead")
     for _, path, function in _targets(eng):
@@ -190,6 +193,9 @@ def _undo_sample(eng: Engine) -> dict:
     except (OSError, ValueError, KeyError, TypeError):
         raise ValueError(f"the sample record {SAMPLE_FILE} cannot be read; take the line '{SAMPLE_MARK}' out by hand "
                          "and delete the record") from None
+    if file.is_file() and SAMPLE_MARK not in file.read_bytes().decode("utf-8", errors="replace"):
+        p.unlink()                      # the person already took the sample line out (git checkout, editor undo)
+        return {"path": s["path"]}
     if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != after_sha:
         raise ValueError(f"{s['path']} was edited after the sample change; undo it yourself (remove the line "
                          f"'{SAMPLE_MARK}')")
@@ -220,9 +226,10 @@ def select_for_change(eng: Engine) -> dict:
 RUN_DEADLINE = 1800     # seconds for one /api/run request in all; files not reached are reported as not run
 
 
-def _status(ok: bool, elapsed: float, timeout: float) -> str:
-    """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit ran for all of it."""
-    return "passed" if ok else "timeout" if elapsed >= timeout else "failed"
+def _status(ok: bool, elapsed: float, limit: float, timeout: float) -> str:
+    """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit ran for all of it.
+    Only the full per-file limit can be called a timeout: a shortened one (little of RUN_DEADLINE left) cannot tell."""
+    return "passed" if ok else "timeout" if limit >= timeout and elapsed >= timeout else "failed"
 
 
 def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
@@ -254,7 +261,7 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
         limit = min(timeout, max(1, int(left)))
         began = time.monotonic()
         ok = eng.lang.run_all(Path(eng.root), [t], limit)
-        status = _status(ok, time.monotonic() - began, limit)
+        status = _status(ok, time.monotonic() - began, limit, timeout)
         results.append({"test": t, "status": status, "passed": ok})
     seconds = time.monotonic() - start
     complete = all(r["status"] != "not_run" for r in results)

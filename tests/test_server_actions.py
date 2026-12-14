@@ -1,4 +1,5 @@
 """Dashboard actions: review, weakcheck and ask (POST endpoints that run the same code as the CLI)."""
+import json
 from pathlib import Path
 
 import pytest
@@ -372,11 +373,11 @@ def test_run_reports_a_status_per_file_and_stops_at_the_deadline(toy_repo: Path,
 
 def test_status_tells_a_timeout_from_a_failure() -> None:
     from codetwin.server.workflow import _status
-    assert _status(True, 1.0, 600) == "passed"
-    assert _status(False, 3.0, 600) == "failed"
-    assert _status(False, 600.0, 600) == "timeout"
-    assert _status(False, 599.0, 600) == "failed"       # near the limit is not the limit
-    assert _status(False, 0.4, 1) == "failed"           # a short limit (little time left) does not turn a failure into a timeout
+    assert _status(True, 1.0, 600, 600) == "passed"
+    assert _status(False, 3.0, 600, 600) == "failed"
+    assert _status(False, 600.0, 600, 600) == "timeout"
+    assert _status(False, 599.0, 600, 600) == "failed"  # near the limit is not the limit
+    assert _status(False, 1.2, 1, 600) == "failed"      # a shortened limit (little time left) cannot be called a timeout
 
 
 def test_a_corrupt_sample_record_does_not_break_the_page(toy_repo: Path) -> None:
@@ -465,3 +466,31 @@ def test_select_turns_a_value_error_into_a_message(toy_repo: Path, monkeypatch) 
         eng.record()
     r = TestClient(create_app(toy_repo), raise_server_exceptions=False).post("/api/select")
     assert r.status_code == 400 and "unusable" in r.json()["detail"]
+
+
+def test_a_sample_the_person_reverted_by_hand_does_not_get_stuck(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        state_file = Path(eng.cfg.state_dir) / "sample_change.json"
+    c = TestClient(create_app(toy_repo))
+    first = c.post("/api/sample-change", json={"action": "apply"}).json()
+    path = toy_repo / first["path"]
+    before = json.loads(state_file.read_text())["before"]
+    path.write_bytes(before.encode("utf-8"))                      # git checkout / editor undo: the line is gone
+    again = c.post("/api/sample-change", json={"action": "apply"})   # not "already applied"
+    assert again.status_code == 200 and "CodeTwin sample change" in path.read_text()
+    path.write_bytes(before.encode("utf-8"))
+    undo = c.post("/api/sample-change", json={"action": "undo"})     # nothing to restore, record cleared
+    assert undo.status_code == 200 and not state_file.exists()
+
+
+def test_a_browser_page_from_another_origin_cannot_post(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    c = TestClient(create_app(toy_repo))
+    bad = c.post("/api/select", headers={"Origin": "http://evil.example"})
+    assert bad.status_code == 403
+    ok = c.post("/api/select", headers={"Origin": "http://testserver"})     # the server's own page
+    assert ok.status_code != 403
+    dev = c.post("/api/select", headers={"Origin": "http://localhost:3000"})
+    assert dev.status_code != 403

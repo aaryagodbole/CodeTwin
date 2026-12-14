@@ -20,7 +20,7 @@ export function Term({ k, children, align = "center" }: { k: TermKey; children?:
         className="cursor-help underline decoration-dotted decoration-muted underline-offset-4 hover:decoration-accent focus:outline-none focus-visible:decoration-accent">
         {children ?? g.term}
       </button>
-      <span className={`absolute top-full z-30 w-72 max-w-[calc(100vw-2rem)] pt-2 ${place} ${open || pinned ? "block" : "hidden"}`}>
+      <span className={`absolute top-full z-30 w-72 max-w-[calc(100vw-2rem)] pt-2 ${place} ${open || pinned ? "block" : "sr-only"}`}>
         <span id={id} role="tooltip"
           className="block rounded-xl border border-border bg-card p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-foreground shadow-lg">
           <b className="block text-[13px]">{g.term}</b>
