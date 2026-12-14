@@ -242,7 +242,7 @@ def test_sample_change_keeps_the_docstring_and_the_file_valid(toy_repo: Path) ->
     import subprocess
     price = toy_repo / "src/shop/price.py"
     price.write_text(price.read_text().replace("    return sum", '    """Add up the prices."""\n    return sum', 1))
-    subprocess.run(["git", "-C", str(toy_repo), "commit", "-qam", "docstring"], check=True)
+    subprocess.run(["git", "-C", str(toy_repo), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "docstring"], check=True)
     main(["-C", str(toy_repo), "init"])
     with Engine(toy_repo) as eng:
         eng.record()
@@ -306,7 +306,7 @@ def test_sample_apply_and_undo_keep_crlf_bytes(toy_repo: Path) -> None:
     import subprocess
     price = toy_repo / "src/shop/price.py"
     price.write_bytes(price.read_bytes().replace(b"\n", b"\r\n"))
-    subprocess.run(["git", "-C", str(toy_repo), "commit", "-qam", "crlf"], check=True)
+    subprocess.run(["git", "-C", str(toy_repo), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "crlf"], check=True)
     original = price.read_bytes()
     main(["-C", str(toy_repo), "init"])
     with Engine(toy_repo) as eng:

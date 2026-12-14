@@ -197,7 +197,7 @@ def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
     if unknown:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
     start = time.monotonic()
-    results = []
+    results: list[dict[str, str | bool | None]] = []
     for t in dict.fromkeys(tests):
         left = RUN_DEADLINE - (time.monotonic() - start)
         if left <= 0:
