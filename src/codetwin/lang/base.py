@@ -141,11 +141,6 @@ class Language:
         """Run tests in a copy of the repository without coverage: test id -> passed (None: could not run)."""
         raise NotImplementedError
 
-    def run_each(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool]:
-        """Run each test file on its own the way `codetwin run` does, so the project's own options (for pytest,
-        `addopts`) are kept: file -> passed. `run_tests` clears them for mutation runs and stays separate."""
-        return {t: self.run_all(work, [t], timeout) for t in tests}
-
     copy_ignore: tuple[str, ...] = (".git", ".codetwin", "node_modules", "__pycache__", ".venv", "venv", ".tox",
                                     "*.pyc", "target", ".gradle", "coverage")
     link_dirs: tuple[str, ...] = ("node_modules",)

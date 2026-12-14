@@ -13,9 +13,16 @@ import { DATA_MODE, get, post } from "@/lib/api";
 type Change = { base: string; files: { path: string; status: string; lines: number; kind: string }[]; sample: { path: string; function: string } | null };
 type Selection = { id: number | null; decision: "proceed" | "abstain"; residual_risk: number; selected: string[]; total: number; reasons: string[];
   seconds_selected: number; seconds_all: number };
-type RunResult = { results: { test: string; passed: boolean | null }[]; seconds: number; passed: boolean; full_suite_seconds: number | null };
+type RunResult = { results: { test: string; status: "passed" | "failed" | "timeout" | "not_run"; passed: boolean | null }[]; seconds: number;
+  passed: boolean; complete: boolean; full_suite_seconds: number | null };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+function summary(r: RunResult): string {
+  const n = (s: string) => r.results.filter((x) => x.status === s).length;
+  const parts = [n("failed") && `${n("failed")} failed`, n("timeout") && `${n("timeout")} timed out`, n("not_run") && `${n("not_run")} not run (time limit)`].filter(Boolean);
+  return `${parts.join(", ")}: fix them before you push.`;
+}
 
 function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
   return (
@@ -39,17 +46,17 @@ export default function CheckMyChange() {
   // Each selection has a generation. A run result is kept only while its selection is still the current one, so an
   // older run that finishes late cannot mark a newer selection as passed.
   const gen = useRef(0);
-  const reset = () => { gen.current += 1; setSel(null); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); };
-  const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
-  // Asking again drops the old selection at once, so it cannot be run while the new one is pending or after it failed.
-  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}),
-    onMutate: () => { gen.current += 1; setSel(null); setRan(null); },
-    onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); } });
-  const [copy, setCopy] = useState<"idle" | "ok" | "failed">("idle");
   const run = useMutation({
     mutationFn: async (v: { tests: string[]; gen: number }) => ({ gen: v.gen, result: await post<RunResult>("/run", { tests: v.tests }) }),
     onSuccess: (d) => { if (d.gen === gen.current) setRan(d.result); },
   });
+  const reset = () => { gen.current += 1; setSel(null); setRan(null); run.reset(); qc.invalidateQueries({ queryKey: ["change"] }); };
+  const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
+  // Asking again drops the old selection and its run at once, so neither can be used while the new one is pending or after it failed.
+  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}),
+    onMutate: () => { gen.current += 1; setSel(null); setRan(null); run.reset(); },
+    onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); } });
+  const [copy, setCopy] = useState<"idle" | "ok" | "failed">("idle");
 
   if (DATA_MODE !== "live") return <ErrorBox error={new Error("This page needs `codetwin serve` running in your project.")} />;
   if (change.error) return <ErrorBox error={change.error} />;
@@ -157,7 +164,7 @@ export default function CheckMyChange() {
             <div className={`flex gap-3 rounded-xl border p-4 ${ran.passed ? "border-good/40 bg-good/10" : "border-bad/40 bg-bad/10"}`}>
               {ran.passed ? <CheckCircle2 className="shrink-0 text-good" size={18} /> : <XCircle className="shrink-0 text-bad" size={18} />}
               <p>
-                <b>{ran.passed ? "All selected tests passed." : `${ran.results.filter((r) => r.passed !== true).length} test file(s) failed: fix them before you push.`}</b>{" "}
+                <b>{ran.passed ? "All selected tests passed." : summary(ran)}</b>{" "}
                 Took {ran.seconds.toFixed(1)} s with the project&apos;s own test runner.
                 {ran.full_suite_seconds != null && <span className="text-muted"> (The whole suite took {ran.full_suite_seconds.toFixed(1)} s when recorded; on a suite this small, starting the runner costs more than the tests.)</span>}
               </p>

@@ -37,8 +37,11 @@ def sample_state(eng: Engine) -> dict | None:
     p = Path(eng.cfg.state_dir) / SAMPLE_FILE
     if not p.is_file():
         return None
-    s = json.loads(p.read_text())
-    return {"path": s["path"], "function": s["function"], "line": s["line"]}
+    try:
+        s = json.loads(p.read_text())
+        return {"path": s["path"], "function": s["function"], "line": s["line"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None                     # a record cut off by a crash must not break the whole page
 
 
 def _targets(eng: Engine) -> list[tuple[int, str, str]]:
@@ -141,8 +144,12 @@ def undo_sample(eng: Engine) -> dict:
     p = Path(eng.cfg.state_dir) / SAMPLE_FILE
     if not p.is_file():
         raise ValueError("no sample change to undo")
-    s = json.loads(p.read_text())
-    file = Path(eng.root) / s["path"]
+    try:
+        s = json.loads(p.read_text())
+        file = Path(eng.root) / s["path"]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ValueError(f"the sample record {SAMPLE_FILE} cannot be read; take the line '{SAMPLE_MARK}' out by hand "
+                         "and delete the record") from None
     if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != s["after_sha"]:
         raise ValueError(f"{s['path']} was edited after the sample change; undo it yourself (remove the line "
                          f"'{SAMPLE_MARK}')")
@@ -170,9 +177,19 @@ def select_for_change(eng: Engine) -> dict:
     return out
 
 
+RUN_DEADLINE = 1800     # seconds for one /api/run request in all; files not reached are reported as not run
+
+
+def _status(ok: bool, elapsed: float, timeout: float) -> str:
+    """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit took the whole limit."""
+    return "passed" if ok else "timeout" if elapsed >= timeout - 1 else "failed"
+
+
 def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
     """Run test files that CodeTwin knows (never an arbitrary path or command) with the project's runner and its own
-    options, as `codetwin run` does (`run_each`; the mutation helper `run_tests` clears the options)."""
+    options, as `codetwin run` does (one file at a time through `run_all`; the mutation helper `run_tests` clears the
+    options). Each file has a status (passed, failed, timeout, not_run); files left when RUN_DEADLINE is used up are
+    not run, and `complete` says whether every file was reached."""
     base = eng.store.latest_run_sha()
     run = eng.store.get_run(base) if base else None
     known = set(eng.tests_now()) | (set(run.durations) if run else set())
@@ -180,7 +197,19 @@ def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
     if unknown:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
     start = time.monotonic()
-    results = eng.lang.run_each(Path(eng.root), list(dict.fromkeys(tests)), timeout)
+    results = []
+    for t in dict.fromkeys(tests):
+        left = RUN_DEADLINE - (time.monotonic() - start)
+        if left <= 0:
+            results.append({"test": t, "status": "not_run", "passed": None})
+            continue
+        limit = min(timeout, max(1, int(left)))
+        began = time.monotonic()
+        ok = eng.lang.run_all(Path(eng.root), [t], limit)
+        status = _status(ok, time.monotonic() - began, limit)
+        results.append({"test": t, "status": status, "passed": ok})
     seconds = time.monotonic() - start
-    return {"results": [{"test": t, "passed": ok} for t, ok in results.items()], "seconds": round(seconds, 2),
-            "passed": all(ok is True for ok in results.values()), "full_suite_seconds": run.wall if run else None}
+    complete = all(r["status"] != "not_run" for r in results)
+    return {"results": results, "seconds": round(seconds, 2), "complete": complete,
+            "passed": complete and all(r["status"] == "passed" for r in results),
+            "full_suite_seconds": run.wall if run else None}

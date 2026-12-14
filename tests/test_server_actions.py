@@ -341,3 +341,50 @@ def test_a_tests_only_change_counts_every_candidate_test(toy_repo: Path) -> None
     sel = TestClient(create_app(toy_repo)).post("/api/select").json()
     assert sel["total"] == every and every >= 2                  # not "1 of 1": the whole suite is the candidate set
     assert sel["seconds_all"] >= sel["seconds_selected"]
+
+
+def test_run_without_a_runner_is_a_400_with_the_message(toy_repo: Path, monkeypatch) -> None:
+    from codetwin.server import workflow
+
+    def no_runner(eng, tests, timeout=600):
+        raise RuntimeError("no test runner preset matched this project; set [runner] test_command")
+    monkeypatch.setattr(workflow, "run_tests", no_runner)
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": ["tests/test_price.py"]})
+    assert r.status_code == 400 and "test_command" in r.json()["detail"]
+
+
+def test_run_reports_a_status_per_file_and_stops_at_the_deadline(toy_repo: Path, monkeypatch) -> None:
+    from codetwin.server import workflow
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    ran = c.post("/api/run", json={"tests": ["tests/test_price.py"]}).json()
+    assert ran["complete"] is True and ran["results"][0]["status"] == "passed" and ran["passed"] is True
+    monkeypatch.setattr(workflow, "RUN_DEADLINE", 0)                   # no time left: nothing is started
+    late = c.post("/api/run", json={"tests": ["tests/test_price.py"]}).json()
+    assert late["complete"] is False and late["passed"] is False
+    assert [r["status"] for r in late["results"]] == ["not_run"]
+
+
+def test_status_tells_a_timeout_from_a_failure() -> None:
+    from codetwin.server.workflow import _status
+    assert _status(True, 1.0, 600) == "passed"
+    assert _status(False, 3.0, 600) == "failed"
+    assert _status(False, 600.0, 600) == "timeout"
+
+
+def test_a_corrupt_sample_record_does_not_break_the_page(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        state_file = Path(eng.cfg.state_dir) / "sample_change.json"
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text('{"path": "src/sh')                                    # cut off by a crash
+    c = TestClient(create_app(toy_repo))
+    r = c.get("/api/change")
+    assert r.status_code == 200 and r.json()["sample"] is None
+    assert c.post("/api/sample-change", json={"action": "undo"}).status_code == 409   # a message, not a 500

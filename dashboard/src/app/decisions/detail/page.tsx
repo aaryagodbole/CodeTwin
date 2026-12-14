@@ -47,7 +47,7 @@ function Detail() {
   const scores = (d as Partial<DecisionDetail>).scores ?? {};      // the demo list has no scores
   const candidates = Object.keys(scores).length;
   const total = candidates || (summary.data?.test_files ?? 0);
-  const skip = candidates ? 1 - d.selected.length / candidates : skippedShare(d, total, summary.data?.recorded_commit);
+  const skip = candidates ? Math.min(1, Math.max(0, 1 - d.selected.length / candidates)) : skippedShare(d, total, summary.data?.recorded_commit);
   const abstain = d.decision === "abstain";
   return (
     <div className="space-y-6">
