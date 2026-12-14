@@ -77,11 +77,14 @@ def _targets(eng: Engine) -> list[tuple[int, str, str]]:
     for path, ff in sorted(facts.items()):
         if not path.endswith(".py") or not eng.is_source(path) or ff.dynamic or ff.dyn_lines:
             continue                    # a file with calls CodeTwin cannot follow would make the demo abstain
+        by_line: dict[int, set[str]] = {}                       # line -> tests that ran it, built once per file
+        for test, files in run.covered.items():
+            for ln in files.get(path, []):
+                by_line.setdefault(ln, set()).add(test)
         for name, kind, start, end in ff.symbols:
             if kind not in ("function", "method") or "." in name:
                 continue
-            span = set(range(start, end + 1))
-            n = sum(1 for files in run.covered.values() if span & set(files.get(path, [])))
+            n = len(set().union(*(by_line.get(ln, ()) for ln in range(start, end + 1))))
             if n:
                 found.append((n, path, name))
     return sorted(found)
@@ -181,13 +184,16 @@ def _undo_sample(eng: Engine) -> dict:
     try:
         s = json.loads(p.read_text())
         file = Path(eng.root) / s["path"]
+        before, after_sha = s["before"], s["after_sha"]
+        if not isinstance(before, str) or not isinstance(after_sha, str):
+            raise TypeError("sample record has the wrong shape")
     except (OSError, ValueError, KeyError, TypeError):
         raise ValueError(f"the sample record {SAMPLE_FILE} cannot be read; take the line '{SAMPLE_MARK}' out by hand "
                          "and delete the record") from None
-    if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != s["after_sha"]:
+    if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != after_sha:
         raise ValueError(f"{s['path']} was edited after the sample change; undo it yourself (remove the line "
                          f"'{SAMPLE_MARK}')")
-    file.write_bytes(s["before"].encode("utf-8"))
+    file.write_bytes(before.encode("utf-8"))
     p.unlink()
     return {"path": s["path"]}
 
@@ -235,6 +241,9 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
     unknown = [t for t in tests if t not in known]
     if unknown:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
+    missing = [t for t in tests if not (Path(eng.root) / t).exists()]       # recorded at the base, gone from the tree now
+    if missing:
+        raise ValueError(f"not in the working tree any more (deleted or renamed): {', '.join(missing[:3])}")
     start = time.monotonic()
     results: list[dict[str, str | bool | None]] = []
     for t in dict.fromkeys(tests):

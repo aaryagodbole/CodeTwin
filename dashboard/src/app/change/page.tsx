@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CircleSlash, FileDiff, Play, RotateCcw, ShieldAlert, Sparkles, Terminal, Wand2, XCircle } from "lucide-react";
+import { CheckCircle2, CircleSlash, Clock, FileDiff, Play, RotateCcw, ShieldAlert, Sparkles, Terminal, Wand2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AiExplain } from "@/components/ai-explain";
@@ -17,6 +17,8 @@ type RunResult = { results: { test: string; status: "passed" | "failed" | "timeo
   passed: boolean; complete: boolean; full_suite_seconds: number | null };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+const STATUS_LABEL = { passed: "passed", failed: "failed", timeout: "timed out", not_run: "not run (time limit)" } as const;
 
 function summary(r: RunResult): string {
   const n = (s: string) => r.results.filter((x) => x.status === s).length;
@@ -65,7 +67,9 @@ export default function CheckMyChange() {
   const source = c.files.filter((f) => f.kind === "source");
   // POSIX shell quoting: a path with a space or a quote stays one argument.
   const q = (p: string) => (/^[\w@%+=:,./-]+$/.test(p) ? p : `'${p.replace(/'/g, `'\\''`)}'`);
-  const cmd = sel ? `codetwin run ${sel.selected.map(q).join(" ")}` : "codetwin select && codetwin run";
+  // An empty or very long list would give a command that does nothing or that a shell may refuse: re-select and run.
+  const files = sel ? sel.selected.map(q).join(" ") : "";
+  const cmd = sel && sel.selected.length > 0 && files.length <= 4000 ? `codetwin run ${files}` : "codetwin select && codetwin run";
 
   return (
     <div className="space-y-5">
@@ -162,10 +166,15 @@ export default function CheckMyChange() {
           </div>
           {ran && (
             <div className={`flex gap-3 rounded-xl border p-4 ${ran.passed ? "border-good/40 bg-good/10" : "border-bad/40 bg-bad/10"}`}>
-              {ran.passed ? <CheckCircle2 className="shrink-0 text-good" size={18} /> : <XCircle className="shrink-0 text-bad" size={18} />}
+              {ran.passed ? <CheckCircle2 className="shrink-0 text-good" size={18} aria-label="passed" />
+                : ran.results.some((r) => r.status === "failed") ? <XCircle className="shrink-0 text-bad" size={18} aria-label="failed" />
+                : <Clock className="shrink-0 text-bad" size={18} aria-label={ran.complete ? "timed out" : "not all run"} />}
               <p>
                 <b>{ran.passed ? "All selected tests passed." : summary(ran)}</b>{" "}
                 Took {ran.seconds.toFixed(1)} s with the project&apos;s own test runner.
+                {ran.results.filter((r) => r.status !== "passed").slice(0, 8).map((r) => (
+                  <span key={r.test} className="mt-1 block text-xs"><code>{r.test}</code>: {STATUS_LABEL[r.status]}</span>
+                ))}
                 {ran.full_suite_seconds != null && <span className="text-muted"> (The whole suite took {ran.full_suite_seconds.toFixed(1)} s when recorded; on a suite this small, starting the runner costs more than the tests.)</span>}
               </p>
             </div>

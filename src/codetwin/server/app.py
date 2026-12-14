@@ -378,7 +378,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         from . import workflow
         try:
             return workflow.select_for_change(eng)
-        except RuntimeError as e:
+        except (ValueError, RuntimeError) as e:
             raise HTTPException(400, str(e)) from e
 
     @app.post("/api/run")

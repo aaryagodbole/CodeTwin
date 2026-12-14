@@ -25,7 +25,7 @@ export function SavingsChart({ points }: { points: SavingsPoint[] }) {
   const gap = `${line("all")} ${[...cum].reverse().map((c, j) => `L${x(cum.length - 1 - j)},${y(c.ran)}`).join(" ")} Z`;
   const [hover, setHover] = useState<number | null>(null);
   const h = hover != null ? cum[hover] : null;
-  const ticks = [0, Math.round(maxY / 2), maxY];
+  const ticks = Array.from(new Set([0, Math.round(maxY / 2), maxY]));      // no repeated tick when maxY is 1
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
@@ -234,7 +234,7 @@ export function ChangeColumns({ points, onOpen }: { points: ChangeColumn[]; onOp
   const W = 1000, H = 220, L = 34, B = 24, T = 10, R = 8;
   const maxY = Math.max(1, ...points.map((p) => p.total));
   const step = (W - L - R) / Math.max(points.length, 1);
-  const bw = Math.max(1.5, step - 2);                       // 2px surface gap between columns
+  const bw = Math.min(step, Math.max(1.5, step - 2));       // 2px surface gap between columns, never wider than its slot
   const x = (i: number) => L + i * step + (step - bw) / 2;
   const y = (v: number) => T + (1 - v / maxY) * (H - T - B);
   const [hover, setHover] = useState<number | null>(null);
@@ -243,7 +243,7 @@ export function ChangeColumns({ points, onOpen }: { points: ChangeColumn[]; onOp
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="Test files selected out of the suite, for each change" onMouseLeave={() => setHover(null)}>
-        {[0, Math.round(maxY / 2), maxY].map((t) => (
+        {Array.from(new Set([0, Math.round(maxY / 2), maxY])).map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--border)" />
             <text x={L - 8} y={y(t) + 4} fontSize={11} textAnchor="end" fill="var(--muted)">{t}</text>

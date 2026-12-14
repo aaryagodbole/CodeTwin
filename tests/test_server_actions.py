@@ -432,3 +432,36 @@ def test_lines_changed_is_the_larger_side_of_the_hunks() -> None:
     assert _changed_lines(FileDiff("M", "a.py", hunks=[(1, 10, 1, 3)])) == 10        # 10 removed, 3 added
     assert _changed_lines(FileDiff("M", "a.py", hunks=[(1, 2, 1, 5), (20, 0, 22, 1)])) == 6
     assert _changed_lines(FileDiff("A", "a.py", new=[1, 2, 3])) == 3                 # no hunks: the added lines
+
+
+def test_a_damaged_sample_record_gets_a_message_not_a_500(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        state_file = Path(eng.cfg.state_dir) / "sample_change.json"
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text('{"path": "src/shop/price.py", "function": "total", "line": 2}')      # no before, no after_sha
+    r = TestClient(create_app(toy_repo), raise_server_exceptions=False).post("/api/sample-change", json={"action": "undo"})
+    assert r.status_code == 409 and "cannot be read" in r.json()["detail"]
+
+
+def test_run_refuses_a_file_that_is_gone_from_the_tree(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    (toy_repo / "tests/test_price.py").unlink()                                 # recorded at the base, deleted now
+    r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": ["tests/test_price.py"]})
+    assert r.status_code == 400 and "not in the working tree" in r.json()["detail"]
+
+
+def test_select_turns_a_value_error_into_a_message(toy_repo: Path, monkeypatch) -> None:
+    from codetwin.server import workflow
+
+    def broken(eng):
+        raise ValueError("the recorded run is unusable")
+    monkeypatch.setattr(workflow, "select_for_change", broken)
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    r = TestClient(create_app(toy_repo), raise_server_exceptions=False).post("/api/select")
+    assert r.status_code == 400 and "unusable" in r.json()["detail"]
