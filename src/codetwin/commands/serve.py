@@ -6,6 +6,8 @@ NAME, HELP, ORDER = "serve", "start the dashboard API on localhost (needs codetw
 
 def add_arguments(p) -> None:
     p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                   help="a host name this dashboard is opened under (devbox.local, a proxy); may be repeated")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--static", help="directory of a built dashboard to serve at / (default: the one bundled in "
                                     "release packages, if any)")
@@ -25,5 +27,6 @@ def run(args) -> int:
     has_ui = Path(static).is_dir()
     where = f"dashboard on http://{args.host}:{args.port}/ and " if has_ui else ""
     print(f"CodeTwin: {where}API on http://{args.host}:{args.port}/api/docs", flush=True)
-    uvicorn.run(create_app(args.root, static if has_ui else None), host=args.host, port=args.port, log_level="warning")
+    allowed = (args.host, *args.allow_host)                            # a name given to --host is one too
+    uvicorn.run(create_app(args.root, static if has_ui else None, allowed_hosts=allowed), host=args.host, port=args.port, log_level="warning")
     return 0

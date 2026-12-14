@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Empty, ErrorBox, Loading } from "@/components/state";
 import { Card, Stat } from "@/components/ui/card";
 import { Info, PageHeader } from "@/components/ui/info";
+import { Term } from "@/components/ui/term";
 import { type Hotspot, HotspotChart } from "@/components/ui/replay-viz";
 import { get } from "@/lib/api";
 
@@ -36,7 +37,7 @@ export default function Hotspots() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Commits read" value={q.data.commits} icon={GitCommit}
           hint={`newest ${q.data.history_limit} at most; merges and commits touching over ${q.data.bulk_limit} files left out`} />
-        <Stat label="Hotspots" value={hot.length} icon={Flame} hint="changed files with untested functions" />
+        <Stat label={<Term k="hotspot">Hotspots</Term>} value={hot.length} icon={Flame} hint="changed files with untested functions" />
         <Stat label="Untested functions" value={untestedFns} hint={`in ${items.length} source files with functions`} />
       </div>
       <Card title="Where to write the next test"
