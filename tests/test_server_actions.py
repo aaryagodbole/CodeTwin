@@ -293,6 +293,7 @@ def test_run_accepts_a_selection_of_more_than_500_files() -> None:
 
 def test_sample_is_refused_where_the_line_would_break_the_signature_or_decorator() -> None:
     import ast
+
     from codetwin.server.workflow import _with_sample
     ok = _with_sample('def f(a):\n    """Doc."""\n    return a\n', "f")
     assert ok is not None and ast.parse(ok[0])
