@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, FileCode2, Flame, FlaskConical, History, FolderTree, GitBranch, GitPullRequest, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
+import { Activity, CircleHelp, Rocket, FileCode2, Flame, FlaskConical, History, FolderTree, GitBranch, GitPullRequest, LayoutDashboard, ListChecks, Monitor, Moon, Network, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
@@ -8,6 +8,7 @@ import { AskPanel } from "@/components/ask-panel";
 import { DATA_MODE } from "@/lib/api";
 
 const links = [
+  { href: "/change/", label: "Check my change", icon: Rocket, live: true },
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/files/", label: "Files", icon: FileCode2, live: true },
   { href: "/hotspots/", label: "Hotspots", icon: Flame, live: true },
@@ -19,6 +20,7 @@ const links = [
   { href: "/replay/", label: "History replay", icon: History, live: true },
   { href: "/decisions/", label: "Decisions", icon: ListChecks },
   { href: "/results/", label: "Results", icon: Activity },
+  { href: "/help/", label: "Help & glossary", icon: CircleHelp },
 ];
 // Pages that read the local repository or run commands need `codetwin serve`; the demo and cloud data do not have them.
 const shown = DATA_MODE === "live" ? links : links.filter((l) => !("live" in l));

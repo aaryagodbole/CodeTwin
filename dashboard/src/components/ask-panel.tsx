@@ -95,7 +95,7 @@ function Inline({ text }: { text: string }) {
     : p.startsWith("**") && p.endsWith("**") ? <b key={i}>{p.slice(2, -2)}</b> : <span key={i}>{p}</span>)}</>;
 }
 
-function Answer({ text }: { text: string }) {
+export function Answer({ text }: { text: string }) {
   return (
     <div className="space-y-1.5">
       {text.split("\n").filter((l) => l.trim()).map((l, i) => {

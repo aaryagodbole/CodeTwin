@@ -56,6 +56,19 @@ npm run dev                 # http://localhost:3000, reads the API above (dashbo
 
 Make a change in the project and run `codetwin select`; refresh the dashboard to see the new decision.
 
+**Check my change (live mode only).** The page *Check my change* does the same from the browser: it lists the changed
+files, asks for the tests the change needs (`POST /api/select`, stored like the CLI's decision) and runs them
+(`POST /api/run`, with the project's own test runner and only test files CodeTwin knows). It needs `codetwin serve`
+on your project, so it is absent in cloud and demo mode. Side effects: `/api/run` runs your tests, and the optional
+sample change (`POST /api/sample-change`) adds one `pass` line to a tested Python function, after its docstring, and
+takes it out again; it refuses to undo if the file was edited since. The sample works on Python projects only. One run stops after 30 minutes in all; files it did not reach are shown as
+*not run*, and a file that hit its own limit is shown as *timed out*, not *failed*. A project without a test runner
+gets the message that says how to set one. Opened under a host name (a LAN name, a reverse proxy), start it with `codetwin serve --allow-host NAME`; without that, its
+POST requests are refused. A test run and a sample change never overlap: a second request
+while one is in progress gets HTTP 409.
+If the call stores no new decision (nothing to judge), the answer has `id: null` and the page shows no *Why these
+tests?* link. There is no authentication on `codetwin serve` yet, so run it on a trusted machine.
+
 ### 3. Exactly what Vercel deploys
 
 ```bash

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Empty, ErrorBox, Loading } from "@/components/state";
 import { Card, Stat } from "@/components/ui/card";
 import { Info, PageHeader } from "@/components/ui/info";
+import { Term } from "@/components/ui/term";
 import { type CurvePoint, SavingsChart, TradeoffChart } from "@/components/ui/replay-viz";
 import { CountUp } from "@/components/ui/viz";
 import { get } from "@/lib/api";
@@ -47,7 +48,7 @@ export default function HistoryReplay() {
           hint={total ? `${total - ran} of ${total} test-file runs skipped` : "no scored tests recorded"} />
         <Stat label="Test time saved" value={secAll ? `${pct(1 - secRan / secAll)}` : "–"} icon={Clock}
           hint={secAll ? `${secRan.toFixed(1)} s instead of ${secAll.toFixed(1)} s` : "no timings recorded"} />
-        <Stat label="Needed tests missed" value={<CountUp value={misses} />} icon={ShieldCheck}
+        <Stat label={<Term k="missed" align="end">Needed tests missed</Term>} value={<CountUp value={misses} />} icon={ShieldCheck}
           hint={`in ${actual.length} changes, checked by running everything`} />
       </div>
 
@@ -67,13 +68,14 @@ export default function HistoryReplay() {
           <TradeoffChart curve={curve} selected={sel} onPick={setPicked}
             actual={total ? { run_share: ran / total, miss_rate: misses / actual.length } : null} />
           <div className="space-y-4">
-            <label className="block text-sm">
-              <span className="text-muted">Risk target</span>
+            <div className="block text-sm">
+              <span className="text-muted"><Term k="target" align="start">Risk target</Term></span>
+              <label htmlFor="risk-target" className="sr-only">Risk target</label>
               <div className="mt-1 text-3xl font-semibold tracking-tight">{pct(sel)}</div>
-              <input type="range" min={0} max={curve.length - 1} step={1} value={idx} aria-label="Risk target"
+              <input id="risk-target" type="range" min={0} max={curve.length - 1} step={1} value={idx} aria-label="Risk target"
                 onChange={(e) => setPicked(curve[Number(e.target.value)].alpha)} className="mt-2 w-full accent-[var(--accent)]" />
               <div className="flex justify-between text-xs text-muted"><span>stricter</span><span>looser</span></div>
-            </label>
+            </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Test files run</dt><dd className="font-medium">{pct(cur.run_share)}</dd></div>
               {cur.seconds_share != null && <div className="flex justify-between"><dt className="text-muted">Test time</dt><dd className="font-medium">{pct(cur.seconds_share)}</dd></div>}

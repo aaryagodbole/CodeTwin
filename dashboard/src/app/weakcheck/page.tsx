@@ -7,6 +7,7 @@ import { Empty, ErrorBox } from "@/components/state";
 import { Badge } from "@/components/ui/badge";
 import { Card, Stat } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/info";
+import { Term } from "@/components/ui/term";
 import { DATA_MODE, post } from "@/lib/api";
 
 type Fn = {
@@ -61,7 +62,7 @@ export default function WeakTests() {
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Functions changed" value={r.functions.length} icon={FlaskConical} hint="checked one by one" />
-            <Stat label="Weak tests" value={count("unchecked")} icon={ShieldAlert} hint="run it but never notice a fault" />
+            <Stat label={<Term k="weak-test">Weak tests</Term>} value={count("unchecked")} icon={ShieldAlert} hint="run it but never notice a fault" />
             <Stat label="Well tested" value={count("checked")} icon={CheckCircle2} hint="a test fails on the broken copy" />
             <Stat label="No test runs it" value={count("untested")} icon={HelpCircle} hint="not executed by any test" />
           </div>
