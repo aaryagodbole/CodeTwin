@@ -11,6 +11,9 @@ import ast
 import hashlib
 import json
 import logging
+import os
+import shutil
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -54,6 +57,19 @@ def _changed_lines(d) -> int:
     if d.hunks:
         return max(sum(h[3] for h in d.hunks), sum(h[1] for h in d.hunks))
     return len(d.new) or len(d.old)
+
+
+def _write_atomic(file: Path, data: bytes) -> None:
+    """Write through a temporary file next to the target: a write that fails half way leaves the target as it was."""
+    target = file.resolve()
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".codetwin-")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+        shutil.copymode(target, tmp)
+        os.replace(tmp, target)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def sample_state(eng: Engine) -> dict | None:
@@ -145,11 +161,29 @@ def apply_sample(eng: Engine) -> dict:
         return _apply_sample(eng)
 
 
+def _drop_stale_record(eng: Engine) -> None:
+    """Remove a leftover record whose line is gone. One whose file cannot be read now is kept: it is the way back."""
+    record = Path(eng.cfg.state_dir) / SAMPLE_FILE
+    if not record.is_file():
+        return
+    try:
+        target = Path(eng.root) / json.loads(record.read_text())["path"]
+    except (ValueError, KeyError, TypeError):
+        record.unlink()                                  # damaged: nothing could be restored from it
+        return
+    try:
+        target.read_bytes()
+    except OSError:
+        raise ValueError(f"the file of the last sample change ({target.name}) cannot be read; bring it back, "
+                         "then undo the sample") from None
+    record.unlink()
+
+
 def _apply_sample(eng: Engine) -> dict:
     """Add one harmless line to a tested Python function. Only on a checkout with no changed source file."""
     if sample_state(eng):
         raise ValueError("a sample change is already applied; undo it first")
-    (Path(eng.cfg.state_dir) / SAMPLE_FILE).unlink(missing_ok=True)      # a leftover record whose line is gone
+    _drop_stale_record(eng)
     if any(eng.is_source(f) for f in eng.change().diff):
         raise ValueError("you already have changed source files: check your own change instead")
     for _, path, function in _targets(eng):
@@ -167,7 +201,7 @@ def _apply_sample(eng: Engine) -> dict:
         state_file.parent.mkdir(parents=True, exist_ok=True)
         state_file.write_text(json.dumps(state))               # the way back is saved before the source changes
         try:
-            file.write_bytes(new.encode("utf-8"))
+            _write_atomic(file, new.encode("utf-8"))
         except Exception:
             state_file.unlink(missing_ok=True)                   # no undo record without a changed source
             raise
@@ -201,7 +235,7 @@ def _undo_sample(eng: Engine) -> dict:
     if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != after_sha:
         raise ValueError(f"{s['path']} was edited after the sample change; undo it yourself (remove the line "
                          f"'{SAMPLE_MARK}')")
-    file.write_bytes(before.encode("utf-8"))
+    _write_atomic(file, before.encode("utf-8"))
     p.unlink()
     return {"path": s["path"]}
 
@@ -228,10 +262,10 @@ def select_for_change(eng: Engine) -> dict:
 RUN_DEADLINE = 1800     # seconds for one /api/run request in all; files not reached are reported as not run
 
 
-def _status(ok: bool, elapsed: float, limit: float, timeout: float) -> str:
+def _status(ok: bool, elapsed: float, limit: float) -> str:
     """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit ran for all of it.
-    Only the full per-file limit can be called a timeout: a shortened one (little of RUN_DEADLINE left) cannot tell."""
-    return "passed" if ok else "timeout" if limit >= timeout and elapsed >= timeout else "failed"
+    The limit may be shorter than the usual one, when little of RUN_DEADLINE is left."""
+    return "passed" if ok else "timeout" if elapsed >= limit else "failed"
 
 
 def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
@@ -252,11 +286,14 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
     tests = [known[t] for t in tests]           # from here on, only the project's own strings reach the file system
     missing = [t for t in tests if not (Path(eng.root) / t).exists()]       # recorded at the base, gone from the tree now
-    if missing:
+    if missing and len(missing) == len(set(tests)):
         raise ValueError(f"not in the working tree any more (deleted or renamed): {', '.join(missing[:3])}")
     start = time.monotonic()
     results: list[dict[str, str | bool | None]] = []
     for t in dict.fromkeys(tests):
+        if t in missing:
+            results.append({"test": t, "status": "missing", "passed": None})
+            continue
         left = RUN_DEADLINE - (time.monotonic() - start)
         if left <= 0:
             results.append({"test": t, "status": "not_run", "passed": None})
@@ -273,10 +310,10 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
             for rest in list(dict.fromkeys(tests))[len(results):]:
                 results.append({"test": rest, "status": "not_run", "passed": None})
             break
-        status = _status(ok, time.monotonic() - began, limit, timeout)
+        status = _status(ok, time.monotonic() - began, limit)
         results.append({"test": t, "status": status, "passed": ok})
     seconds = time.monotonic() - start
-    complete = all(r["status"] != "not_run" for r in results)
+    complete = all(r["status"] not in ("not_run", "missing") for r in results)
     return {"results": results, "seconds": round(seconds, 2), "complete": complete,
             "passed": complete and all(r["status"] == "passed" for r in results),
             "full_suite_seconds": run.wall if run else None}

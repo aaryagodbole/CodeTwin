@@ -237,12 +237,14 @@ export function ChangeColumns({ points, onOpen }: { points: ChangeColumn[]; onOp
   const bw = Math.min(step, Math.max(1.5, step - 2));       // 2px surface gap between columns, never wider than its slot
   const x = (i: number) => L + i * step + (step - bw) / 2;
   const y = (v: number) => T + (1 - v / maxY) * (H - T - B);
-  const [hover, setHover] = useState<number | null>(null);
+  const [pointer, setPointer] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
+  const hover = pointer ?? focus;       // leaving with the pointer must not hide the column that has keyboard focus
   const h = hover != null ? points[hover] : null;
   const color = (p: ChangeColumn) => (p.verdict === "proceed" ? "var(--accent)" : "var(--warn)");
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="Test files selected out of the suite, for each change" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="Test files selected out of the suite, for each change" onMouseLeave={() => setPointer(null)}>
         {Array.from(new Set([0, Math.round(maxY / 2), maxY])).map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--border)" />
@@ -250,8 +252,8 @@ export function ChangeColumns({ points, onOpen }: { points: ChangeColumn[]; onOp
           </g>
         ))}
         {points.map((p, i) => (
-          <g key={p.id} className="cursor-pointer outline-none" onMouseEnter={() => setHover(i)} onClick={() => onOpen?.(p.id)}
-            tabIndex={0} role="button" onFocus={() => setHover(i)} onBlur={() => setHover(null)} onKeyDown={onPress(() => onOpen?.(p.id))}
+          <g key={p.id} className="cursor-pointer outline-none" onMouseEnter={() => setPointer(i)} onClick={() => onOpen?.(p.id)}
+            tabIndex={0} role="button" onFocus={() => setFocus(i)} onBlur={() => setFocus(null)} onKeyDown={onPress(() => onOpen?.(p.id))}
             aria-label={`Decision ${p.id}: ${p.verdict}, selected ${p.ran} of ${p.total} test files${p.missed ? ", missed a needed test" : ""}. Open decision`}>
             <rect x={x(i)} y={y(p.total)} width={bw} height={Math.max(0, y(0) - y(p.total))} rx={Math.min(2, bw / 2)}
               fill="var(--muted)" opacity={hover === i ? 0.32 : 0.16} />

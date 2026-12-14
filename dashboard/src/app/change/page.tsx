@@ -13,16 +13,16 @@ import { DATA_MODE, get, post } from "@/lib/api";
 type Change = { base: string; files: { path: string; status: string; lines: number; kind: string }[]; sample: { path: string; function: string } | null };
 type Selection = { id: number | null; decision: "proceed" | "abstain"; residual_risk: number; selected: string[]; total: number; reasons: string[];
   seconds_selected: number; seconds_all: number };
-type RunResult = { results: { test: string; status: "passed" | "failed" | "timeout" | "not_run"; passed: boolean | null }[]; seconds: number;
+type RunResult = { results: { test: string; status: "passed" | "failed" | "timeout" | "not_run" | "missing"; passed: boolean | null }[]; seconds: number;
   passed: boolean; complete: boolean; full_suite_seconds: number | null };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-const STATUS_LABEL = { passed: "passed", failed: "failed", timeout: "timed out", not_run: "not run (time limit)" } as const;
+const STATUS_LABEL = { passed: "passed", failed: "failed", timeout: "timed out", not_run: "not run (time limit)", missing: "not run (file deleted or renamed)" } as const;
 
 function summary(r: RunResult): string {
   const n = (s: string) => r.results.filter((x) => x.status === s).length;
-  const parts = [n("failed") && `${n("failed")} failed`, n("timeout") && `${n("timeout")} timed out`, n("not_run") && `${n("not_run")} not run (time limit)`].filter(Boolean);
+  const parts = [n("failed") && `${n("failed")} failed`, n("timeout") && `${n("timeout")} timed out`, n("not_run") && `${n("not_run")} not run (time limit)`, n("missing") && `${n("missing")} not found`].filter(Boolean);
   return `${parts.join(", ")}: fix them before you push.`;
 }
 
@@ -50,6 +50,7 @@ export default function CheckMyChange() {
   const gen = useRef(0);
   const run = useMutation({
     mutationFn: async (v: { tests: string[]; gen: number }) => ({ gen: v.gen, result: await post<RunResult>("/run", { tests: v.tests }) }),
+    onMutate: () => setRan(null),     // a rerun never shows the previous result beside its own error
     onSuccess: (d) => { if (d.gen === gen.current) setRan(d.result); },
   });
   const reset = () => { gen.current += 1; setSel(null); setRan(null); run.reset(); qc.invalidateQueries({ queryKey: ["change"] }); };
@@ -196,7 +197,7 @@ export default function CheckMyChange() {
       </Step>
 
       {sel && (
-        <AiExplain key={`${sel.id ?? "none"}:${sel.selected.join(",")}`} page="Check my change" label="Explain in plain words"
+        <AiExplain key={`${sel.id ?? "none"}:${sel.selected.join(",")}:${run.submittedAt}:${ran ? "ran" : "not"}`} page="Check my change" label="Explain in plain words"
           question="In plain words for a developer: what did CodeTwin decide for this change, why these tests, and what should I do next? Use only this evidence."
           context={{ changed_files: c.files, decision: sel.decision, residual_risk: sel.residual_risk, selected: sel.selected,
             test_files: sel.total, reasons: sel.reasons, run: ran ? { passed: ran.passed, results: ran.results } : "not run yet" }} />

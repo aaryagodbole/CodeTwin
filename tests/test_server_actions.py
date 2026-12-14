@@ -372,11 +372,11 @@ def test_run_reports_a_status_per_file_and_stops_at_the_deadline(toy_repo: Path,
 
 def test_status_tells_a_timeout_from_a_failure() -> None:
     from codetwin.server.workflow import _status
-    assert _status(True, 1.0, 600, 600) == "passed"
-    assert _status(False, 3.0, 600, 600) == "failed"
-    assert _status(False, 600.0, 600, 600) == "timeout"
-    assert _status(False, 599.0, 600, 600) == "failed"  # near the limit is not the limit
-    assert _status(False, 1.2, 1, 600) == "failed"      # a shortened limit (little time left) cannot be called a timeout
+    assert _status(True, 1.0, 600) == "passed"
+    assert _status(False, 3.0, 600) == "failed"
+    assert _status(False, 600.0, 600) == "timeout"
+    assert _status(False, 599.0, 600) == "failed"  # near the limit is not the limit
+    assert _status(False, 1.2, 1) == "timeout"           # a shortened limit is a limit too
 
 
 def test_a_corrupt_sample_record_does_not_break_the_page(toy_repo: Path) -> None:
@@ -544,9 +544,9 @@ def test_ipv6_and_trusted_names_pass_the_origin_check(toy_repo: Path) -> None:
     main(["-C", str(toy_repo), "init"])
     hdr = {"Origin": "http://devbox.local:8000", "Host": "devbox.local:8000"}
     assert TestClient(create_app(toy_repo)).post("/api/select", headers=hdr).status_code == 403
-    assert TestClient(create_app(toy_repo, trust_host_names=True)).post("/api/select", headers=hdr).status_code != 403
+    assert TestClient(create_app(toy_repo, allowed_hosts=("devbox.local",))).post("/api/select", headers=hdr).status_code != 403
     other = {"Origin": "http://evil.example", "Host": "devbox.local:8000"}      # Origin must still equal Host
-    assert TestClient(create_app(toy_repo, trust_host_names=True)).post("/api/select", headers=other).status_code == 403
+    assert TestClient(create_app(toy_repo, allowed_hosts=("devbox.local",))).post("/api/select", headers=other).status_code == 403
 
 
 def test_a_runner_that_cannot_start_says_so_instead_of_failing_every_test(toy_repo: Path, monkeypatch) -> None:
@@ -560,3 +560,31 @@ def test_a_runner_that_cannot_start_says_so_instead_of_failing_every_test(toy_re
     monkeypatch.setattr(Python, "run_all", dead, raising=False)
     r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": ["tests/test_price.py"]})
     assert r.status_code == 400 and "no test runner configured" in r.json()["detail"]
+
+
+def test_one_deleted_test_does_not_stop_the_others(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        tests = sorted(eng.tests_now())
+    from codetwin.server import workflow
+    with Engine(toy_repo) as eng:
+        real = eng.tests_now
+        eng.tests_now = lambda: [*real(), "tests/test_gone.py"]          # still known, no longer on disk
+        out = workflow.run_tests(eng, [tests[0], "tests/test_gone.py"])
+    assert [r["status"] for r in out["results"]] == ["passed", "missing"] and out["complete"] is False
+
+
+def test_a_failed_source_write_leaves_the_file_whole(tmp_path: Path, monkeypatch) -> None:
+    import os
+
+    from codetwin.server.workflow import _write_atomic
+    f = tmp_path / "a.py"
+    f.write_text("x = 1\n")
+
+    def broken(*_):
+        raise OSError("disk full")
+    monkeypatch.setattr(os, "replace", broken)
+    with pytest.raises(OSError):
+        _write_atomic(f, b"x = 2\n")
+    assert f.read_text() == "x = 1\n" and list(tmp_path.iterdir()) == [f]
