@@ -1,0 +1,128 @@
+"""Tests for `codetwin.savings`, `codetwin savings` CLI command, and `GET /api/savings`."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from codetwin.cli import main
+from codetwin.engine import Engine
+from codetwin.evidence import model
+from codetwin.savings import savings
+
+
+def test_savings_empty_store_returns_zeros(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        assert savings(eng.store) == {
+            "decisions": 0,
+            "seconds_full": 0.0,
+            "seconds_saved": 0.0,
+            "percent_saved": 0.0,
+            "abstentions": 0,
+            "labelled": 0,
+            "missed": 0,
+            "skipped": 0,
+        }
+
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "savings", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["decisions"] == 0
+
+    assert main(["-C", str(toy_repo), "savings"]) == 0
+    out = capsys.readouterr().out.strip()
+    assert out.startswith("0 decisions · saved 0 min of 0 (0%)")
+
+
+def test_savings_after_select_and_learn_and_api_match(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from codetwin.server.app import create_app
+
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        p = toy_repo / "src/shop/price.py"
+        p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+        eng.select()
+        eng.learn()
+        direct = savings(eng.store)
+
+    assert direct["decisions"] == 1
+    assert direct["labelled"] == 1
+    assert direct["missed"] == 0
+    assert direct["skipped"] == 0
+    assert 0.0 <= direct["percent_saved"] <= 100.0
+
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "savings", "--json"]) == 0
+    cli_json = json.loads(capsys.readouterr().out)
+    assert cli_json == direct
+
+    assert main(["-C", str(toy_repo), "savings"]) == 0
+    cli_text = capsys.readouterr().out.strip()
+    assert "1 decisions · " in cli_text
+    assert "0 of 1 labelled selections missed a test" in cli_text
+
+    client = TestClient(create_app(toy_repo))
+    resp = client.get("/api/savings")
+    assert resp.status_code == 200
+    assert resp.json() == direct
+    assert client.post("/api/savings").status_code == 405
+
+
+def test_savings_counts_abstentions_misses_and_missing_runs(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    main(["-C", str(toy_repo), "init"])
+    sha_ok = "a" * 40
+    sha_missing = "b" * 40
+    with Engine(toy_repo) as eng:
+        eng.store.save_run(
+            model.TestRun(
+                sha=sha_ok,
+                durations={"tests/test_price.py": 120.0, "tests/test_other.py": 240.0},
+                wall=360.0,
+            )
+        )
+        # Decision 1: proceed, saved 240s of 360s, labelled missed=False
+        did1 = eng.store.save_decision(
+            base=sha_ok, mode="calibrated", alpha=0.05, alpha_t=0.05, threshold=0.2,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_price.py"], reasons=[],
+        )
+        eng.store.save_outcome(did1, missed=False)
+        # Decision 2: abstain, saved 0s of 360s, labelled missed=True
+        did2 = eng.store.save_decision(
+            base=sha_ok, mode="calibrated", alpha=0.05, alpha_t=0.05, threshold=0.2,
+            residual_risk=0.10, decision="abstain",
+            selected=["tests/test_price.py", "tests/test_other.py"], reasons=[],
+        )
+        eng.store.save_outcome(did2, missed=True)
+        # Decision 3: base commit has no stored test_run -> skipped
+        eng.store.save_decision(
+            base=sha_missing, mode="calibrated", alpha=0.05, alpha_t=0.05, threshold=0.2,
+            residual_risk=0.0, decision="proceed", selected=[], reasons=[],
+        )
+        got = savings(eng.store)
+
+    assert got == {
+        "decisions": 3,
+        "seconds_full": 720.0,
+        "seconds_saved": 240.0,
+        "percent_saved": 33.3,
+        "abstentions": 1,
+        "labelled": 2,
+        "missed": 1,
+        "skipped": 1,
+    }
+
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "savings"]) == 0
+    out = capsys.readouterr().out.strip()
+    assert out == (
+        "3 decisions · saved 4 min of 12 (33%) · 1 abstentions · "
+        "1 of 2 labelled selections missed a test · 1 skipped (run missing)"
+    )

@@ -32,6 +32,7 @@ the API from one process.
 | `GET /api/flaky` | Flaky tests (passed and failed on same commit), grouped by test and sorted by failures |
 | `GET /api/kg` | Code knowledge graph (`nodes`, `edges`, `stats`); `?symbols=false` omits symbol nodes |
 | `GET /api/calibration` | Observed miss rate over time against target alpha |
+| `GET /api/savings` | Test time saved across stored decisions (`seconds_full`, `seconds_saved`, `percent_saved`, `abstentions`, `labelled`, `missed`, `skipped`) |
 | `GET /api/map` | Whole-project file and test dependency map |
 | `GET /api/graph` | Impact graph for a file and line range (`?file=...&lines=...`) |
 | `GET /api/llm` | LLM explanation provider availability |
