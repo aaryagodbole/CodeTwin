@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first, bounded by `limit`) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing_cases`), backed by `Store.run_summaries()` / `views.run_summaries()`, plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
+- `codetwin decisions [--limit N] [--json|--csv]` command (`src/codetwin/commands/decisions.py`): list stored decisions newest first in terminal table, JSON, or CSV format (#53).
 - Dashboard "Check my change" page: see the change, get the tests to run and run them from the browser (`/api/change`, `/api/select`, `/api/run`, `/api/sample-change`), plus a help page with a glossary of plain-language terms, an AI explanation on each decision, and plain-word labels on the overview.
 - Hosted dashboard with real data (cloud mode): decisions, summary and calibration of `aaryagodbole/CodeTwin` come
   from CodeTwin Cloud, uploaded by the project's own CI on every pull request (OIDC); the dependency graph and impact
