@@ -63,7 +63,8 @@ on your project, so it is absent in cloud and demo mode. Side effects: `/api/run
 sample change (`POST /api/sample-change`) adds one `pass` line to a tested Python function, after its docstring, and
 takes it out again; it refuses to undo if the file was edited since. The sample works on Python projects only. One run stops after 30 minutes in all; files it did not reach are shown as
 *not run*, and a file that hit its own limit is shown as *timed out*, not *failed*. A project without a test runner
-gets the message that says how to set one.
+gets the message that says how to set one. A test run and a sample change never overlap: a second request
+while one is in progress gets HTTP 409.
 If the call stores no new decision (nothing to judge), the answer has `id: null` and the page shows no *Why these
 tests?* link. There is no authentication on `codetwin serve` yet, so run it on a trusted machine.
 

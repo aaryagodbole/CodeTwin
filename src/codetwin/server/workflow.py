@@ -19,6 +19,20 @@ from ..engine import Engine
 SAMPLE_FILE = "sample_change.json"
 SAMPLE_MARK = "pass  # CodeTwin sample change (undo it on the dashboard)"
 _SELECT_LOCK = threading.Lock()        # one /api/select at a time, so a request reads the decision it just stored
+_BUSY = threading.Lock()               # a test run and a sample change never overlap: neither works on a half-changed tree
+
+
+class Busy(RuntimeError):
+    """Another test run or sample change is in progress."""
+
+
+class _exclusive:
+    def __enter__(self) -> None:
+        if not _BUSY.acquire(blocking=False):
+            raise Busy("another test run or sample change is in progress; wait for it to finish")
+
+    def __exit__(self, *exc: object) -> None:
+        _BUSY.release()
 
 
 def _sha(text: str) -> str:
@@ -28,9 +42,16 @@ def _sha(text: str) -> str:
 def current_change(eng: Engine) -> dict:
     """The working tree's change against the recorded commit: changed source and test files with line counts."""
     ch = eng.change()
-    files = [{"path": f, "status": d.status, "lines": len(d.new) or len(d.old), "kind": "source" if eng.is_source(f)
+    files = [{"path": f, "status": d.status, "lines": _changed_lines(d), "kind": "source" if eng.is_source(f)
               else "test" if eng.lang.is_test(f) else "other"} for f, d in sorted(ch.diff.items())]
     return {"base": ch.base, "files": files, "sample": sample_state(eng)}
+
+
+def _changed_lines(d) -> int:
+    """Lines changed in one file: the larger of the lines added and the lines removed (a replacement counts once)."""
+    if d.hunks:
+        return max(sum(h[3] for h in d.hunks), sum(h[1] for h in d.hunks))
+    return len(d.new) or len(d.old)
 
 
 def sample_state(eng: Engine) -> dict | None:
@@ -113,6 +134,11 @@ def _with_sample(text: str, function: str) -> tuple[str, int] | None:
 
 
 def apply_sample(eng: Engine) -> dict:
+    with _exclusive():
+        return _apply_sample(eng)
+
+
+def _apply_sample(eng: Engine) -> dict:
     """Add one harmless line to a tested Python function. Only on a checkout with no changed source file."""
     if sample_state(eng):
         raise ValueError("a sample change is already applied; undo it first")
@@ -120,7 +146,10 @@ def apply_sample(eng: Engine) -> dict:
         raise ValueError("you already have changed source files: check your own change instead")
     for _, path, function in _targets(eng):
         file = Path(eng.root) / path
-        text = file.read_bytes().decode("utf-8")                 # bytes, not read_text: CRLF files stay CRLF
+        try:
+            text = file.read_bytes().decode("utf-8")             # bytes, not read_text: CRLF files stay CRLF
+        except (OSError, UnicodeDecodeError):
+            continue                                             # a file that is not UTF-8 is not a candidate
         made = _with_sample(text, function)
         if made is None:
             continue
@@ -140,6 +169,11 @@ def apply_sample(eng: Engine) -> dict:
 
 
 def undo_sample(eng: Engine) -> dict:
+    with _exclusive():
+        return _undo_sample(eng)
+
+
+def _undo_sample(eng: Engine) -> dict:
     """Restore the file the sample changed, only if nobody edited it since (never discards other work)."""
     p = Path(eng.cfg.state_dir) / SAMPLE_FILE
     if not p.is_file():
@@ -181,11 +215,16 @@ RUN_DEADLINE = 1800     # seconds for one /api/run request in all; files not rea
 
 
 def _status(ok: bool, elapsed: float, timeout: float) -> str:
-    """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit took the whole limit."""
-    return "passed" if ok else "timeout" if elapsed >= timeout - 1 else "failed"
+    """passed, failed or timeout. `run_all` returns a bool, and a file that hit its time limit ran for all of it."""
+    return "passed" if ok else "timeout" if elapsed >= timeout else "failed"
 
 
 def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
+    with _exclusive():
+        return _run_tests(eng, tests, timeout)
+
+
+def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
     """Run test files that CodeTwin knows (never an arbitrary path or command) with the project's runner and its own
     options, as `codetwin run` does (one file at a time through `run_all`; the mutation helper `run_tests` clears the
     options). Each file has a status (passed, failed, timeout, not_run); files left when RUN_DEADLINE is used up are

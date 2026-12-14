@@ -375,6 +375,8 @@ def test_status_tells_a_timeout_from_a_failure() -> None:
     assert _status(True, 1.0, 600) == "passed"
     assert _status(False, 3.0, 600) == "failed"
     assert _status(False, 600.0, 600) == "timeout"
+    assert _status(False, 599.0, 600) == "failed"       # near the limit is not the limit
+    assert _status(False, 0.4, 1) == "failed"           # a short limit (little time left) does not turn a failure into a timeout
 
 
 def test_a_corrupt_sample_record_does_not_break_the_page(toy_repo: Path) -> None:
@@ -388,3 +390,45 @@ def test_a_corrupt_sample_record_does_not_break_the_page(toy_repo: Path) -> None
     r = c.get("/api/change")
     assert r.status_code == 200 and r.json()["sample"] is None
     assert c.post("/api/sample-change", json={"action": "undo"}).status_code == 409   # a message, not a 500
+
+
+def test_a_run_and_a_sample_change_never_overlap(toy_repo: Path) -> None:
+    from codetwin.server import workflow
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    assert workflow._BUSY.acquire(blocking=False)                   # a run (or a sample change) is in progress
+    try:
+        busy_run = c.post("/api/run", json={"tests": ["tests/test_price.py"]})
+        busy_sample = c.post("/api/sample-change", json={"action": "apply"})
+    finally:
+        workflow._BUSY.release()
+    assert busy_run.status_code == 409 and "in progress" in busy_run.json()["detail"]
+    assert busy_sample.status_code == 409
+    assert c.post("/api/run", json={"tests": ["tests/test_price.py"]}).status_code == 200      # free again
+
+
+def test_a_file_that_is_not_utf8_does_not_stop_the_sample(toy_repo: Path, monkeypatch) -> None:
+    import subprocess
+
+    from codetwin.server import workflow
+    (toy_repo / "src/shop/odd.py").write_bytes(b"# caf\xe9\ndef f():\n    return 1\n")      # Latin-1, not UTF-8
+    ident = ["-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run(["git", "-C", str(toy_repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(toy_repo), *ident, "commit", "-qm", "odd"], check=True)
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        real = workflow._targets(eng)
+    monkeypatch.setattr(workflow, "_targets", lambda eng: [(1, "src/shop/odd.py", "f"), *real])
+    r = TestClient(create_app(toy_repo)).post("/api/sample-change", json={"action": "apply"})
+    assert r.status_code == 200 and r.json()["path"] != "src/shop/odd.py"
+
+
+def test_lines_changed_is_the_larger_side_of_the_hunks() -> None:
+    from codetwin.evidence.model import FileDiff
+    from codetwin.server.workflow import _changed_lines
+    assert _changed_lines(FileDiff("M", "a.py", hunks=[(1, 10, 1, 3)])) == 10        # 10 removed, 3 added
+    assert _changed_lines(FileDiff("M", "a.py", hunks=[(1, 2, 1, 5), (20, 0, 22, 1)])) == 6
+    assert _changed_lines(FileDiff("A", "a.py", new=[1, 2, 3])) == 3                 # no hunks: the added lines

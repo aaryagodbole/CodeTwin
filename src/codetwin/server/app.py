@@ -387,6 +387,8 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         from . import workflow
         try:
             return workflow.run_tests(eng, req.tests)
+        except workflow.Busy as e:
+            raise HTTPException(409, str(e)) from e
         except (ValueError, RuntimeError) as e:       # RuntimeError: no test runner for this project (the message says how)
             raise HTTPException(400, str(e)) from e
 
