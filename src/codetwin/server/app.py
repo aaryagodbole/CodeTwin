@@ -3,13 +3,16 @@ dashboard, each the same as a CLI command: review (like `codetwin review`, store
 tests against mutants, stores nothing) and ask (sends the page's evidence to the configured LLM, stores nothing)."""
 from __future__ import annotations
 
+import ipaddress
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -47,6 +50,15 @@ class BaseRequest(BaseModel):
 
 class WeakRequest(BaseRequest):
     timeout: int = Field(DEFAULT_TIMEOUT, ge=10, le=1800)   # seconds per test run, as `codetwin weakcheck --timeout`
+
+
+class RunRequest(BaseModel):
+    # the selector may return every test file of a project on abstention, so the limit is a guard, not a batch size
+    tests: list[str] = Field(min_length=1, max_length=10_000)
+
+
+class SampleRequest(BaseModel):
+    action: Literal["apply", "undo"]
 
 
 class ReviewRequest(BaseRequest):
@@ -132,11 +144,44 @@ def _coupled(sources: set[str], commits: list[set[str]], top: int = 10) -> list[
     return sorted(best.values(), key=lambda x: (-x["confidence"], -x["together"], x["file"]))[:top]
 
 
-def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> FastAPI:
+def _is_local_host(host: str, allowed: tuple[str, ...] = ()) -> bool:
+    """localhost or an IP address, with or without a port (IPv6 in brackets): a name an attacker's DNS cannot point
+    at this machine."""
+    try:
+        name = urlsplit("//" + host).hostname or ""
+    except ValueError:
+        return False
+    if name == "localhost" or name in {a.lower() for a in allowed}:
+        return True
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
+def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
+               allowed_hosts: tuple[str, ...] = ()) -> FastAPI:
+    """`allowed_hosts`: host names (without port) under which this server's own page may POST, besides localhost and
+    IP addresses, e.g. devbox.local or a reverse proxy's name (`serve --allow-host`)."""
     app = FastAPI(title="CodeTwin AI", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     # the Next.js dev server runs on another port during development
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-                       allow_methods=["GET", "POST"], allow_headers=["*"])
+    dev_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @app.middleware("http")
+    async def same_origin_posts(request: Request, call_next):
+        """A page open in the browser must not be able to start a selection, run tests or edit a file: a POST that
+        names an Origin is refused unless it is the dev dashboard or this server's own page, reached by an IP address
+        or localhost (a made-up host name can be pointed at 127.0.0.1 by an attacker: DNS rebinding; an IP cannot).
+        Calls with no Origin (curl, the CLI, scripts) are not browser pages and pass."""
+        origin = request.headers.get("origin")
+        if request.method == "POST" and origin and origin not in dev_origins and not (
+                origin.split("://", 1)[-1] == request.headers.get("host")
+                and _is_local_host(request.headers.get("host", ""), allowed_hosts)):
+            return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
+        return await call_next(request)
+
+    app.add_middleware(CORSMiddleware, allow_origins=dev_origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
     app.state.root = root
 
@@ -353,6 +398,46 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None) -> 
         out["changed"] = {f: len(lines) for f, lines in ctx.changed.items()}
         out["reasons"] = ctx.decision.get("reasons", [])
         return out
+
+    @app.get("/api/change")
+    def my_change(eng: Eng) -> dict:
+        """The working tree's change against the recorded commit (what `codetwin select` would judge)."""
+        from . import workflow
+        try:
+            return workflow.current_change(eng)
+        except RuntimeError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/select")
+    def select(eng: Eng) -> dict:
+        """Like `codetwin select`: decide which tests the current change needs (the decision is stored)."""
+        from . import workflow
+        try:
+            return workflow.select_for_change(eng)
+        except workflow.Busy as e:
+            raise HTTPException(409, str(e)) from e
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/run")
+    def run_selected(eng: Eng, req: RunRequest) -> dict:
+        """Like `codetwin run`: run the given test files of this project with its own test runner."""
+        from . import workflow
+        try:
+            return workflow.run_tests(eng, req.tests)
+        except workflow.Busy as e:
+            raise HTTPException(409, str(e)) from e
+        except (ValueError, RuntimeError) as e:       # RuntimeError: no test runner for this project (the message says how)
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/sample-change")
+    def sample_change(eng: Eng, req: SampleRequest) -> dict:
+        """Demo helper on a clean checkout: add one harmless line to a tested function, or take it out again."""
+        from . import workflow
+        try:
+            return workflow.apply_sample(eng) if req.action == "apply" else workflow.undo_sample(eng)
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(409, str(e)) from e
 
     @app.post("/api/weakcheck")
     def weakcheck(eng: Eng, req: WeakRequest) -> dict:
