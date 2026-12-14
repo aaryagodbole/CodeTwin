@@ -236,3 +236,14 @@ def test_runs_list_and_detail(toy_repo: Path) -> None:
     assert detail3["durations"] == {}
     assert detail3["failing"] == 0 and detail3["failing_cases"] == []
     assert detail3["latest"] is True
+
+    # Read-only `/api/runs` and `/api/runs/{sha}` use deferred read snapshots and do not block on a writer lock.
+    import sqlite3
+    writer = sqlite3.connect(toy_repo / ".codetwin" / "evidence.db", timeout=0.1)
+    writer.execute("begin immediate")
+    try:
+        assert len(c.get("/api/runs").json()) == 4
+        assert c.get(f"/api/runs/{sha2}").json()["sha"] == sha2
+    finally:
+        writer.rollback()
+        writer.close()

@@ -126,12 +126,13 @@ class Store:
         return self._tx()
 
     @contextmanager
-    def _tx(self) -> Iterator[None]:
+    def _tx(self, immediate: bool = True) -> Iterator[None]:
         """One transaction for the outermost block; nested blocks join it. Rolled back on any error."""
         if self._depth == 0:
             # immediate: take the write lock now. With WAL a deferred transaction that reads before it writes fails
             # at once (SQLITE_BUSY_SNAPSHOT) when another connection committed meanwhile, instead of waiting.
-            self.con.execute("begin immediate")
+            # Read-only queries pass immediate=False for a plain deferred snapshot without a write lock.
+            self.con.execute("begin immediate" if immediate else "begin")
         self._depth += 1
         try:
             yield
@@ -286,18 +287,18 @@ class Store:
         return [r[0] for r in self.con.execute("select r.sha from test_run t join revision r on r.id = t.revision_id "
                                                "where r.repository_id=1 order by t.recorded, t.id")]
 
-    def _run_summary_rows(self, where: str, params: tuple) -> list[dict]:
-        """Aggregate counts per run inside one snapshot so `latest` and the summary rows cannot drift."""
-        with self._tx():
+    def run_summaries(self, limit: int = 100) -> list[dict]:
+        """Per-run counts newest first, using a read-only snapshot without hydrating coverage rows."""
+        with self._tx(immediate=False):
             latest = self.latest_run_sha()
             rows = self.con.execute(
-                "select r.sha, t.wall, "  # noqa: S608 (constant SQL fragments; values bound)
+                "select r.sha, t.wall, "
                 "(select count(*) from test_result tr where tr.run_id = t.id), "
                 "(select count(*) from test_failure tf where tf.run_id = t.id), "
                 "(select count(distinct cl.file_id) from coverage_line cl where cl.run_id = t.id) "
                 "from test_run t join revision r on r.id = t.revision_id "
-                + where,
-                params,
+                "where r.repository_id = 1 order by t.recorded desc, t.id desc limit ?",
+                (limit,),
             ).fetchall()
         return [
             {
@@ -311,17 +312,40 @@ class Store:
             for sha, wall, test_files, failing, covered_files in rows
         ]
 
-    def run_summaries(self, limit: int = 100) -> list[dict]:
-        """Per-run counts newest first, without hydrating coverage rows."""
-        return self._run_summary_rows(
-            "where r.repository_id = 1 order by t.recorded desc, t.id desc limit ?",
-            (limit,),
-        )
-
-    def run_summary(self, sha: str) -> dict | None:
-        """Summary counts for one recorded run, or None when no run exists for `sha`."""
-        rows = self._run_summary_rows("where r.repository_id = 1 and r.sha = ?", (sha,))
-        return rows[0] if rows else None
+    def run_detail(self, sha: str) -> dict | None:
+        """Counts, per-test durations (None when traced without timing) and failing cases for one run, without
+        loading coverage or import lines."""
+        with self._tx(immediate=False):
+            row = self.con.execute(
+                "select t.id, t.wall, "
+                "(select count(distinct cl.file_id) from coverage_line cl where cl.run_id = t.id) "
+                "from test_run t join revision r on r.id = t.revision_id "
+                "where r.repository_id = 1 and r.sha = ?",
+                (sha,),
+            ).fetchone()
+            if not row:
+                return None
+            rid, wall, covered_files = row
+            latest = self.latest_run_sha()
+            durations = dict(self.con.execute(
+                "select e.path, tr.duration from test_result tr join code_entity e on e.id = tr.test_id "
+                "where tr.run_id = ? order by tr.ordinal",
+                (rid,),
+            ))
+            failing_cases = [r[0] for r in self.con.execute(
+                "select case_id from test_failure where run_id = ? order by ordinal",
+                (rid,),
+            )]
+        return {
+            "sha": sha,
+            "test_files": len(durations),
+            "failing": len(failing_cases),
+            "suite_seconds": wall,
+            "covered_files": covered_files,
+            "latest": sha == latest,
+            "failing_cases": failing_cases,
+            "durations": durations,
+        }
 
     def latest_run_sha(self) -> str | None:
         """The newest run that completed: an incomplete one (timeout, interrupted) is never the default base."""

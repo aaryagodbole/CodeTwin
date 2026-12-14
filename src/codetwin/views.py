@@ -53,12 +53,10 @@ def run_summaries(store: Any, limit: int = 100) -> list[dict]:
 
 def run_detail(store: Any, sha: str) -> dict | None:
     """One recorded run with `durations` sorted slowest first (null durations last) and `failing_cases`."""
-    with store._tx():
-        row = store.run_summary(sha)
-        run = store.get_run(sha) if row is not None else None
-        if row is None or run is None:
-            return None
-    durations_map: dict[str, float | None] = {t: _finite(run.durations.get(t)) for t in set(run.durations) | set(run.covered)}
+    row = store.run_detail(sha)
+    if row is None:
+        return None
+    durations_map: dict[str, float | None] = {t: _finite(s) for t, s in row["durations"].items()}
     ordered = sorted(
         durations_map.items(),
         key=lambda kv: (kv[1] is None, -(kv[1] if kv[1] is not None else 0.0), kv[0]),
@@ -66,7 +64,6 @@ def run_detail(store: Any, sha: str) -> dict | None:
     return {
         **row,
         "suite_seconds": _finite(row.get("suite_seconds")),
-        "failing_cases": list(run.failing),
         "durations": dict(ordered),
     }
 
