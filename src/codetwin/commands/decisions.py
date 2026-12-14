@@ -11,13 +11,14 @@ from ._util import engine, print_json
 
 NAME, HELP, ORDER = "decisions", "list stored decisions, newest first", 62
 
+MAX_LIMIT = 2**63 - 1
 CSV_COLUMNS = ["id", "recorded", "base", "mode", "decision", "residual_risk", "missed", "selected"]
 
 
 def _positive_int(raw: str) -> int:
     value = int(raw)
-    if value < 1:
-        raise argparse.ArgumentTypeError("must be >= 1")
+    if value < 1 or value > MAX_LIMIT:
+        raise argparse.ArgumentTypeError(f"must be between 1 and {MAX_LIMIT}")
     return value
 
 
@@ -43,10 +44,12 @@ def run(args: argparse.Namespace) -> int:
         return 0
 
     if args.csv:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(CSV_COLUMNS)
         for d in rows:
-            when = datetime.fromtimestamp(d["recorded"]).strftime("%Y-%m-%d %H:%M:%S")
+            when = datetime.fromtimestamp(d["recorded"]).astimezone().isoformat(sep=" ", timespec="seconds")
             risk = "" if d["residual_risk"] is None else f"{d['residual_risk']:.4f}"
             writer.writerow([
                 d["id"],
