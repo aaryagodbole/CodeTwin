@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleSlash, FileDiff, Play, RotateCcw, ShieldAlert, Sparkles, Terminal, Wand2, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AiExplain } from "@/components/ai-explain";
 import { ErrorBox, Loading } from "@/components/state";
 import { PageHeader } from "@/components/ui/info";
@@ -36,10 +36,16 @@ export default function CheckMyChange() {
   const change = useQuery({ queryKey: ["change"], queryFn: () => get<Change>("/change"), enabled: DATA_MODE === "live" });
   const [sel, setSel] = useState<Selection | null>(null);
   const [ran, setRan] = useState<RunResult | null>(null);
-  const reset = () => { setSel(null); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); };
+  // Each selection has a generation. A run result is kept only while its selection is still the current one, so an
+  // older run that finishes late cannot mark a newer selection as passed.
+  const gen = useRef(0);
+  const reset = () => { gen.current += 1; setSel(null); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); };
   const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
-  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}), onSuccess: (d) => { setSel(d); setRan(null); } });
-  const run = useMutation({ mutationFn: (tests: string[]) => post<RunResult>("/run", { tests }), onSuccess: setRan });
+  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}), onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); } });
+  const run = useMutation({
+    mutationFn: async (v: { tests: string[]; gen: number }) => ({ gen: v.gen, result: await post<RunResult>("/run", { tests: v.tests }) }),
+    onSuccess: (d) => { if (d.gen === gen.current) setRan(d.result); },
+  });
 
   if (DATA_MODE !== "live") return <ErrorBox error={new Error("This page needs `codetwin serve` running in your project.")} />;
   if (change.error) return <ErrorBox error={change.error} />;
@@ -134,7 +140,7 @@ export default function CheckMyChange() {
       <Step n={3} title="Run the tests" done={!!ran}>
         <div className="space-y-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => sel && run.mutate(sel.selected)} disabled={!sel || run.isPending || sel.selected.length === 0}
+            <button onClick={() => sel && run.mutate({ tests: sel.selected, gen: gen.current })} disabled={!sel || run.isPending || sel.selected.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-medium text-white disabled:opacity-50">
               <Play size={15} aria-hidden /> {run.isPending ? "Running…" : `Run ${sel ? sel.selected.length : ""} selected test file${sel?.selected.length === 1 ? "" : "s"} on this computer`}
             </button>

@@ -145,7 +145,8 @@ def select_for_change(eng: Engine) -> dict:
 
 
 def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
-    """Run test files that CodeTwin knows (never an arbitrary path or command) with the project's runner."""
+    """Run test files that CodeTwin knows (never an arbitrary path or command) with the project's runner and its own
+    options, as `codetwin run` does (`run_each`; the mutation helper `run_tests` clears the options)."""
     base = eng.store.latest_run_sha()
     run = eng.store.get_run(base) if base else None
     known = set(eng.tests_now()) | (set(run.durations) if run else set())
@@ -153,7 +154,7 @@ def run_tests(eng: Engine, tests: list[str], timeout: int = 600) -> dict:
     if unknown:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
     start = time.monotonic()
-    results = eng.lang.run_tests(Path(eng.root), list(dict.fromkeys(tests)), timeout)
+    results = eng.lang.run_each(Path(eng.root), list(dict.fromkeys(tests)), timeout)
     seconds = time.monotonic() - start
     return {"results": [{"test": t, "passed": ok} for t, ok in results.items()], "seconds": round(seconds, 2),
             "passed": all(ok is True for ok in results.values()), "full_suite_seconds": run.wall if run else None}

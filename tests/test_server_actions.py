@@ -272,3 +272,20 @@ def test_select_returns_no_id_when_it_stored_no_decision(toy_repo: Path) -> None
     second = c.post("/api/select").json()
     with Engine(toy_repo) as eng:
         assert second["id"] == eng.store.last_decision()["id"] and second["id"] != before
+
+
+def test_run_keeps_the_projects_pytest_options_like_the_cli(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    test = "tests/test_price.py"
+    assert c.post("/api/run", json={"tests": [test]}).json()["passed"] is True
+    (toy_repo / "pytest.ini").write_text("[pytest]\naddopts = -k no_such_test\n")      # selects nothing: a failed run
+    api = c.post("/api/run", json={"tests": [test]}).json()
+    assert api["passed"] == (main(["-C", str(toy_repo), "run", test]) == 0) is False   # the CLI agrees; options kept
+
+
+def test_run_accepts_a_selection_of_more_than_500_files() -> None:
+    from codetwin.server.app import RunRequest
+    assert len(RunRequest(tests=[f"tests/test_{i}.py" for i in range(1200)]).tests) == 1200

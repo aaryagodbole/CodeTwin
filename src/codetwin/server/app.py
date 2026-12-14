@@ -50,7 +50,8 @@ class WeakRequest(BaseRequest):
 
 
 class RunRequest(BaseModel):
-    tests: list[str] = Field(min_length=1, max_length=500)
+    # the selector may return every test file of a project on abstention, so the limit is a guard, not a batch size
+    tests: list[str] = Field(min_length=1, max_length=10_000)
 
 
 class SampleRequest(BaseModel):
