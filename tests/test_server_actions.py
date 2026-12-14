@@ -64,7 +64,6 @@ def test_ask_sends_the_page_evidence_and_returns_the_answer(toy_repo: Path, monk
     seen: dict = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        import json
         seen["body"] = json.loads(request.content)
         return httpx.Response(200, json={"choices": [{"message": {"content": " Two tests ran. "}}]})
 

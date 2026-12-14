@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import logging
 import threading
 import time
 from pathlib import Path
@@ -17,6 +18,7 @@ from pathlib import Path
 from ..engine import Engine
 
 SAMPLE_FILE = "sample_change.json"
+log = logging.getLogger(__name__)
 SAMPLE_MARK = "pass  # CodeTwin sample change (undo it on the dashboard)"
 _SELECT_LOCK = threading.Lock()        # one /api/select at a time, so a request reads the decision it just stored
 _BUSY = threading.Lock()               # a test run and a sample change never overlap: neither works on a half-changed tree
@@ -244,10 +246,11 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
     not run, and `complete` says whether every file was reached."""
     base = eng.store.latest_run_sha()
     run = eng.store.get_run(base) if base else None
-    known = set(eng.tests_now()) | (set(run.durations) if run else set())
+    known = {k: k for k in set(eng.tests_now()) | (set(run.durations) if run else set())}
     unknown = [t for t in tests if t not in known]
     if unknown:
         raise ValueError(f"not a test file of this project: {', '.join(unknown[:3])}")
+    tests = [known[t] for t in tests]           # from here on, only the project's own strings reach the file system
     missing = [t for t in tests if not (Path(eng.root) / t).exists()]       # recorded at the base, gone from the tree now
     if missing:
         raise ValueError(f"not in the working tree any more (deleted or renamed): {', '.join(missing[:3])}")
@@ -265,7 +268,8 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
         except Exception as e:           # the runner itself broke
             if not results:
                 raise RuntimeError(f"the test runner could not run {t}: {e}") from e       # nothing ran: say why (400)
-            results.append({"test": t, "status": "failed", "passed": False, "error": str(e)})   # keep what ran
+            log.exception("the test runner failed on %s", t)             # the detail stays on this machine's terminal
+            results.append({"test": t, "status": "failed", "passed": False})   # keep what ran
             for rest in list(dict.fromkeys(tests))[len(results):]:
                 results.append({"test": rest, "status": "not_run", "passed": None})
             break
