@@ -85,6 +85,30 @@ def _insertion(text: str, function: str) -> tuple[int, str] | None:
     return None
 
 
+def _with_sample(text: str, function: str) -> tuple[str, int] | None:
+    """The file text with the sample line added to `function`, and the line it went to. The result is parsed again and
+    must hold the `pass` as a statement of that function, so an insertion that would land in a signature or between
+    a decorator and its `def` is refused (None) before anything is written. Line endings of the file are kept."""
+    spot = _insertion(text, function)
+    if spot is None:
+        return None
+    line, indent = spot
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    if line - 1 >= len(lines) and lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += nl                                  # the file ends without a newline right after the docstring
+    lines.insert(line - 1, f"{indent}{SAMPLE_MARK}{nl}")
+    new = "".join(lines)
+    try:
+        tree = ast.parse(new)
+    except SyntaxError:
+        return None
+    fn = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == function), None)
+    if fn is None or not any(isinstance(s, ast.Pass) and s.lineno == line for s in fn.body):
+        return None
+    return new, line
+
+
 def apply_sample(eng: Engine) -> dict:
     """Add one harmless line to a tested Python function. Only on a checkout with no changed source file."""
     if sample_state(eng):
@@ -93,18 +117,20 @@ def apply_sample(eng: Engine) -> dict:
         raise ValueError("you already have changed source files: check your own change instead")
     for _, path, function in _targets(eng):
         file = Path(eng.root) / path
-        text = file.read_text(encoding="utf-8")
-        spot = _insertion(text, function)
-        if spot is None:
+        text = file.read_bytes().decode("utf-8")                 # bytes, not read_text: CRLF files stay CRLF
+        made = _with_sample(text, function)
+        if made is None:
             continue
-        line, indent = spot
-        lines = text.splitlines(keepends=True)
-        lines.insert(line - 1, f"{indent}{SAMPLE_MARK}\n")
-        new = "".join(lines)
-        file.write_text(new, encoding="utf-8")
+        new, line = made
         state = {"path": path, "function": function, "line": line, "before": text, "after_sha": _sha(new)}
-        Path(eng.cfg.state_dir).mkdir(parents=True, exist_ok=True)
-        (Path(eng.cfg.state_dir) / SAMPLE_FILE).write_text(json.dumps(state))
+        state_file = Path(eng.cfg.state_dir) / SAMPLE_FILE
+        state_file.parent.mkdir(parents=True, exist_ok=True)
+        state_file.write_text(json.dumps(state))               # the way back is saved before the source changes
+        try:
+            file.write_bytes(new.encode("utf-8"))
+        except Exception:
+            state_file.unlink(missing_ok=True)                   # no undo record without a changed source
+            raise
         return {"path": path, "function": function, "line": line}
     raise ValueError("no Python function that a recorded test runs was found (the sample change works on Python "
                      "projects only); run `codetwin record` first")
@@ -117,10 +143,10 @@ def undo_sample(eng: Engine) -> dict:
         raise ValueError("no sample change to undo")
     s = json.loads(p.read_text())
     file = Path(eng.root) / s["path"]
-    if not file.is_file() or _sha(file.read_text(encoding="utf-8")) != s["after_sha"]:
+    if not file.is_file() or _sha(file.read_bytes().decode("utf-8", errors="replace")) != s["after_sha"]:
         raise ValueError(f"{s['path']} was edited after the sample change; undo it yourself (remove the line "
                          f"'{SAMPLE_MARK}')")
-    file.write_text(s["before"], encoding="utf-8")
+    file.write_bytes(s["before"].encode("utf-8"))
     p.unlink()
     return {"path": s["path"]}
 
@@ -135,7 +161,7 @@ def select_for_change(eng: Engine) -> dict:
     stored = last.get("id") is not None and last.get("id") != before
     out = d.to_dict()
     out["id"] = last["id"] if stored else None
-    candidates = (sorted((last.get("scores") or {}).keys()) if stored else []) or sorted(d.selected)
+    candidates = eng.change().tests                      # every test the decision could choose, whatever was stored
     out["total"] = len(candidates)
     run = eng.store.get_run(eng.store.latest_run_sha() or "")
     dur = run.durations if run else {}

@@ -289,3 +289,54 @@ def test_run_keeps_the_projects_pytest_options_like_the_cli(toy_repo: Path) -> N
 def test_run_accepts_a_selection_of_more_than_500_files() -> None:
     from codetwin.server.app import RunRequest
     assert len(RunRequest(tests=[f"tests/test_{i}.py" for i in range(1200)]).tests) == 1200
+
+
+def test_sample_is_refused_where_the_line_would_break_the_signature_or_decorator() -> None:
+    import ast
+    from codetwin.server.workflow import _with_sample
+    ok = _with_sample('def f(a):\n    """Doc."""\n    return a\n', "f")
+    assert ok is not None and ast.parse(ok[0])
+    assert _with_sample("def f(a,\n      b): return a\n", "f") is None                 # inside a signature
+    assert _with_sample("import functools\n@functools.cache\ndef f(): return 1\n", "f") is None   # after a decorator
+    assert _with_sample('def f(a):\n    """Doc."""', "f") is not None                  # no newline at the end of file
+
+
+def test_sample_apply_and_undo_keep_crlf_bytes(toy_repo: Path) -> None:
+    import subprocess
+    price = toy_repo / "src/shop/price.py"
+    price.write_bytes(price.read_bytes().replace(b"\n", b"\r\n"))
+    subprocess.run(["git", "-C", str(toy_repo), "commit", "-qam", "crlf"], check=True)
+    original = price.read_bytes()
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    path = toy_repo / c.post("/api/sample-change", json={"action": "apply"}).json()["path"]
+    if path == price:
+        assert b"\r\n" in path.read_bytes() and b"\n" not in path.read_bytes().replace(b"\r\n", b"")
+    assert c.post("/api/sample-change", json={"action": "undo"}).status_code == 200
+    assert price.read_bytes() == original                                                # exact bytes back
+
+
+def test_a_failed_state_write_leaves_the_source_unchanged(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        state_file = Path(eng.cfg.state_dir) / "sample_change.json"
+    state_file.mkdir(parents=True, exist_ok=True)                 # a directory where the undo record belongs
+    before = {p: p.read_bytes() for p in (toy_repo / "src").rglob("*.py")}
+    r = TestClient(create_app(toy_repo), raise_server_exceptions=False).post("/api/sample-change", json={"action": "apply"})
+    assert r.status_code >= 400
+    assert {p: p.read_bytes() for p in (toy_repo / "src").rglob("*.py")} == before
+
+
+def test_a_tests_only_change_counts_every_candidate_test(toy_repo: Path) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        every = len(eng.change().tests)
+    t = toy_repo / "tests/test_price.py"
+    t.write_text(t.read_text() + "\n# touched\n")
+    sel = TestClient(create_app(toy_repo)).post("/api/select").json()
+    assert sel["total"] == every and every >= 2                  # not "1 of 1": the whole suite is the candidate set
+    assert sel["seconds_all"] >= sel["seconds_selected"]

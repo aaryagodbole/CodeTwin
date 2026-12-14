@@ -41,7 +41,11 @@ export default function CheckMyChange() {
   const gen = useRef(0);
   const reset = () => { gen.current += 1; setSel(null); setRan(null); qc.invalidateQueries({ queryKey: ["change"] }); };
   const sample = useMutation({ mutationFn: (action: "apply" | "undo") => post("/sample-change", { action }), onSuccess: reset });
-  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}), onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); } });
+  // Asking again drops the old selection at once, so it cannot be run while the new one is pending or after it failed.
+  const pick = useMutation({ mutationFn: () => post<Selection>("/select", {}),
+    onMutate: () => { gen.current += 1; setSel(null); setRan(null); },
+    onSuccess: (d) => { gen.current += 1; setSel(d); setRan(null); } });
+  const [copy, setCopy] = useState<"idle" | "ok" | "failed">("idle");
   const run = useMutation({
     mutationFn: async (v: { tests: string[]; gen: number }) => ({ gen: v.gen, result: await post<RunResult>("/run", { tests: v.tests }) }),
     onSuccess: (d) => { if (d.gen === gen.current) setRan(d.result); },
@@ -52,7 +56,9 @@ export default function CheckMyChange() {
   if (!change.data) return <Loading />;
   const c = change.data;
   const source = c.files.filter((f) => f.kind === "source");
-  const cmd = sel ? `codetwin run ${sel.selected.join(" ")}` : "codetwin select && codetwin run";
+  // POSIX shell quoting: a path with a space or a quote stays one argument.
+  const q = (p: string) => (/^[\w@%+=:,./-]+$/.test(p) ? p : `'${p.replace(/'/g, `'\\''`)}'`);
+  const cmd = sel ? `codetwin run ${sel.selected.map(q).join(" ")}` : "codetwin select && codetwin run";
 
   return (
     <div className="space-y-5">
@@ -161,7 +167,9 @@ export default function CheckMyChange() {
             <div className="rounded-xl border border-border p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold"><Terminal size={14} aria-hidden /> In your terminal</p>
               <code className="mt-2 block overflow-x-auto whitespace-nowrap rounded-lg bg-card-2 px-2 py-1.5 text-xs">{cmd}</code>
-              <button onClick={() => navigator.clipboard?.writeText(cmd)} className="mt-1.5 text-xs text-accent hover:underline">Copy</button>
+              <button onClick={async () => { try { await navigator.clipboard.writeText(cmd); setCopy("ok"); } catch { setCopy("failed"); } }}
+                className="mt-1.5 text-xs text-accent hover:underline">{copy === "ok" ? "Copied" : "Copy"}</button>
+              {copy === "failed" && <p className="mt-1 text-xs text-bad-ink">Could not copy: select the command above and copy it by hand.</p>}
             </div>
             <div className="rounded-xl border border-border p-3 text-xs">
               <p className="font-semibold">On GitHub (CI)</p>
@@ -172,7 +180,7 @@ export default function CheckMyChange() {
       </Step>
 
       {sel && (
-        <AiExplain page="Check my change" label="Explain in plain words"
+        <AiExplain key={`${sel.id ?? "none"}:${sel.selected.join(",")}`} page="Check my change" label="Explain in plain words"
           question="In plain words for a developer: what did CodeTwin decide for this change, why these tests, and what should I do next? Use only this evidence."
           context={{ changed_files: c.files, decision: sel.decision, residual_risk: sel.residual_risk, selected: sel.selected,
             test_files: sel.total, reasons: sel.reasons, run: ran ? { passed: ran.passed, results: ran.results } : "not run yet" }} />

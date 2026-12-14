@@ -113,7 +113,7 @@ export default function Overview() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Latest residual risk" action={<Info align="end">Risk left: the estimated chance that a test this change affects was skipped. Lower is safer. Above the target (10%), CodeTwin abstains and asks for more tests instead of guessing.</Info>}>
+        <Card title="Latest residual risk" action={<Info align="end">Risk left: the estimated chance that a test this change affects was skipped. Lower is safer. Above the target ({latest?.alpha != null ? fmtPct(latest.alpha) : "you set"}), CodeTwin abstains and asks for more tests instead of guessing.</Info>}>
           {decisionState ?? (<>
             {/* The target this decision was made with (its recorded alpha), not today's configuration. */}
             <RiskGauge value={latest ? (latest.residual_risk ?? null) : null} target={latest ? latest.alpha : null} />
@@ -136,8 +136,8 @@ export default function Overview() {
           <Stat label={<Term k="recorded-commit" align="start">Recorded commit</Term>} value={<code className="text-xl">{s.recorded_commit?.slice(0, 8) ?? "none"}</code>}
             hint={`${s.test_files} test files`} icon={GitCommit} />
           {suiteAll ? (
-            <Stat label={<>Test runs saved <Info>Over every checked change: test files CodeTwin left out, out of all the test files that existed at each change. History replay shows it change by change.</Info></>}
-              value={`${Math.round((1 - ranAll / suiteAll) * 100)}%`} hint={`${suiteAll - ranAll} of ${suiteAll} test-file runs skipped`} icon={Zap} />
+            <Stat label={<>Test runs saved <Info>Over every checked change: test files CodeTwin left out, out of the candidate test files it considered at each change (a test that was renamed can count twice). History replay shows it change by change.</Info></>}
+              value={`${Math.round((1 - ranAll / suiteAll) * 100)}%`} hint={`${suiteAll - ranAll} of ${suiteAll} candidate test-file runs skipped`} icon={Zap} />
           ) : (
             <Stat label={<>Test files skipped <Info>Average share of test files left out of a run, over the latest decisions made against the current recording. An estimate of effort saved; it assumes similar test durations.</Info></>}
               value={decisions.error ? "error" : !decisions.data ? "…" : avgSkipped == null ? "–" : `${(avgSkipped * 100).toFixed(0)}%`}
