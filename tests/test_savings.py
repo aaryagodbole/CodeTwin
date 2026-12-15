@@ -126,3 +126,35 @@ def test_savings_counts_abstentions_misses_and_missing_runs(
         "3 decisions · saved 4 min of 12 (33%) · 1 abstentions · "
         "1 of 2 labelled selections missed a test · 1 skipped (run missing)"
     )
+
+
+def test_savings_includes_more_than_1000_decisions(toy_repo: Path) -> None:
+    """All stored decisions are included in totals rather than silently truncating at 1,000."""
+    main(["-C", str(toy_repo), "init"])
+    sha = "c" * 40
+    with Engine(toy_repo) as eng:
+        eng.store.save_run(
+            model.TestRun(
+                sha=sha,
+                durations={"tests/test_price.py": 10.0, "tests/test_other.py": 30.0},
+                wall=40.0,
+            )
+        )
+        with eng.store._tx():
+            rev = eng.store._revision(sha)
+            tid = eng.store._entity("tests/test_price.py")
+            for i in range(1, 1006):
+                eng.store.con.execute(
+                    "insert into decision (id, recorded, base_revision_id, mode, alpha, alpha_t, threshold, "
+                    "residual_risk, verdict) values (?,?,?,?,?,?,?,?,?)",
+                    (i, float(i), rev, "calibrated", 0.05, 0.05, 0.2, 0.01, "proceed"),
+                )
+                eng.store.con.execute("insert into decision_selection values (?,?)", (i, tid))
+        got = savings(eng.store)
+        limited = savings(eng.store, limit=10)
+
+    assert got["decisions"] == 1005
+    assert got["seconds_full"] == 40200.0
+    assert got["seconds_saved"] == 30150.0
+    assert got["percent_saved"] == 75.0
+    assert limited["decisions"] == 10

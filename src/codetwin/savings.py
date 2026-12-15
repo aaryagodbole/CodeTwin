@@ -4,14 +4,15 @@ from __future__ import annotations
 from typing import Any
 
 
-def savings(store: Any, limit: int = 1000) -> dict:
-    """Test-time savings and outcome summary across stored decisions.
+def savings(store: Any, limit: int | None = None) -> dict:
+    """Test-time savings and outcome summary across stored decisions (all stored decisions by default).
 
     For each decision, compares full recorded suite time (`durations` of its base run) against the durations of
     `selected` tests. Decisions whose base run is missing from the store are counted in `skipped` and left out of the
     duration totals.
     """
-    rows = store.decisions(limit)
+    n = store.counts()["decisions"] if limit is None else limit
+    rows = store.decisions(n) if n > 0 else []
     durations_by_sha: dict[str, dict[str, float] | None] = {}
     seconds_full = 0.0
     seconds_saved = 0.0
