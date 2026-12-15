@@ -162,3 +162,37 @@ def test_savings_includes_more_than_1000_decisions(toy_repo: Path) -> None:
     assert limited["decisions"] == 10
     assert negative["decisions"] == 0
     assert zero["decisions"] == 0
+
+
+def test_savings_reads_consistent_snapshot_under_writer_lock(toy_repo: Path) -> None:
+    """`savings()` uses a deferred read snapshot so an active WAL writer does not block or leak uncommitted rows."""
+    import sqlite3
+
+    main(["-C", str(toy_repo), "init"])
+    sha = "d" * 40
+    with Engine(toy_repo) as eng:
+        eng.store.save_run(
+            model.TestRun(
+                sha=sha,
+                durations={"tests/test_price.py": 10.0, "tests/test_other.py": 30.0},
+                wall=40.0,
+            )
+        )
+        eng.store.save_decision(
+            base=sha, mode="calibrated", alpha=0.05, alpha_t=0.05, threshold=0.2,
+            residual_risk=0.01, decision="proceed", selected=["tests/test_price.py"], reasons=[],
+        )
+
+        writer = sqlite3.connect(eng.store.path, timeout=0.1)
+        writer.execute("begin immediate")
+        try:
+            # Uncommitted run modification in another connection must not block or leak into savings().
+            writer.execute("update test_result set duration = 999.0")
+            got = savings(eng.store)
+        finally:
+            writer.rollback()
+            writer.close()
+
+    assert got["decisions"] == 1
+    assert got["seconds_full"] == 40.0
+    assert got["seconds_saved"] == 30.0

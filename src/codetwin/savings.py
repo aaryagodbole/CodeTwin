@@ -11,8 +11,15 @@ def savings(store: Any, limit: int | None = None) -> dict:
     `selected` tests. Decisions whose base run is missing from the store are counted in `skipped` and left out of the
     duration totals.
     """
-    rows = store.decisions(limit) if limit is None or limit > 0 else []
     durations_by_sha: dict[str, dict[str, float] | None] = {}
+    if limit is not None and limit <= 0:
+        rows = []
+    else:
+        with store._tx(immediate=False):
+            rows = store.decisions(limit)
+            for base in {d["base"] for d in rows}:
+                durations_by_sha[base] = store.durations(base) if store.run_returncode(base) is not None else None
+
     seconds_full = 0.0
     seconds_saved = 0.0
     skipped = 0
@@ -29,10 +36,7 @@ def savings(store: Any, limit: int | None = None) -> dict:
             if m is True:
                 missed += 1
 
-        base = d["base"]
-        if base not in durations_by_sha:
-            durations_by_sha[base] = store.durations(base) if store.run_returncode(base) is not None else None
-        run_durations = durations_by_sha[base]
+        run_durations = durations_by_sha[d["base"]]
         if run_durations is None:
             skipped += 1
             continue
