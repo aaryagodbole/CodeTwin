@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from . import __version__, report
+from . import __version__, report, views
 from .selection import OUTPUT_SCHEMA
 
 REPORT_SCHEMA = "codetwin.report/v1"
@@ -160,6 +160,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
                  "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1)} if in_actions else
                 {"source": "cli", "id": _cli_run_id(head, decision), "attempt": 1})
     missed = detail.get("missed") if detail else None
+    numbers = views.run_numbers(run) if run else {"test_files": None, "suite_seconds": None}
     return {
         "schema": REPORT_SCHEMA,
         "engine": {"version": __version__, "output_schema": int(decision.get("schema") or OUTPUT_SCHEMA)},
@@ -176,8 +177,8 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             # these as `codetwin serve` does (alpha_t, test_files, suite_seconds) instead of guessing them.
             # The stored state is unclamped (AdaptiveLevel.update); the level a decision uses is clamped to [0, 1].
             "alpha_t": _level(detail.get("alpha_t")) if detail else None,
-            "test_files": len(durations) if run else None,
-            "suite_seconds": _finite(run.wall) if run else None,
+            "test_files": numbers["test_files"],
+            "suite_seconds": numbers["suite_seconds"],
             "threshold": _finite(decision.get("threshold")),
             "mode": decision.get("mode") or "",
             "selected": sorted(selected),

@@ -392,3 +392,31 @@ def test_report_clamps_the_adaptive_level() -> None:
     """The stored adaptive level drifts past 0 or 1 after many misses or none; the cloud accepts only [0, 1]."""
     assert push._level(-0.008) == 0.0 and push._level(1.3) == 1.0 and push._level(0.07) == 0.07
     assert push._level(None) is None and push._level(math.inf) is None
+
+
+def test_report_counts_traced_test_without_timing(toy_repo: Path) -> None:
+    """`build_report` uses `views.run_numbers()` so traced tests with no duration match the local API count."""
+    from codetwin import views
+    from codetwin.cli import main
+    from codetwin.evidence import model
+
+    main(["-C", str(toy_repo), "init"])
+    sha = "a" * 40
+    with Engine(toy_repo) as eng:
+        eng.store.save_run(model.TestRun(
+            sha=sha,
+            durations={"tests/test_price.py": 0.2},
+            covered={"tests/test_price.py": {"src/shop/price.py": [1]},
+                     "tests/test_traced_only.py": {"src/shop/price.py": [2]}},
+            wall=0.5,
+        ))
+        eng.store.save_decision(
+            base=sha, mode="calibrated", alpha=0.05, alpha_t=0.05, threshold=0.5,
+            residual_risk=0.01, decision="proceed", selected=["tests/test_price.py"], reasons=[],
+        )
+        decision = {
+            "decision": "proceed", "residual_risk": 0.01,
+            "selected": ["tests/test_price.py"], "mode": "calibrated", "threshold": 0.5, "reasons": [],
+        }
+        uploaded = push.build_report(eng, decision, env={}, repository="acme/shop")["decision"]
+        assert uploaded["test_files"] == views.summary(eng)["test_files"] == 2

@@ -112,6 +112,20 @@ export interface FlakyTest {
   last_sha: string;
 }
 
+export interface RunSummary {
+  sha: string;
+  test_files: number;
+  failing: number;
+  suite_seconds: number | null;
+  covered_files: number;
+  latest: boolean;
+}
+
+export interface RunDetail extends RunSummary {
+  failing_cases: string[];
+  durations: Record<string, number | null>;
+}
+
 export type KgNodeKind = "repository" | "file" | "test" | "symbol" | "unknown";
 export type KgEdgeKind = "contains" | "defines" | "imports" | "covers" | "co_changes" | "unresolved";
 

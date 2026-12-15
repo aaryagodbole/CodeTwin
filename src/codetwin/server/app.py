@@ -211,6 +211,19 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
             raise HTTPException(404, f"decision {decision_id} not found")
         return d
 
+    @app.get("/api/runs")
+    def runs(eng: Eng, limit: int = Query(100, ge=1, le=1000)) -> list[dict]:
+        """Recorded test runs, newest first (`covered_files` counts distinct source files in per-test coverage)."""
+        return views.run_summaries(eng.store, limit)
+
+    @app.get("/api/runs/{sha}")
+    def run_detail(eng: Eng, sha: str) -> dict:
+        """One recorded test run with `durations` sorted slowest first and `failing_cases`."""
+        d = views.run_detail(eng.store, sha)
+        if d is None:
+            raise HTTPException(404, f"run {sha} not found")
+        return d
+
     @app.get("/api/flaky")
     def flaky(eng: Eng) -> list[dict]:
         """Flaky tests (passed and failed on the same commit), grouped by test and sorted by total failures."""
