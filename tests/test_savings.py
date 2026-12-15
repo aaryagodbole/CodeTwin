@@ -152,9 +152,13 @@ def test_savings_includes_more_than_1000_decisions(toy_repo: Path) -> None:
                 eng.store.con.execute("insert into decision_selection values (?,?)", (i, tid))
         got = savings(eng.store)
         limited = savings(eng.store, limit=10)
+        negative = savings(eng.store, limit=-1)
+        zero = savings(eng.store, limit=0)
 
     assert got["decisions"] == 1005
     assert got["seconds_full"] == 40200.0
     assert got["seconds_saved"] == 30150.0
     assert got["percent_saved"] == 75.0
     assert limited["decisions"] == 10
+    assert negative["decisions"] == 0
+    assert zero["decisions"] == 0
