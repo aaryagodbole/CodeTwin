@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- MCP tool `list_decisions(limit=10)` (`#56`, `src/codetwin/mcp_tools/list_decisions.py`): returns recent stored decisions (newest first, `limit` clamped to `1..100`) with summary counts of verdicts and labelled misses.
 - Minutes-saved report (`#55`): `src/codetwin/savings.py`, `codetwin savings [--json]` command, and `GET /api/savings` endpoint reporting test time saved across stored decisions plus abstention, miss, and skipped counts.
 - Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first, bounded by `limit`) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing_cases`), backed by `Store.run_summaries()` / `views.run_summaries()`, plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
 - `codetwin decisions [--limit N] [--json|--csv]` command (`src/codetwin/commands/decisions.py`): list stored decisions newest first in terminal table, JSON, or CSV format (#53).

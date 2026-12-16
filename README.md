@@ -215,7 +215,7 @@ sends the decision report to CodeTwin Cloud. The job needs `permissions: id-toke
 secret), a failed upload only warns, and what is sent is listed in [docs/data-policy.md](docs/data-policy.md).
 
 **AI coding agents (MCP)** – `codetwin-mcp` exposes `verify_change`, `get_impact`, `get_graph`,
-`recommend_tests` and `explain_decision`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
+`recommend_tests`, `explain_decision` and `list_decisions`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
 
 ## Project structure
 
