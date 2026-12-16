@@ -515,6 +515,7 @@ class Generic(Language):
                 self._setup(self.root / pdir, self.runner_for(pdir), timeout)  # type: ignore[arg-type]
             except subprocess.TimeoutExpired:
                 run.returncode = "timeout"
+                run.unrun += runnable          # none of them ran: no outcome to record for any
                 run.notes.append(f"{self.name}: the runner's setup command in {pdir or '.'} did not finish within {timeout}s")
                 return run
         workers = max(1, int(self.opts.get("workers", 1)))

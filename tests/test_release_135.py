@@ -119,3 +119,16 @@ def test_a_hanging_setup_command_gives_an_incomplete_run(tmp_path: Path, monkeyp
     monkeypatch.setattr(Generic, "_setup", hang)
     run = lang.run_suite("a" * 40, ["t1"])
     assert run.incomplete and "setup command" in run.notes[0]
+    assert run.unrun == ["t1"] and run.failing == []
+
+
+def test_sync_git_commands_ignore_an_inherited_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from codetwin.crossrepo.sources import _git
+
+    mine, other = tmp_path / "mine", tmp_path / "other"
+    for d in (mine, other):
+        subprocess.run(["git", "init", "-q", str(d)], check=True)
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    out = _git(["rev-parse", "--show-toplevel"], cwd=mine)
+    assert Path(out.stdout.strip()).resolve() == mine.resolve()

@@ -25,6 +25,7 @@ does not sync for pull requests from forks, whose `.codetwin.toml` could name an
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -137,8 +138,16 @@ def connected(cfg: Any) -> list[Source]:
     return out
 
 
+# Variables that point git at a repository regardless of `cwd`. A git hook exports them, and with them set the fetch
+# and `reset --hard` of a sync would act on that repository instead of the cached copy.
+_GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR",
+                 "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
+
+
 def _git(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subprocess.CompletedProcess:
-    return subprocess.run([*_GIT, *args], cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
+    env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION}
+    return subprocess.run([*_GIT, *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout,
+                          check=False)
 
 
 def _origin(path: Path) -> str | None:
