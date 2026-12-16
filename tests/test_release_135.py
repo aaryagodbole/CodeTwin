@@ -1,0 +1,79 @@
+"""Regression tests for the findings on the dev -> main release (#135)."""
+from __future__ import annotations
+
+import math
+import subprocess
+from pathlib import Path
+
+import httpx
+import pytest
+
+from codetwin import views
+from codetwin.crossrepo.sources import Source, url_problem
+from codetwin.llm.providers import LLMClient, LLMError, Settings
+
+
+@pytest.mark.parametrize("value", [math.inf, -math.inf, math.nan])
+def test_non_finite_numbers_become_null(value: float) -> None:
+    assert views.decision_row({"threshold": value})["threshold"] is None
+
+
+@pytest.mark.parametrize("url", ["ssh://[bad", "https://", "ssh:///repo.git", "https://host:notaport/r.git"])
+def test_malformed_repository_urls_are_refused(url: str) -> None:
+    assert url_problem(url)
+
+
+def test_cached_copy_is_available_only_for_the_url_it_was_cloned_from(tmp_path: Path) -> None:
+    copy = tmp_path / "web"
+    copy.mkdir()
+    url = "https://example.com/acme/web.git"
+    src = Source("web", copy, url=url)
+    assert not src.available                                   # a folder that is not a clone
+    subprocess.run(["git", "init", "-q", str(copy)], check=True)
+    subprocess.run(["git", "-C", str(copy), "remote", "add", "origin", url], check=True)
+    assert src.available
+    assert not Source("web", copy, url="https://example.com/acme/other.git").available
+    assert Source("web", copy).available                       # a path entry needs no clone
+
+
+def _client(base_url: str, seen: list[str]) -> LLMClient:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json={"choices": []})
+
+    settings = Settings(provider="custom", fallback="", model="m", base_url=base_url)
+    return LLMClient(settings, env={"CODETWIN_LLM_API_KEY": "test-key"}, transport=httpx.MockTransport(handler))
+
+
+def test_api_key_is_not_sent_over_plain_http() -> None:
+    seen: list[str] = []
+    with pytest.raises(LLMError, match="without TLS"):
+        _client("http://llm.example.com/v1", seen).chat([])
+    assert seen == []
+
+
+@pytest.mark.parametrize("base_url", ["https://llm.example.com/v1", "http://localhost:8000/v1", "http://127.0.0.1:8000/v1"])
+def test_api_key_is_sent_over_https_and_to_localhost(base_url: str) -> None:
+    seen: list[str] = []
+    _client(base_url, seen).chat([])
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize(("ok", "incomplete"), [(None, True), (False, False), (True, False)])
+def test_a_timed_out_test_file_makes_the_run_incomplete(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                       ok: bool | None, incomplete: bool) -> None:
+    from codetwin.lang.generic import Generic
+
+    lang = object.__new__(Generic)
+    lang.root, lang.opts = tmp_path, {}
+
+    class _Runner:
+        def parallel_safe(self) -> bool:
+            return True
+
+    monkeypatch.setattr(Generic, "runner_for", lambda self, *a, **k: _Runner())
+    monkeypatch.setattr(Generic, "project_dir", lambda self, t: "")
+    monkeypatch.setattr(Generic, "_setup", lambda self, *a: None)
+    monkeypatch.setattr(Generic, "is_test", lambda self, f: False)
+    monkeypatch.setattr(Generic, "_run_one", lambda self, t, *a: (t, 0.1, ok, {"src/a": {1}}))
+    assert lang.run_suite("a" * 40, ["t1"]).incomplete is incomplete

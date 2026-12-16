@@ -50,7 +50,11 @@ class Source:
 
     @property
     def available(self) -> bool:
-        return self.error is None and self.path is not None and self.path.is_dir()
+        if self.error is not None or self.path is None or not self.path.is_dir():
+            return False
+        # a cached copy counts only while it is a clone of the configured url (not of an earlier one); `.git` is
+        # required first, or git would answer for the project that contains the cache folder
+        return self.url is None or ((self.path / ".git").exists() and _origin(self.path) == self.url)
 
     def missing(self) -> str:
         """The unknown to report when the files are not there."""
@@ -66,7 +70,16 @@ def url_problem(url: str) -> str | None:
     """Why a URL is not accepted, or None."""
     if not url or url != url.strip() or url.startswith("-") or any(c in url for c in "\n\r\t "):
         return "the url is empty, starts with '-' or contains whitespace"
-    userinfo = urlsplit(url).netloc.rpartition("@")[0] if url.startswith(("https://", "ssh://")) else ""
+    userinfo = ""
+    if url.startswith(("https://", "ssh://")):
+        try:
+            parts = urlsplit(url)
+            host, _ = parts.hostname, parts.port
+        except ValueError:
+            return "the url cannot be parsed"
+        if not host:
+            return "the url has no host"
+        userinfo = parts.netloc.rpartition("@")[0]
     # https carries no user at all (a token is often given as the user name); ssh may name a user, never a password.
     if (url.startswith("https://") and userinfo) or ":" in userinfo:
         return "the url contains a user name, password or token; use git's credential helper or an SSH key instead"
@@ -129,7 +142,7 @@ def _git(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
 
 
 def _origin(path: Path) -> str | None:
-    r = _git(["remote", "get-url", "origin"], cwd=path)
+    r = _git(["config", "--get", "remote.origin.url"], cwd=path)      # as written: get-url applies insteadOf rewrites
     return r.stdout.strip() if r.returncode == 0 else None
 
 

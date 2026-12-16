@@ -52,6 +52,55 @@ def resolve_deps(files: dict[str, FileFacts], src_root: str, extra_roots: list[s
         facts.deps = deps
 
 
+SAMPLE_MARK = "pass  # CodeTwin sample change (undo it on the dashboard)"
+
+
+def _insertion(text: str, function: str) -> tuple[int, str] | None:
+    """Where the sample line goes in a top-level function: (1-based line to insert before, indent). It goes after a
+    leading docstring, so the docstring stays the function's `__doc__`. None when the function is not found or its
+    body starts on the `def` line."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    lines = text.splitlines()
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != function:
+            continue
+        first = node.body[0]
+        if first.lineno == node.lineno:
+            return None                 # `def f(): return x`: no line of its own to insert before
+        row = lines[first.lineno - 1]
+        indent = row[: len(row) - len(row.lstrip())]
+        is_doc = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
+        return ((first.end_lineno or first.lineno) + 1 if is_doc else first.lineno), indent
+    return None
+
+
+def _with_sample(text: str, function: str) -> tuple[str, int] | None:
+    """The file text with the sample line added to `function`, and the line it went to. The result is parsed again and
+    must hold the `pass` as a statement of that function, so an insertion that would land in a signature or between
+    a decorator and its `def` is refused (None) before anything is written. Line endings of the file are kept."""
+    spot = _insertion(text, function)
+    if spot is None:
+        return None
+    line, indent = spot
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    if line - 1 >= len(lines) and lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += nl                                  # the file ends without a newline right after the docstring
+    lines.insert(line - 1, f"{indent}{SAMPLE_MARK}{nl}")
+    new = "".join(lines)
+    try:
+        tree = ast.parse(new)
+    except SyntaxError:
+        return None
+    fn = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == function), None)
+    if fn is None or not any(isinstance(s, ast.Pass) and s.lineno == line for s in fn.body):
+        return None
+    return new, line
+
+
 class Python(Language):
     name = "python"
     extensions = (".py",)
@@ -144,6 +193,9 @@ class Python(Language):
 
     def classify_source(self, old: str, new: str, path: str) -> str:
         return classify_source(old, new)
+
+    def sample_edit(self, text: str, function: str, path: str) -> tuple[str, int] | None:
+        return _with_sample(text, function) if path.endswith(".py") else None
 
     def extreme_mutant(self, text: str, fn: list[int], path: str) -> str | None:
         return _mutate(text, fn[0], fn[2], fn[1])

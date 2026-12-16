@@ -31,11 +31,16 @@ class Workspace(Protocol):
     store: Any
     root: Any
 
-    def changed(self, base: str, head: str | None = None) -> dict[str, FileDiff]: ...
-    def facts_now(self) -> dict[str, FileFacts]: ...
-    def tests_now(self) -> list[str]: ...
-    def history(self, base: str | None = None) -> list[list[str]]: ...
-    def history_note(self, base: str | None = None) -> str | None: ...
+    def changed(self, base: str, head: str | None = None) -> dict[str, FileDiff]:
+        """The changed files since `base`."""
+    def facts_now(self) -> dict[str, FileFacts]:
+        """Static facts of the files as they are now."""
+    def tests_now(self) -> list[str]:
+        """The test files that exist now."""
+    def history(self, base: str | None = None) -> list[list[str]]:
+        """Files changed together, per past commit."""
+    def history_note(self, base: str | None = None) -> str | None:
+        """Why the history is incomplete, or None."""
 
 
 class ChangeContext:

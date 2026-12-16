@@ -1,8 +1,8 @@
 """Read models: every number the dashboard shows, defined once.
 
 The local API (`codetwin serve`) serialises these; `codetwin push` takes its numbers from here too, so the cloud
-shows the same values as the local API for the same project. A view is a plain dict with JSON-safe values: NaN
-becomes None and list fields are never null.
+shows the same values as the local API for the same project. A view is a plain dict with JSON-safe values: NaN and
+infinity become None and list fields are never null.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ _NAN_KEYS = ("threshold", "residual_risk", "alpha", "alpha_t")
 
 
 def _finite(x: Any) -> Any:
-    return None if isinstance(x, float) and math.isnan(x) else x
+    return None if isinstance(x, float) and not math.isfinite(x) else x
 
 
 def decision_row(d: dict) -> dict:

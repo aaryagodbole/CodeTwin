@@ -149,9 +149,13 @@ class LLMClient:
                 body["reasoning_effort"] = reasoning
             if tools:
                 body["tools"] = tools
+            key = self.env.get(provider.key_env) if provider.key_env else None
+            if key and not _safe_for_key(provider.base_url):
+                last = LLMError(f"{provider.name}: the API key is not sent to {provider.base_url} without TLS; "
+                                "use an https:// base_url (http:// is allowed for localhost only)")
+                continue
             try:
                 with httpx.Client(timeout=self.settings.timeout, transport=self.transport) as http:
-                    key = self.env.get(provider.key_env) if provider.key_env else None
                     r = http.post(f"{provider.base_url}/chat/completions", json=body,
                                   headers={"Authorization": f"Bearer {key}"} if key else {})
             except httpx.HTTPError as e:
@@ -167,6 +171,15 @@ class LLMClient:
             data["codetwin_provider"], data["codetwin_model"] = provider.name, model
             return data
         raise last or LLMError("no provider answered")
+
+
+def _safe_for_key(base_url: str) -> bool:
+    """A bearer key may go over https, or over http to this machine only."""
+    try:
+        url = httpx.URL(base_url)
+    except httpx.InvalidURL:
+        return False
+    return url.scheme == "https" or (url.scheme == "http" and url.host in ("localhost", "127.0.0.1", "::1"))
 
 
 def _takes_reasoning_effort(provider: Provider, model: str) -> bool:

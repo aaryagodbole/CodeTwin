@@ -65,7 +65,6 @@ def run_checks(root: str | Path, src_root: str, checks: list[FunctionCheck], now
     `lang` is the project's language adapter (it builds the mutants and runs the tests)."""
     if lang is None:
         raise ValueError("run_checks needs the project's language adapter (Engine.lang)")
-    root = Path(root)
     with tempfile.TemporaryDirectory(prefix="codetwin-weak-") as tmp:
         work = Path(tmp) / "repo"
         lang.make_copy(work)
