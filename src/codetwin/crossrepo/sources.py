@@ -144,8 +144,9 @@ def _git(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
 def _origin(path: Path) -> str | None:
     # read from the clone's own file: an inherited GIT_DIR (git hooks) would answer for another repository, and
     # `remote get-url` applies insteadOf rewrites
-    r = _git(["config", "--file", str(path / ".git" / "config"), "--get", "remote.origin.url"])
-    return r.stdout.strip() if r.returncode == 0 else None
+    r = _git(["config", "--file", str(path / ".git" / "config"), "--get-all", "remote.origin.url"])
+    urls = r.stdout.splitlines() if r.returncode == 0 else []
+    return urls[0].strip() if urls else None          # with several, git fetches from the first
 
 
 def sync(cfg: Any, timeout: int = 600) -> list[dict]:

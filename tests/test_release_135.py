@@ -32,6 +32,9 @@ def test_cached_copy_is_available_only_for_the_url_it_was_cloned_from(tmp_path: 
     assert src.available
     assert not Source("web", copy, url="https://example.com/acme/other.git").available
     assert Source("web", copy).available                       # a path entry needs no clone
+    second = "https://example.com/acme/second.git"
+    subprocess.run(["git", "-C", str(copy), "remote", "set-url", "--add", "origin", second], check=True)
+    assert src.available and not Source("web", copy, url=second).available      # git fetches from the first url
 
 
 def _client(base_url: str, seen: list[str], fallback: str = "", **env: str):
