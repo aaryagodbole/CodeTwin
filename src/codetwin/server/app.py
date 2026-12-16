@@ -35,9 +35,6 @@ def _engine(request: Request) -> Iterator[Engine]:
 
 Eng = Annotated[Engine, Depends(_engine)]
 
-_clean_decision = views.decision_row      # kept for callers of the old name
-
-
 def _ref(base: str | None) -> str | None:
     """A commit given by the browser. git would read a value starting with '-' as an option (e.g. --output=FILE)."""
     if base is not None and (base.startswith("-") or "\0" in base):

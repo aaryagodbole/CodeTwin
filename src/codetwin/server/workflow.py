@@ -7,7 +7,6 @@ exactly as the sample left it. The sample works on Python projects only; the mar
 """
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import logging
@@ -19,10 +18,10 @@ import time
 from pathlib import Path
 
 from ..engine import Engine
+from ..lang.python import SAMPLE_MARK
 
 SAMPLE_FILE = "sample_change.json"
 log = logging.getLogger(__name__)
-SAMPLE_MARK = "pass  # CodeTwin sample change (undo it on the dashboard)"
 _SELECT_LOCK = threading.Lock()        # one /api/select at a time, so a request reads the decision it just stored
 _BUSY = threading.Lock()               # a test run and a sample change never overlap: neither works on a half-changed tree
 
@@ -86,7 +85,7 @@ def sample_state(eng: Engine) -> dict | None:
 
 
 def _targets(eng: Engine) -> list[tuple[int, str, str]]:
-    """Python functions some recorded test runs, those that few tests run first (so the selection is small):
+    """Functions some recorded test runs, those that few tests run first (so the selection is small):
     (tests that run it, file, function)."""
     base = eng.store.latest_run_sha()
     run = eng.store.get_run(base) if base else None
@@ -95,7 +94,7 @@ def _targets(eng: Engine) -> list[tuple[int, str, str]]:
     facts = eng.facts_now()
     found: list[tuple[int, str, str]] = []
     for path, ff in sorted(facts.items()):
-        if not path.endswith(".py") or not eng.is_source(path) or ff.dynamic or ff.dyn_lines:
+        if not eng.is_source(path) or ff.dynamic or ff.dyn_lines:
             continue                    # a file with calls CodeTwin cannot follow would make the demo abstain
         by_line: dict[int, set[str]] = {}                       # line -> tests that ran it, built once per file
         for test, files in run.covered.items():
@@ -108,52 +107,6 @@ def _targets(eng: Engine) -> list[tuple[int, str, str]]:
             if n:
                 found.append((n, path, name))
     return sorted(found)
-
-
-def _insertion(text: str, function: str) -> tuple[int, str] | None:
-    """Where the sample line goes in a top-level function: (1-based line to insert before, indent). It goes after a
-    leading docstring, so the docstring stays the function's `__doc__`. None when the function is not found or its
-    body starts on the `def` line."""
-    try:
-        tree = ast.parse(text)
-    except SyntaxError:
-        return None
-    lines = text.splitlines()
-    for node in tree.body:
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != function:
-            continue
-        first = node.body[0]
-        if first.lineno == node.lineno:
-            return None                 # `def f(): return x`: no line of its own to insert before
-        row = lines[first.lineno - 1]
-        indent = row[: len(row) - len(row.lstrip())]
-        is_doc = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
-        return ((first.end_lineno or first.lineno) + 1 if is_doc else first.lineno), indent
-    return None
-
-
-def _with_sample(text: str, function: str) -> tuple[str, int] | None:
-    """The file text with the sample line added to `function`, and the line it went to. The result is parsed again and
-    must hold the `pass` as a statement of that function, so an insertion that would land in a signature or between
-    a decorator and its `def` is refused (None) before anything is written. Line endings of the file are kept."""
-    spot = _insertion(text, function)
-    if spot is None:
-        return None
-    line, indent = spot
-    nl = "\r\n" if "\r\n" in text else "\n"
-    lines = text.splitlines(keepends=True)
-    if line - 1 >= len(lines) and lines and not lines[-1].endswith(("\n", "\r")):
-        lines[-1] += nl                                  # the file ends without a newline right after the docstring
-    lines.insert(line - 1, f"{indent}{SAMPLE_MARK}{nl}")
-    new = "".join(lines)
-    try:
-        tree = ast.parse(new)
-    except SyntaxError:
-        return None
-    fn = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == function), None)
-    if fn is None or not any(isinstance(s, ast.Pass) and s.lineno == line for s in fn.body):
-        return None
-    return new, line
 
 
 def apply_sample(eng: Engine) -> dict:
@@ -192,7 +145,7 @@ def _apply_sample(eng: Engine) -> dict:
             text = file.read_bytes().decode("utf-8")             # bytes, not read_text: CRLF files stay CRLF
         except (OSError, UnicodeDecodeError):
             continue                                             # a file that is not UTF-8 is not a candidate
-        made = _with_sample(text, function)
+        made = eng.lang.sample_edit(text, function, path)
         if made is None:
             continue
         new, line = made

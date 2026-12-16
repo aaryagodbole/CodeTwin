@@ -83,7 +83,7 @@ def test_any_openai_compatible_model(tmp_path):
         body = json.loads(req.content)
         seen.append((str(req.url), req.headers.get("authorization"), body["model"]))
         return httpx.Response(200, json=_ok(body["model"]))
-    cfg = _cfg(tmp_path, 'provider = "custom"\nfallback = ""\nbase_url = "http://gw.local/v1/"\nmodel = "my-model"')
+    cfg = _cfg(tmp_path, 'provider = "custom"\nfallback = ""\nbase_url = "https://gw.local/v1/"\nmodel = "my-model"')
     s = settings_from_config(cfg, env={})
     r = LLMClient(s, env={"CODETWIN_LLM_API_KEY": "k"}, transport=httpx.MockTransport(handler)).chat(
         [{"role": "user", "content": "hi"}])
@@ -92,7 +92,7 @@ def test_any_openai_compatible_model(tmp_path):
     s = settings_from_config(cfg, env={"CODETWIN_LLM_PROVIDER": "ollama", "CODETWIN_LLM_MODEL": "llama3.2"})
     c = LLMClient(s, env={}, transport=httpx.MockTransport(handler))
     assert c.status()["enabled"] and c.chat([{"role": "user", "content": "hi"}])["codetwin_model"] == "llama3.2"
-    assert seen == [("http://gw.local/v1/chat/completions", "Bearer k", "my-model"),
+    assert seen == [("https://gw.local/v1/chat/completions", "Bearer k", "my-model"),
                     ("http://localhost:11434/v1/chat/completions", None, "llama3.2")]
 
 

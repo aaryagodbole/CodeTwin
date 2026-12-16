@@ -225,7 +225,7 @@ def test_sample_undo_never_discards_later_edits(toy_repo: Path) -> None:
 
 
 def test_sample_line_goes_after_a_docstring_and_skips_one_line_functions() -> None:
-    from codetwin.server.workflow import _insertion
+    from codetwin.lang.python import _insertion
     doc = 'def f(x):\n    """Say it."""\n    return x\n'
     assert _insertion(doc, "f") == (3, "    ")                   # after the docstring, so __doc__ stays
     assert _insertion('def f(x):\n    """Only a docstring."""\n', "f") == (3, "    ")
@@ -294,7 +294,7 @@ def test_run_accepts_a_selection_of_more_than_500_files() -> None:
 def test_sample_is_refused_where_the_line_would_break_the_signature_or_decorator() -> None:
     import ast
 
-    from codetwin.server.workflow import _with_sample
+    from codetwin.lang.python import _with_sample
     ok = _with_sample('def f(a):\n    """Doc."""\n    return a\n', "f")
     assert ok is not None and ast.parse(ok[0])
     assert _with_sample("def f(a,\n      b): return a\n", "f") is None                 # inside a signature
