@@ -32,6 +32,7 @@ The project must have a `.codetwin.toml` and a recorded run (`codetwin init && c
 | `get_symbol_impact(target)` | one function, method or class (`path:Name`, `path:Class.method`, `path:line`): tests that execute it (`runtime`), test files that name it (`static-name`), tests reaching its callers (`via-caller:*`), callers with file and line, and unknowns |
 | `recommend_tests(budget?)` | highest-risk tests within a share of full-suite time, and the risk left |
 | `explain_decision()` | numbers and reasons behind the last decision |
+| `list_decisions(limit?)` | recent stored decisions (newest first, `limit` clamped `1..100`, `selected_count` + up to 20 paths) and summary counts |
 
 Suggested agent rule: *before opening a pull request, call `verify_change`; if the decision is `run_more`,
 run the returned tests and report the result instead of overriding the decision.*
