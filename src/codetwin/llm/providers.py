@@ -103,11 +103,23 @@ class LLMClient:
     transport: httpx.BaseTransport | None = None     # tests inject a mock transport
 
     def _ready(self, p: Provider, model: str | None) -> bool:
-        return bool(model) and (not p.key_env or bool(self.env.get(p.key_env)))
+        key = self.env.get(p.key_env) if p.key_env else None
+        return bool(model) and (not p.key_env or bool(key)) and (not key or _safe_for_key(p.base_url))
+
+    def _refusal(self) -> str | None:
+        """Why the configured provider must not be used at all, or None. Falling back instead would send prompts
+        meant for that endpoint to another company's."""
+        p = self.settings.provider_named(self.settings.provider)
+        if p.key_env and self.env.get(p.key_env) and not _safe_for_key(p.base_url):
+            return (f"{p.name}: the API key is not sent to {p.base_url} without TLS; "
+                    "use an https:// base_url (http:// is allowed for localhost only)")
+        return None
 
     def available(self) -> list[tuple[Provider, str]]:
         """The configured chain, keeping providers with a model and a key (or no key needed). If none is ready,
         any hosted provider whose key is set, with its default model: exporting e.g. OPENROUTER_API_KEY is enough."""
+        if self._refusal():
+            return []
         ready = [(p, m) for p, m in self.settings.chain() if m and self._ready(p, m)]
         if ready:
             return ready
@@ -134,6 +146,8 @@ class LLMClient:
         on Groq, Gemini): a reasoning model spends tokens thinking before it answers, so a short answer under a
         small max_tokens can come back empty unless the effort is low.
         Returns the OpenAI-format response plus ``codetwin_provider`` and ``codetwin_model``."""
+        if refusal := self._refusal():
+            raise LLMError(refusal)
         chain = self.available()
         if not chain:
             missing = [p for p, m in self.settings.chain() if not m]
@@ -150,12 +164,11 @@ class LLMClient:
             if tools:
                 body["tools"] = tools
             key = self.env.get(provider.key_env) if provider.key_env else None
-            if key and not _safe_for_key(provider.base_url):
-                last = LLMError(f"{provider.name}: the API key is not sent to {provider.base_url} without TLS; "
-                                "use an https:// base_url (http:// is allowed for localhost only)")
-                continue
+            # a keyed plain-http request is to localhost (_ready): it must not leave through HTTP_PROXY
+            direct = bool(key) and provider.base_url.lower().startswith("http://")
             try:
-                with httpx.Client(timeout=self.settings.timeout, transport=self.transport) as http:
+                with httpx.Client(timeout=self.settings.timeout, transport=self.transport,
+                                  trust_env=not direct) as http:
                     r = http.post(f"{provider.base_url}/chat/completions", json=body,
                                   headers={"Authorization": f"Bearer {key}"} if key else {})
             except httpx.HTTPError as e:

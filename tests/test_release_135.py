@@ -7,13 +7,8 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("httpx")  # an optional extra ([server] or [llm]): skip without it
-
-import httpx
-
 from codetwin import views
 from codetwin.crossrepo.sources import Source, url_problem
-from codetwin.llm.providers import LLMClient, LLMError, Settings
 
 
 @pytest.mark.parametrize("value", [math.inf, -math.inf, math.nan])
@@ -39,20 +34,45 @@ def test_cached_copy_is_available_only_for_the_url_it_was_cloned_from(tmp_path: 
     assert Source("web", copy).available                       # a path entry needs no clone
 
 
-def _client(base_url: str, seen: list[str]) -> LLMClient:
+def _client(base_url: str, seen: list[str], fallback: str = "", **env: str):
+    httpx = pytest.importorskip("httpx")         # an optional extra ([server] or [llm])
+    from codetwin.llm.providers import LLMClient, Settings
+
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(str(request.url))
         return httpx.Response(200, json={"choices": []})
 
-    settings = Settings(provider="custom", fallback="", model="m", base_url=base_url)
-    return LLMClient(settings, env={"CODETWIN_LLM_API_KEY": "test-key"}, transport=httpx.MockTransport(handler))
+    settings = Settings(provider="custom", fallback=fallback, model="m", base_url=base_url)
+    return LLMClient(settings, env={"CODETWIN_LLM_API_KEY": "test-key", **env}, transport=httpx.MockTransport(handler))
 
 
 def test_api_key_is_not_sent_over_plain_http() -> None:
     seen: list[str] = []
+    client = _client("http://llm.example.com/v1", seen, fallback="gemini", GEMINI_API_KEY="test-key")
+    from codetwin.llm.providers import LLMError
+
     with pytest.raises(LLMError, match="without TLS"):
-        _client("http://llm.example.com/v1", seen).chat([])
-    assert seen == []
+        client.chat([])
+    assert seen == []                                          # nothing sent, not even to the fallback
+    assert client.available() == []
+
+
+@pytest.mark.parametrize(("base_url", "trusted"), [("http://localhost:8000/v1", False), ("https://llm.example.com/v1", True)])
+def test_a_key_for_localhost_does_not_go_through_an_environment_proxy(
+        base_url: str, trusted: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(base_url, [])
+    import httpx
+
+    made: list[bool] = []
+    real = httpx.Client
+
+    def spy(**kw):
+        made.append(kw["trust_env"])
+        return real(**kw)
+
+    monkeypatch.setattr(httpx, "Client", spy)
+    client.chat([])
+    assert made == [trusted]
 
 
 @pytest.mark.parametrize("base_url", ["https://llm.example.com/v1", "http://localhost:8000/v1", "http://127.0.0.1:8000/v1"])
@@ -80,3 +100,19 @@ def test_a_timed_out_test_file_makes_the_run_incomplete(tmp_path: Path, monkeypa
     monkeypatch.setattr(Generic, "is_test", lambda self, f: False)
     monkeypatch.setattr(Generic, "_run_one", lambda self, t, *a: (t, 0.1, ok, {"src/a": {1}}))
     assert lang.run_suite("a" * 40, ["t1"]).incomplete is incomplete
+
+
+def test_a_hanging_setup_command_gives_an_incomplete_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from codetwin.lang.generic import Generic
+
+    lang = object.__new__(Generic)
+    lang.root, lang.opts = tmp_path, {}
+
+    def hang(self: Generic, *a: object) -> None:
+        raise subprocess.TimeoutExpired("setup", 1)
+
+    monkeypatch.setattr(Generic, "runner_for", lambda self, *a, **k: object())
+    monkeypatch.setattr(Generic, "project_dir", lambda self, t: "")
+    monkeypatch.setattr(Generic, "_setup", hang)
+    run = lang.run_suite("a" * 40, ["t1"])
+    assert run.incomplete and "setup command" in run.notes[0]

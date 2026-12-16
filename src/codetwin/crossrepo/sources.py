@@ -142,7 +142,9 @@ def _git(args: list[str], cwd: Path | None = None, timeout: int = 600) -> subpro
 
 
 def _origin(path: Path) -> str | None:
-    r = _git(["config", "--get", "remote.origin.url"], cwd=path)      # as written: get-url applies insteadOf rewrites
+    # read from the clone's own file: an inherited GIT_DIR (git hooks) would answer for another repository, and
+    # `remote get-url` applies insteadOf rewrites
+    r = _git(["config", "--file", str(path / ".git" / "config"), "--get", "remote.origin.url"])
     return r.stdout.strip() if r.returncode == 0 else None
 
 

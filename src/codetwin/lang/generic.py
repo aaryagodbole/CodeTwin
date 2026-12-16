@@ -511,7 +511,12 @@ class Generic(Language):
         per = self._timeout(min(timeout, 600))
         t0 = time.time()
         for pdir in sorted({self.project_dir(t) for t in runnable}):
-            self._setup(self.root / pdir, self.runner_for(pdir), timeout)  # type: ignore[arg-type]
+            try:
+                self._setup(self.root / pdir, self.runner_for(pdir), timeout)  # type: ignore[arg-type]
+            except subprocess.TimeoutExpired:
+                run.returncode = "timeout"
+                run.notes.append(f"{self.name}: the runner's setup command in {pdir or '.'} did not finish within {timeout}s")
+                return run
         workers = max(1, int(self.opts.get("workers", 1)))
         self._missing = {}
         with ThreadPoolExecutor(workers) as ex:
