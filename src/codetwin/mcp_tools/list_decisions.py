@@ -4,20 +4,35 @@ from __future__ import annotations
 from .. import views
 from ..engine import Engine
 
-_FIELDS = ("id", "recorded", "decision", "residual_risk", "selected", "missed")
+_MAX_SELECTED = 20
+
+
+def _decision_summary_row(raw: dict) -> dict:
+    row = views.decision_row(raw)
+    selected = row["selected"]
+    return {
+        "id": row["id"],
+        "recorded": row["recorded"],
+        "decision": row["decision"],
+        "residual_risk": row["residual_risk"],
+        "selected_count": len(selected),
+        "selected": selected[:_MAX_SELECTED],
+        "missed": row["missed"],
+    }
 
 
 def register(mcp, root: str) -> None:
     @mcp.tool()
     def list_decisions(limit: int = 10) -> dict:
-        """List recent selection decisions, newest first, with their verdict, residual risk, selected
-        tests, and whether any affected test was missed. `missed: null` means the outcome has not been
-        learned yet (`codetwin learn` has not run). Pass `limit` (clamped to 1..100, default 10) to
-        control how many recent decisions are returned."""
+        """List recent selection decisions, newest first, with their verdict, residual risk, how many
+        tests were selected (`selected_count`, plus up to 20 sample paths in `selected`), and whether
+        any affected test was missed. `missed: null` means no outcome is recorded for it (`learn` only
+        labels the latest decision). Pass `limit` (clamped to 1..100, default 10) to control how many
+        recent decisions are returned."""
         bounded = max(1, min(100, limit))
         with Engine(root) as eng:
             rows = eng.store.decisions(bounded)
-        decisions = [{k: row[k] for k in _FIELDS} for row in (views.decision_row(d) for d in rows)]
+        decisions = [_decision_summary_row(d) for d in rows]
         proceed = sum(1 for d in decisions if d["decision"] == "proceed")
         abstain = sum(1 for d in decisions if d["decision"] == "abstain")
         labelled = sum(1 for d in decisions if d["missed"] is not None)

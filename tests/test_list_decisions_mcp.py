@@ -6,7 +6,7 @@ from pathlib import Path
 
 from codetwin.cli import main
 from codetwin.engine import Engine
-from codetwin.mcp_tools.list_decisions import register
+from codetwin.mcp_tools.list_decisions import _MAX_SELECTED, register
 
 
 class _FakeMCP:
@@ -49,14 +49,25 @@ def test_list_decisions_select_learn_fields_and_clamp(toy_repo: Path) -> None:
     res = fn()
     assert len(res["decisions"]) == 1
     row = res["decisions"][0]
-    assert set(row) == {"id", "recorded", "decision", "residual_risk", "selected", "missed"}
+    assert set(row) == {
+        "id",
+        "recorded",
+        "decision",
+        "residual_risk",
+        "selected_count",
+        "selected",
+        "missed",
+    }
     assert row["id"] == 1
     assert row["decision"] == first.decision
+    assert row["selected_count"] == len(row["selected"])
     assert row["missed"] is None
     assert "0 of 0 labelled missed a test" in res["summary"]
     assert f"1 {'proceed' if first.decision == 'proceed' else 'abstain'}" in res["summary"]
 
-    # Learn marks decision #1 as labelled, then seed 104 extra decisions (105 total) to verify 1..100 clamping.
+    # Learn marks decision #1 as labelled, then seed 104 extra decisions (105 total) to verify
+    # 1..100 clamping, NaN residual_risk -> None, and capping selected paths at _MAX_SELECTED.
+    many_tests = [f"tests/test_mod_{i:02d}.py" for i in range(_MAX_SELECTED + 15)]
     with Engine(toy_repo) as eng:
         eng.learn()
         sha = eng.store.latest_run_sha()
@@ -70,7 +81,7 @@ def test_list_decisions_select_learn_fields_and_clamp(toy_repo: Path) -> None:
                 threshold=0.2,
                 residual_risk=math.nan if i == 103 else 0.02,
                 decision="abstain" if i % 2 == 0 else "proceed",
-                selected=["tests/test_price.py"],
+                selected=many_tests if i == 103 else ["tests/test_price.py"],
                 reasons=["test"],
             )
             if i == 102:
@@ -78,8 +89,12 @@ def test_list_decisions_select_learn_fields_and_clamp(toy_repo: Path) -> None:
 
     low = fn(0)
     assert len(low["decisions"]) == 1
-    assert low["decisions"][0]["id"] == 105
-    assert low["decisions"][0]["residual_risk"] is None
+    newest = low["decisions"][0]
+    assert newest["id"] == 105
+    assert newest["residual_risk"] is None
+    assert newest["selected_count"] == len(many_tests)
+    assert len(newest["selected"]) == _MAX_SELECTED
+    assert newest["selected"] == many_tests[:_MAX_SELECTED]
 
     neg = fn(-5)
     assert len(neg["decisions"]) == 1
@@ -91,4 +106,6 @@ def test_list_decisions_select_learn_fields_and_clamp(toy_repo: Path) -> None:
     assert high["decisions"][-1]["id"] == 6
     assert high["summary"] == "100 recent decisions: 50 proceed, 50 abstain; 1 of 1 labelled missed a test"
 
-    assert "codetwin learn" in (fn.__doc__ or "")
+    doc = " ".join((fn.__doc__ or "").split())
+    assert "no outcome is recorded for it" in doc
+    assert "`learn` only labels the latest decision" in doc
