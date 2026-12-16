@@ -113,6 +113,7 @@ selected 2 test files:
 | `codetwin learn` | run the full suite, record whether the last selection missed a test, update calibration |
 | `codetwin explain` | the numbers and reasons behind the last decision |
 | `codetwin decisions [--limit N] [--json\|--csv]` | list stored decisions, newest first (table, JSON, or CSV) |
+| `codetwin savings [--json]` | test time saved by selection across stored decisions, and how often it missed |
 | `codetwin run [TEST...]` | run the last selection (or the given test files) with the project's own test runner |
 | `codetwin weakcheck` | changed functions that tests execute but do not check (extreme mutation) |
 | `codetwin gaps [--json]` | changed lines no recorded test ran (no decision stored); see `docs/output.md` `test_gaps` |

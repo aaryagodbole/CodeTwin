@@ -24,6 +24,7 @@ from ..engine import Engine
 from ..graph.impact import build_graph
 from ..graph.view import label
 from ..risk import replay
+from ..savings import savings
 
 
 def _engine(request: Request) -> Iterator[Engine]:
@@ -283,6 +284,11 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
     def calibration(eng: Eng) -> dict:
         """Observed miss rate of labelled decisions over time, against the target alpha."""
         return views.calibration(eng.store)
+
+    @app.get("/api/savings")
+    def savings_report(eng: Eng) -> dict:
+        """Test time saved by selection across stored decisions, and abstention/miss counts."""
+        return savings(eng.store)
 
     @app.get("/api/map")
     def system_map(eng: Eng) -> dict:
