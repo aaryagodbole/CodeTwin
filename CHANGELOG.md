@@ -67,6 +67,10 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- A test file that hits its timeout now makes the recorded run incomplete, so `select` does not use it as a base.
+- `codetwin crossrepo` no longer reads a cached copy that was cloned from a different url, and reports malformed
+  repository urls as invalid.
+- An LLM API key is not sent to a plain `http://` endpoint other than localhost.
 - VS Code impact graph: the webview ignores messages from any origin but its own (CodeQL `js/missing-origin-check`).
 - Co-change evidence was always empty: `git log --format=@@` is not a valid format, and the error was ignored. It now
   works, reads history only up to the recorded base commit (E5), and a shallow clone or missing history is stated in

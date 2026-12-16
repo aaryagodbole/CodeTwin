@@ -180,6 +180,11 @@ class Language:
         """'noop', 'annotation', 'semantic' or 'unparsable' for one changed file."""
         return "semantic"
 
+    def sample_edit(self, text: str, function: str, path: str) -> tuple[str, int] | None:
+        """`text` with one harmless line added to the top-level `function`, and that line's number: the demo change
+        of the dashboard. None when the language or this function is not supported."""
+        return None
+
     def extreme_mutant(self, text: str, fn: list[int], path: str) -> str | None:
         """`text` with the function spanning `fn` = [start, end, body_first] made to return a default value
         without doing anything (extreme mutation). None if this language or function is not supported."""

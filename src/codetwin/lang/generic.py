@@ -511,7 +511,13 @@ class Generic(Language):
         per = self._timeout(min(timeout, 600))
         t0 = time.time()
         for pdir in sorted({self.project_dir(t) for t in runnable}):
-            self._setup(self.root / pdir, self.runner_for(pdir), timeout)  # type: ignore[arg-type]
+            try:
+                self._setup(self.root / pdir, self.runner_for(pdir), timeout)  # type: ignore[arg-type]
+            except subprocess.TimeoutExpired:
+                run.returncode = "timeout"
+                run.unrun += runnable          # none of them ran: no outcome to record for any
+                run.notes.append(f"{self.name}: the runner's setup command in {pdir or '.'} did not finish within {timeout}s")
+                return run
         workers = max(1, int(self.opts.get("workers", 1)))
         self._missing = {}
         with ThreadPoolExecutor(workers) as ex:
@@ -536,7 +542,9 @@ class Generic(Language):
             n = sum(1 for v in self._missing.values() if v == why)
             run.notes.append(f"{self.name}: {n} test files could not run ({why}); they have no runtime evidence, so "
                              "changes in their project run every test (see .codetwin/runner.log)")
-        run.returncode = 0 if not run.failing else 1
+        # A test file killed by its timeout left partial coverage: the run is incomplete, not merely failing.
+        timed_out = any(ok is None and test not in self._missing for test, _dt, ok, _lines in results)
+        run.returncode = "timeout" if timed_out else (0 if not run.failing else 1)
         run.wall = time.time() - t0
         return run
 
