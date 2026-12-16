@@ -5,6 +5,7 @@ unchanged, so results on Python projects are the same as before languages became
 """
 from __future__ import annotations
 
+import ast
 import os
 import posixpath
 import subprocess
@@ -51,15 +52,70 @@ def resolve_deps(files: dict[str, FileFacts], src_root: str, extra_roots: list[s
         facts.deps = deps
 
 
+SAMPLE_MARK = "pass  # CodeTwin sample change (undo it on the dashboard)"
+
+
+def _insertion(text: str, function: str) -> tuple[int, str] | None:
+    """Where the sample line goes in a top-level function: (1-based line to insert before, indent). It goes after a
+    leading docstring, so the docstring stays the function's `__doc__`. None when the function is not found or its
+    body starts on the `def` line."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    lines = text.splitlines()
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != function:
+            continue
+        first = node.body[0]
+        if first.lineno == node.lineno:
+            return None                 # `def f(): return x`: no line of its own to insert before
+        row = lines[first.lineno - 1]
+        indent = row[: len(row) - len(row.lstrip())]
+        is_doc = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
+        return ((first.end_lineno or first.lineno) + 1 if is_doc else first.lineno), indent
+    return None
+
+
+def _with_sample(text: str, function: str) -> tuple[str, int] | None:
+    """The file text with the sample line added to `function`, and the line it went to. The result is parsed again and
+    must hold the `pass` as a statement of that function, so an insertion that would land in a signature or between
+    a decorator and its `def` is refused (None) before anything is written. Line endings of the file are kept."""
+    spot = _insertion(text, function)
+    if spot is None:
+        return None
+    line, indent = spot
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    if line - 1 >= len(lines) and lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += nl                                  # the file ends without a newline right after the docstring
+    lines.insert(line - 1, f"{indent}{SAMPLE_MARK}{nl}")
+    new = "".join(lines)
+    try:
+        tree = ast.parse(new)
+    except SyntaxError:
+        return None
+    fn = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == function), None)
+    if fn is None or not any(isinstance(s, ast.Pass) and s.lineno == line for s in fn.body):
+        return None
+    return new, line
+
+
 class Python(Language):
     name = "python"
     extensions = (".py",)
+    uses_packages = True
+    mutates_every_function = True
+    noop_description = ("semantic no-op (AST unchanged apart from docstrings/comments/formatting): only added or "
+                        "changed tests are needed, unless code reads docstrings at run time (__doc__, help(), "
+                        "doctest, docstring parsers)")
 
     copy_ignore = (".git", ".codetwin", "node_modules", "__pycache__", ".venv", "venv", ".tox", "*.pyc")
     link_dirs = ()
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, spec=None):
         super().__init__(cfg)
+        self.spec = spec
         # A configuration with packages is a Python project as before. Without packages (Python as one part of
         # a larger repository), import roots are found from the package folders and tests anywhere.
         self.discovered = not cfg.packages
@@ -138,10 +194,54 @@ class Python(Language):
     def classify_source(self, old: str, new: str, path: str) -> str:
         return classify_source(old, new)
 
+    def sample_edit(self, text: str, function: str, path: str) -> tuple[str, int] | None:
+        return _with_sample(text, function) if path.endswith(".py") else None
+
     def extreme_mutant(self, text: str, fn: list[int], path: str) -> str | None:
-        from ..evidence.weakcheck import _mutate
         return _mutate(text, fn[0], fn[2], fn[1])
 
     def guess_config(self) -> dict:
         from ..config import guess
         return guess(self.root)
+
+    def config_table(self) -> str:
+        from ..config_templates import toml_list as _toml_list
+        g = self.guess_config()
+        return (f'[lang.python]\nsrc_root = "{g["src_root"]}"\npackages = {_toml_list(g["packages"])}\n'
+                f'source_dirs = {_toml_list(g["source_dirs"] or ["."])}\ntests_dir = "{g["tests_dir"]}"\n')
+
+    def config_file(self) -> str:
+        from ..config_templates import TEMPLATE
+        from ..config_templates import toml_list as _toml_list
+        g = self.guess_config()
+        return TEMPLATE.format(src_root=g["src_root"], packages=_toml_list(g["packages"]),
+                               source_dirs=_toml_list(g["source_dirs"]), tests_dir=g["tests_dir"])
+
+
+def _mutate(src: str, def_start: int, body_first: int, end: int) -> str | None:
+    """Replace the body of the function at lines def_start..end with `return None`.
+
+    Uses the AST rather than line numbers alone: for a one-line function (`def f(): return x`) the body
+    starts on the `def` line, so the header is kept and only the part after its colon is replaced.
+    Returns None when the function cannot be located (the caller reports it as an error).
+    """
+    lines = src.splitlines(keepends=True)
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return None
+    fn = next((n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+               and n.body and n.body[0].lineno == body_first and n.lineno >= def_start
+               and (n.end_lineno or n.lineno) <= end), None)
+    if fn is None:
+        return None
+    first, stop = fn.body[0], fn.end_lineno or end
+    line = lines[first.lineno - 1]
+    head = line[: _col_to_char(line, first.col_offset)]
+    # `head` is the indentation, or for `def f(): return x` the whole header up to the body
+    return "".join(lines[: first.lineno - 1] + [f"{head}return None\n"] + lines[stop:])
+
+
+def _col_to_char(line: str, col: int) -> int:
+    """AST column offsets count UTF-8 bytes; convert to a character index."""
+    return len(line.encode("utf-8")[:col].decode("utf-8", errors="ignore"))

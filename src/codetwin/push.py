@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from . import __version__, report
+from . import __version__, report, views
 from .selection import OUTPUT_SCHEMA
 
 REPORT_SCHEMA = "codetwin.report/v1"
@@ -60,6 +60,12 @@ def _pull_request(env: dict[str, str]) -> int | None:
         except (ValueError, OSError):
             return None
     return None
+
+
+def _level(x: Any) -> float | None:
+    """An adaptive level as the decision used it: clamped to [0, 1] (the cloud rejects values outside)."""
+    v = _finite(x)
+    return None if v is None else min(max(v, 0.0), 1.0)
 
 
 def _finite(x: Any) -> float | None:
@@ -117,8 +123,8 @@ def validate_decision(decision: Any) -> dict:
 
 def _same_decision(stored: dict, decision: dict) -> bool:
     """Whether the newest stored decision is the one in the JSON file. The JSON carries no decision id, so compare
-    what it does carry: verdict, mode, threshold and selection. (Not residual_risk: for an abstention the stored
-    value can differ from the printed one.)"""
+    what it does carry: verdict, mode, threshold and selection. (Not residual_risk: the JSON rounds it to 4
+    decimals.)"""
     def close(a: Any, b: Any) -> bool:
         return (a is None and b is None) or (a is not None and b is not None and math.isclose(float(a), float(b)))
     return (stored.get("decision") == decision["decision"] and stored.get("mode") == decision.get("mode")
@@ -154,6 +160,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
                  "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1)} if in_actions else
                 {"source": "cli", "id": _cli_run_id(head, decision), "attempt": 1})
     missed = detail.get("missed") if detail else None
+    numbers = views.run_numbers(run) if run else {"test_files": None, "suite_seconds": None}
     return {
         "schema": REPORT_SCHEMA,
         "engine": {"version": __version__, "output_schema": int(decision.get("schema") or OUTPUT_SCHEMA)},
@@ -166,6 +173,12 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             "decision": decision["decision"],
             "residual_risk": _finite(decision["residual_risk"]) or 0.0,
             "alpha": _finite(detail.get("alpha")) if detail else None,
+            # The adaptive level the decision was made at, and the recorded run it compared with: the cloud shows
+            # these as `codetwin serve` does (alpha_t, test_files, suite_seconds) instead of guessing them.
+            # The stored state is unclamped (AdaptiveLevel.update); the level a decision uses is clamped to [0, 1].
+            "alpha_t": _level(detail.get("alpha_t")) if detail else None,
+            "test_files": numbers["test_files"],
+            "suite_seconds": numbers["suite_seconds"],
             "threshold": _finite(decision.get("threshold")),
             "mode": decision.get("mode") or "",
             "selected": sorted(selected),

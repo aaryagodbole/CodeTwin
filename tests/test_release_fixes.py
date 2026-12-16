@@ -109,9 +109,10 @@ def test_a_failing_migration_script_is_rolled_back(tmp_path: Path, monkeypatch: 
 
 
 def test_decision_lists_default_to_empty() -> None:
-    from codetwin.server.app import _clean_decision
+    pytest.importorskip("fastapi")
+    from codetwin.views import decision_row
 
-    out = _clean_decision({"id": 1, "decision": "proceed"})
+    out = decision_row({"id": 1, "decision": "proceed"})
     assert out["selected"] == [] and out["reasons"] == []
 
 
