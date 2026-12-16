@@ -37,7 +37,7 @@ CodeTwin AI adds three things on top of test selection:
 The method was evaluated, under a pre-registration, on **2,521 code changes of 97 open-source projects in 9 languages**
 (ten groups, including mixed-language repositories), and on 158 pull requests and 400 library changes.
 
-| Selection | Changes with a missed affected test | Test time saved |
+| Selection | Changes with a missed affected test (group macro-average) | Test time saved (group macro-average) |
 |---|---|---|
 | Line coverage, no calibration | 7.6% | 87.0% |
 | File coverage, no calibration | 1.3% | 74.4% |
@@ -49,8 +49,8 @@ The method was evaluated, under a pre-registration, on **2,521 code changes of 9
 - Line-coverage selection missed affected tests silently in every group.
 - On file coverage, the observed miss rate stayed at or below the chosen target in each group, with a risk model
   trained only on other groups' repositories.
-- Limits: abstention is safe but can be expensive (at a 5% target it saves 18.8%), and fixed blind-spot rules did not
-  carry across languages. The file-coverage baseline is our reimplementation in the style of Ekstazi; the original
+- Limits: abstention is expensive (at a 5% target the observed miss rate was 0.4%, with 18.8% of test time saved) and
+  is not a safety guarantee, and fixed blind-spot rules did not carry across languages. The file-coverage baseline is our reimplementation in the style of Ekstazi; the original
   Ekstazi, STARTS and predictive test selection tools were not run.
 
 The numbers come from the generated result tables in
