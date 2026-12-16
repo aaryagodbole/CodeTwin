@@ -5,8 +5,11 @@ import math
 import subprocess
 from pathlib import Path
 
-import httpx
 import pytest
+
+pytest.importorskip("httpx")  # an optional extra ([server] or [llm]): skip without it
+
+import httpx
 
 from codetwin import views
 from codetwin.crossrepo.sources import Source, url_problem
