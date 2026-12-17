@@ -420,3 +420,186 @@ def test_report_counts_traced_test_without_timing(toy_repo: Path) -> None:
         }
         uploaded = push.build_report(eng, decision, env={}, repository="acme/shop")["decision"]
         assert uploaded["test_files"] == views.summary(eng)["test_files"] == 2
+
+
+def test_push_sends_new_skipped_failures_after_learn_and_excludes_base_and_selected(
+    toy_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`learn()` stores new failures in missed (affected, unselected) tests only; `push` sends them."""
+    from codetwin.evidence import model
+
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        base_sha = eng.head()
+        # Base run already had a failing case in test_price.py (excluded later as pre-existing).
+        eng.store.save_run(model.TestRun(
+            sha=base_sha,
+            durations={"tests/test_price.py": 0.1, "tests/test_names.py": 0.1},
+            covered={
+                "tests/test_price.py": {"src/shop/price.py": [1, 2]},
+                "tests/test_names.py": {"src/shop/names.py": [1, 2]},
+            },
+            failing=["tests/test_price.py::test_old_base_fail"],
+            wall=0.2,
+        ))
+        eng.store.save_static(base_sha, eng.facts_now())
+
+    (toy_repo / "src/shop/price.py").write_text("def total(items):\n    return 999\n")
+    (toy_repo / "src/shop/names.py").write_text("def label(name):\n    return name.upper()\n")
+
+    # Decision selected only tests/test_names.py, skipping affected tests/test_price.py.
+    decision = {
+        "decision": "proceed", "residual_risk": 0.02, "mode": "calibrated", "threshold": 0.5,
+        "selected": ["tests/test_names.py"], "reasons": [],
+    }
+    with Engine(toy_repo) as eng:
+        eng.store.save_decision(
+            base=base_sha, mode="calibrated", alpha=0.1, alpha_t=0.1, threshold=0.5,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_names.py"],
+            scores={"tests/test_names.py": 0.9, "tests/test_price.py": 0.1}, reasons=[],
+        )
+        # Before learn: outcome is None.
+        assert push.build_report(eng, decision, env={}, repository="acme/shop")["outcome"] is None
+
+        # Simulate learn's full run: base failure repeats, selected test fails, unaffected skipped fails,
+        # and skipped affected test_price has one new failure.
+        monkeypatch.setattr(eng.lang, "run_suite", lambda _sha: model.TestRun(
+            sha="working-tree",
+            covered={
+                "tests/test_price.py": {"src/shop/price.py": [1, 2]},
+                "tests/test_names.py": {"src/shop/names.py": [1, 2]},
+            },
+            failing=[
+                "tests/test_price.py::test_old_base_fail",
+                "tests/test_price.py::test_new_miss_fail",
+                "tests/test_names.py::test_selected_fail",
+                "tests/test_other.py::test_unaffected_fail",
+            ],
+        ))
+        out = eng.learn()
+        assert out["missed"] == ["tests/test_price.py"]
+        rep = push.build_report(eng, decision, env={}, repository="acme/shop")
+        assert rep["outcome"] == {"missed": True, "failing": ["tests/test_price.py::test_new_miss_fail"]}
+
+
+def test_push_miss_with_no_failure_and_no_miss_give_empty_failing(
+    toy_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from codetwin.evidence import model
+
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    (toy_repo / "src/shop/price.py").write_text("def total(items):\n    return sum(i['price'] for i in items) * 1\n")
+
+    # 1) Miss where skipped affected test still passed -> missed=True, failing=[]
+    decision = {
+        "decision": "proceed", "residual_risk": 0.02, "mode": "calibrated", "threshold": 0.5,
+        "selected": ["tests/test_names.py"], "reasons": [],
+    }
+    with Engine(toy_repo) as eng:
+        base_sha = eng.store.latest_run_sha()
+        assert base_sha is not None
+        eng.store.save_decision(
+            base=base_sha, mode="calibrated", alpha=0.1, alpha_t=0.1, threshold=0.5,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_names.py"],
+            scores={"tests/test_names.py": 0.9, "tests/test_price.py": 0.1}, reasons=[],
+        )
+        out = eng.learn()
+        assert out["missed"] == ["tests/test_price.py"]
+        assert push.build_report(eng, decision, env={}, repository="acme/shop")["outcome"] == {
+            "missed": True, "failing": [],
+        }
+
+    # 2) No miss (all affected tests selected), even if a selected test fails -> missed=False, failing=[]
+    decision_all = {**decision, "selected": ["tests/test_names.py", "tests/test_price.py"]}
+    with Engine(toy_repo) as eng:
+        eng.store.save_decision(
+            base=base_sha, mode="calibrated", alpha=0.1, alpha_t=0.1, threshold=0.5,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_names.py", "tests/test_price.py"],
+            scores={"tests/test_names.py": 0.9, "tests/test_price.py": 0.8}, reasons=[],
+        )
+        monkeypatch.setattr(eng.lang, "run_suite", lambda _sha: model.TestRun(
+            sha="working-tree",
+            covered={"tests/test_price.py": {"src/shop/price.py": [1, 2]}},
+            failing=["tests/test_price.py::test_selected_fail"],
+        ))
+        out = eng.learn()
+        assert out["missed"] == []
+        assert push.build_report(eng, decision_all, env={}, repository="acme/shop")["outcome"] == {
+            "missed": False, "failing": [],
+        }
+
+
+def test_push_caps_failing_at_limit_and_second_push_attaches_outcome(toy_repo: Path) -> None:
+    """Real pytest failure via `learn()` and >500 cap; second push sends the same run id with `outcome`."""
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    # Break price.py so real `pytest` fails in skipped tests/test_price.py.
+    (toy_repo / "src/shop/price.py").write_text("def total(items):\n    return 0\n")
+
+    with Engine(toy_repo) as eng:
+        base_sha = eng.store.latest_run_sha()
+        assert base_sha is not None
+        did = eng.store.save_decision(
+            base=base_sha, mode="calibrated", alpha=0.1, alpha_t=0.1, threshold=0.5,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_names.py"],
+            scores={"tests/test_names.py": 0.9, "tests/test_price.py": 0.1}, reasons=[],
+        )
+    decision = {
+        "decision": "proceed", "residual_risk": 0.02, "mode": "calibrated", "threshold": 0.5,
+        "selected": ["tests/test_names.py"], "reasons": [],
+    }
+    env = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": "d" * 40, "GITHUB_RUN_ID": "888", "GITHUB_RUN_ATTEMPT": "1",
+           "GITHUB_REPOSITORY": "acme/shop", "GITHUB_REF": "refs/pull/82/merge"}
+
+    srv = _Server()
+    try:
+        with Engine(toy_repo) as eng:
+            first = push.build_report(eng, decision, env=env)
+            assert first["outcome"] is None
+            push.send(srv.url, first, "ctp_tok")
+
+            eng.learn()
+            second = push.build_report(eng, decision, env=env)
+            assert second["outcome"] is not None and second["outcome"]["missed"] is True
+            assert len(second["outcome"]["failing"]) == 1
+            assert second["outcome"]["failing"][0].startswith("tests/test_price.py::")
+            assert second["run"] == first["run"] and second["commit"]["head"] == first["commit"]["head"]
+            push.send(srv.url, second, "ctp_tok")
+
+            # Verify >500 failing cases are capped in build_report.
+            eng.store.save_outcome(did, True, failing=[f"tests/test_price.py::t{i}" for i in range(600)])
+            capped = push.build_report(eng, decision, env=env)
+            assert len(capped["outcome"]["failing"]) == push.MAX_OUTCOME_FAILING == 500
+    finally:
+        srv.close()
+
+    assert len(srv.seen) == 2
+    assert json.loads(srv.seen[0][3])["outcome"] is None
+    assert json.loads(srv.seen[1][3])["outcome"]["missed"] is True
+    assert json.loads(srv.seen[1][3])["run"] == json.loads(srv.seen[0][3])["run"]
+
+
+def test_action_learn_input_and_outcome_step() -> None:
+    """action.yml exposes `learn` (default false) and runs `learn` + second `push` after tests when enabled."""
+    import yaml
+
+    action_path = Path(__file__).resolve().parents[1] / "action" / "action.yml"
+    data = yaml.safe_load(action_path.read_text(encoding="utf-8"))
+    learn_in = data["inputs"]["learn"]
+    assert learn_in["default"] == "false"
+    assert "full" in learn_in["description"].lower()
+
+    steps = data["runs"]["steps"]
+    names = [s.get("name") for s in steps]
+    upload_idx = names.index("Upload the decision report")
+    run_idx = names.index("Run selected tests")
+    learn_idx = names.index("Learn outcome and upload to cloud")
+    assert upload_idx < run_idx < learn_idx
+
+    step = steps[learn_idx]
+    cond = step["if"]
+    assert "!cancelled()" in cond and "inputs.learn == 'true'" in cond and "inputs.upload == 'true'" in cond
+    assert "codetwin learn" in step["run"]
+    assert "codetwin push --decision codetwin-decision.json --best-effort" in step["run"]
+    assert "::warning" in step["run"]

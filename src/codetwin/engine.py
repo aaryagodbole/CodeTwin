@@ -225,7 +225,14 @@ class Engine:
                                "affected is unknown; nothing was learned. Fix the cause and run `codetwin learn` again")
         affected = affected_tests(ch, new)
         selected = set(last["selected"])
-        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced)
+        missed_tests = affected - selected
+        base_failing = set(ch.prev.failing) if ch.prev else set()
+        failing = [
+            c for c in dict.fromkeys(new.failing)
+            if c not in base_failing and c.split("::", 1)[0] in missed_tests
+        ]
+        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced,
+                           failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
 

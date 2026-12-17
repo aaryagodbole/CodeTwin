@@ -93,6 +93,7 @@ def _clean(value: Any) -> Any:
 MAX_UNSELECTED_TESTS = 500   # keeps a report of a large suite under the cloud's 256 KB limit
 MAX_REPORT_BYTES = 250 * 1024  # the cloud refuses more than 256 KB (docs/cloud.md); keep a margin
 MAX_REASONS = 200              # the cloud's limit (codetwin.report/v1)
+MAX_OUTCOME_FAILING = 500      # fit() does not trim outcome; cap so reports stay under MAX_REPORT_BYTES
 
 
 def validate_decision(decision: Any) -> dict:
@@ -160,6 +161,11 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
                  "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1)} if in_actions else
                 {"source": "cli", "id": _cli_run_id(head, decision), "attempt": 1})
     missed = detail.get("missed") if detail else None
+    if missed is None:
+        outcome = None
+    else:
+        failing = eng.store.decision_failures(detail["id"])[:MAX_OUTCOME_FAILING] if missed and detail else []
+        outcome = {"missed": bool(missed), "failing": failing}
     numbers = views.run_numbers(run) if run else {"test_files": None, "suite_seconds": None}
     return {
         "schema": REPORT_SCHEMA,
@@ -190,7 +196,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             "sections": {k: _clean(v) for k, v in (decision.get("extras") or {}).items()
                          if k in published and isinstance(v, dict) and "error" not in v},
         },
-        "outcome": None if missed is None else {"missed": bool(missed), "failing": []},
+        "outcome": outcome,
     }
 
 
