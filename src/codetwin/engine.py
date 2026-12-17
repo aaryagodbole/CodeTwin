@@ -236,18 +236,6 @@ class Engine:
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
 
-
-def _in_missed(case: str, missed_tests: set[str]) -> bool:
-    """Whether failing `case` belongs to a test id in `missed_tests` (handles `file::case` and `file::mod::case`)."""
-    cur = case
-    while cur:
-        if cur in missed_tests:
-            return True
-        if "::" not in cur:
-            return False
-        cur = cur.rsplit("::", 1)[0]
-    return False
-
     # ------------------------------------------------------------- impact
     def impact(self, files: list[str], base: str | None = None) -> Impact:
         """Tests that reach `files` in the working tree, with the runtime evidence of `base` (default: newest)."""
@@ -260,6 +248,18 @@ def _in_missed(case: str, missed_tests: set[str]) -> bool:
         row = rows[0]
         return {k: row[k] for k in ("decision", "mode", "residual_risk", "risk_before", "threshold", "alpha", "reasons",
                                      "selected", "extras")}
+
+
+def _in_missed(case: str, missed_tests: set[str]) -> bool:
+    """Whether failing `case` belongs to a test id in `missed_tests` (handles `file::case` and `file::mod::case`)."""
+    cur = case
+    while cur:
+        if cur in missed_tests:
+            return True
+        if "::" not in cur:
+            return False
+        cur = cur.rsplit("::", 1)[0]
+    return False
 
 
 def affected_tests(change: ChangeContext, new: TestRun) -> set[str]:
