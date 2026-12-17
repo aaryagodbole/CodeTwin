@@ -1,12 +1,14 @@
 # CodeTwin AI
 
 [![CI](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml/badge.svg)](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **Evidence-aware, risk-calibrated change verification.**
 CodeTwin AI tells you which tests a code change needs, what its analysis cannot see, and how much risk is
 left if you run only those tests. When the risk is above the level you chose, it says so and runs a broader set.
+
+**Live dashboard:** [codetwin-ten.vercel.app](https://codetwin-ten.vercel.app) (decisions from this repository's own CI).
 
 Final-year engineering project of Group P6, Department of Computer Science and Engineering (Data Science),
 TSSM's Padmabhooshan Vasantdada Patil Institute of Technology, Pune.
@@ -16,9 +18,11 @@ TSSM's Padmabhooshan Vasantdada Patil Institute of Technology, Pune.
 ## Why
 
 Running the whole test suite after every change is slow, and AI coding assistants now produce changes faster
-than people can check them. Existing regression test selection tools pick a subset of tests, but they do not
-say how likely that subset is to miss a test that the change affects, and they quietly treat dependencies they
-cannot resolve (for example `getattr` with a computed name) as "no dependency".
+than people can check them. Test selection tools pick a subset of tests, and some offer a confidence target
+estimated from past runs (for example
+[CloudBees Smart Tests](https://help.launchableinc.com/features/predictive-test-selection/requesting-and-running-a-subset-of-tests/choosing-a-subset-optimization-target/how-a-confidence-curve-is-generated/)).
+A team still needs to know when to distrust the subset, and what the analysis could not see (for example `getattr`
+with a computed name).
 
 CodeTwin AI adds three things on top of test selection:
 
@@ -30,19 +34,28 @@ CodeTwin AI adds three things on top of test selection:
 
 ## Research results
 
-The method was evaluated on **681 code changes of 8 open-source Python projects**, with three ground truths:
-per-test coverage, 812 seeded faults that the tests detect, and the published ground truth of NameRTS.
+The method was evaluated, under a pre-registration, on **2,521 code changes of 97 open-source projects in 9 languages**
+(ten groups, including mixed-language repositories), and on 158 pull requests and 400 library changes.
 
-- A threshold calibrated once on older commits **drifted**: at a 10% target it missed affected tests on 17.5% of later changes.
-- With **adaptive conformal calibration**, the observed miss rates were 4.5%, 9.3% and 19.9% for targets of 5%, 10% and 20%,
-  while saving 39.1% of test time at the 10% target.
-- **Abstaining when the estimated risk exceeds the target** caught 26 of the 31 changes on which line-coverage
-  selection missed tests (rule-based triggers caught 7), giving 98.2% safe changes while saving 29.7% of test time.
-- Honest limits: the learned ranking was not better than a coverage ranking, and plain file-level coverage was
-  already safe on these small libraries; CodeTwin's added value is a stated, adjustable risk.
+| Selection | Changes with a missed affected test (group macro-average) | Test time saved (group macro-average) |
+|---|---|---|
+| Line coverage, no calibration | 7.6% | 87.0% |
+| File coverage, no calibration | 1.3% | 74.4% |
+| CodeTwin on file coverage, target 5% | 2.2% | 77.3% |
+| CodeTwin on file coverage, target 10% | 5.6% | 82.3% |
+| CodeTwin on file coverage, target 20% | 10.9% | 86.3% |
+| CodeTwin with abstention, target 5% | 0.4% | 18.8% |
 
-Paper source, scripts and data: branches [`study-v2`](../../tree/study-v2) (scripts and paper) and
-[`study-v2-results`](../../tree/study-v2-results) (data, results, figures).
+- Line-coverage selection missed affected tests silently in every group.
+- On file coverage, the observed miss rate stayed at or below the chosen target in each group, with a risk model
+  trained only on other groups' repositories.
+- Limits: abstention is expensive (at a 5% target the observed miss rate was 0.4%, with 18.8% of test time saved) and
+  is not a safety guarantee, and fixed blind-spot rules did not carry across languages. The file-coverage baseline is our reimplementation in the style of Ekstazi; the original
+  Ekstazi, STARTS and predictive test selection tools were not run.
+
+The numbers come from the generated result tables in
+[`paper/sncs/results_v5.tex`](../../blob/study-v5/paper/sncs/results_v5.tex); paper source and scripts are on branch
+[`study-v5`](../../tree/study-v5).
 
 ## Installation
 
@@ -52,7 +65,8 @@ Using CodeTwin in your own project. To work **on** CodeTwin, follow
 
 Requires Python 3.11+ and `git`. The project you analyse can be in Python (pytest), JavaScript/TypeScript, Go, Java,
 Kotlin, Rust, C#, Ruby, PHP, C/C++ or any language with a tree-sitter grammar and a test runner that writes coverage;
-mixed repositories (for example a Python service with a TypeScript front end) included; see
+mixed repositories (for example a Python service with a TypeScript front end) included. Nine languages were evaluated
+in the study above; how well another language works depends on its test runner and coverage tool. See
 [docs/languages.md](docs/languages.md).
 
 From a release (recommended): download the wheel and the `.vsix` from the
@@ -187,7 +201,8 @@ Also: *Select tests for my change*, *Record evidence*, *Explain last decision*; 
 and risk. Develop with `npm ci && npm run compile`, then press F5.
 
 **Web dashboard** – `dashboard/` (Next.js): overview, system map, decisions, results (observed miss rate vs
-target) and the impact graph of any file. `codetwin serve` serves it with the API; see
+target), the impact graph of any file, and *Check my change* (see your change, get the tests to run and run them
+from the browser). `codetwin serve` serves it with the API; see
 [dashboard/README.md](dashboard/README.md). Try it without a project: `cd dashboard && npm run dev:demo`. Local
 preview, Vercel deployment and pull-request checks: [docs/dashboard.md](docs/dashboard.md). Team reports in
 the cloud (opt-in, never code): [docs/cloud.md](docs/cloud.md); on your own servers:
@@ -280,8 +295,8 @@ switch off *python.exe* and *python3.exe*, then reopen Git Bash.
 
 ### 2. Get access to the repository
 
-1. Accept the invitation e-mail from GitHub (or open https://github.com/notifications). The repository is
-   private, so you cannot see it until you accept.
+1. To push branches you need write access: accept the invitation e-mail from GitHub (or open
+   https://github.com/notifications). The repository is public, so anyone can read and clone it.
 2. Turn on two-factor authentication: GitHub → your photo → **Settings → Password and authentication**.
 3. Log the terminal in to GitHub (choose *GitHub.com*, *HTTPS*, *Login with a web browser*):
    ```bash
@@ -519,9 +534,9 @@ More: CI and release details in [docs/releasing.md](docs/releasing.md), reposito
 
 | Status | Work |
 |---|---|
-| done | Engine, CLI, MCP server; VS Code impact graph of a selection; web dashboard; Action skeleton; CI and releases; research study and paper |
-| next | Test gaps, blind spots and evidence cards; symbol-level impact and CodeLens; PR comment; trained per-project models |
-| later | PR comment and merge gate; agent-in-the-loop demo; cross-repository evidence; verified LLM link suggestions |
+| done | Engine, CLI, MCP server; test gaps and symbol-level impact; PR review through the Action; contracts and cross-repository evidence; VS Code impact graph; local and hosted dashboard; research study |
+| next (by Feb 2027) | `trust` report (how far to trust a green run); check that new tests fail on the base commit; comparison with a history-based selector; CodeLens in VS Code; flaky-test command; demo scenarios |
+| later | Merge gate, GitHub App, sandboxed test runs, publishing to PyPI and the VS Code Marketplace |
 
 Full plan: [docs/roadmap.md](docs/roadmap.md).
 
