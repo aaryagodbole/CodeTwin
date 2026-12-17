@@ -603,3 +603,64 @@ def test_action_learn_input_and_outcome_step() -> None:
     assert "codetwin learn" in step["run"]
     assert "codetwin push --decision codetwin-decision.json --best-effort" in step["run"]
     assert "::warning" in step["run"]
+
+
+def test_learn_matches_nested_runner_test_ids(
+    toy_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test IDs containing `::` (e.g. Rust `src/a.rs::tests`) still match `src/a.rs::tests::failed`."""
+    from codetwin.evidence import model
+
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        base_sha = eng.head()
+        eng.store.save_run(model.TestRun(
+            sha=base_sha,
+            durations={"tests/test_names.py": 0.1, "tests/test_price.py::unit": 0.1},
+            covered={
+                "tests/test_names.py": {"src/shop/names.py": [1, 2]},
+                "tests/test_price.py::unit": {"src/shop/price.py": [1, 2]},
+            },
+            wall=0.2,
+        ))
+        eng.store.save_static(base_sha, eng.facts_now())
+
+    (toy_repo / "src/shop/price.py").write_text("def total(items):\n    return 0\n")
+    decision = {
+        "decision": "proceed", "residual_risk": 0.02, "mode": "calibrated", "threshold": 0.5,
+        "selected": ["tests/test_names.py"], "reasons": [],
+    }
+    with Engine(toy_repo) as eng:
+        eng.store.save_decision(
+            base=base_sha, mode="calibrated", alpha=0.1, alpha_t=0.1, threshold=0.5,
+            residual_risk=0.02, decision="proceed", selected=["tests/test_names.py"],
+            scores={"tests/test_names.py": 0.9, "tests/test_price.py::unit": 0.1}, reasons=[],
+        )
+        monkeypatch.setattr(eng.lang, "run_suite", lambda _sha: model.TestRun(
+            sha="working-tree",
+            covered={
+                "tests/test_price.py::unit": {"src/shop/price.py": [1, 2]},
+                "tests/test_price.py::other": {"src/shop/names.py": [1, 2]},
+            },
+            failing=["tests/test_price.py::unit::failed", "tests/test_price.py::other::failed"],
+        ))
+        out = eng.learn()
+        assert out["missed"] == ["tests/test_price.py::unit"]
+        assert push.build_report(eng, decision, env={}, repository="acme/shop")["outcome"] == {
+            "missed": True, "failing": ["tests/test_price.py::unit::failed"],
+        }
+
+
+def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
+    """Long parameterized failing IDs fit under MAX_REPORT_BYTES while preserving `missed` and selection."""
+    long_failing = [f"tests/test_param.py::test_case_{i}_{'x' * 700}" for i in range(500)]
+    body = {
+        "schema": "codetwin.report/v1",
+        "decision": {"selected": ["tests/test_a.py"], "tests": [], "reasons": [], "sections": {}},
+        "outcome": {"missed": True, "failing": long_failing},
+    }
+    shrunk = push.fit(body)
+    assert len(json.dumps(shrunk, allow_nan=False).encode()) <= push.MAX_REPORT_BYTES
+    assert shrunk["decision"]["selected"] == ["tests/test_a.py"]
+    assert shrunk["outcome"]["missed"] is True
+    assert 0 < len(shrunk["outcome"]["failing"]) < 500

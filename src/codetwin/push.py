@@ -212,7 +212,8 @@ def fit(body: dict) -> dict:
     """Shrink the per-test rows until the report fits the upload limit; the selection itself is never cut.
 
     First the unselected rows go, then all rows, then the report sections (largest first; a section is extra detail,
-    the decision is not). If the decision alone is still too large, this is a PushError that says what is large."""
+    the decision is not), and finally oversized `outcome.failing` entries (preserving `missed`). If the decision alone
+    is still too large, this is a PushError that says what is large."""
     def size(b: dict) -> int:
         return len(json.dumps(b, allow_nan=False).encode())
     if size(body) <= MAX_REPORT_BYTES:
@@ -226,6 +227,20 @@ def fit(body: dict) -> dict:
     for name in sorted(sections, key=lambda k: -len(json.dumps(sections[k]))):
         del sections[name]
         body = {**body, "decision": {**body["decision"], "sections": dict(sections)}}
+        if size(body) <= MAX_REPORT_BYTES:
+            return body
+    outcome = body.get("outcome")
+    if isinstance(outcome, dict) and outcome.get("failing"):
+        failing = list(outcome["failing"])
+        lo, hi = 0, len(failing)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            candidate = {**body, "outcome": {**outcome, "failing": failing[:mid]}}
+            if size(candidate) <= MAX_REPORT_BYTES:
+                lo = mid
+            else:
+                hi = mid - 1
+        body = {**body, "outcome": {**outcome, "failing": failing[:lo]}}
         if size(body) <= MAX_REPORT_BYTES:
             return body
     raise PushError(f"report too large to upload: {len(d['selected'])} selected tests and "

@@ -229,12 +229,24 @@ class Engine:
         base_failing = set(ch.prev.failing) if ch.prev else set()
         failing = [
             c for c in dict.fromkeys(new.failing)
-            if c not in base_failing and c.split("::", 1)[0] in missed_tests
+            if c not in base_failing and _in_missed(c, missed_tests)
         ]
         lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced,
                            failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
+
+
+def _in_missed(case: str, missed_tests: set[str]) -> bool:
+    """Whether failing `case` belongs to a test id in `missed_tests` (handles `file::case` and `file::mod::case`)."""
+    cur = case
+    while cur:
+        if cur in missed_tests:
+            return True
+        if "::" not in cur:
+            return False
+        cur = cur.rsplit("::", 1)[0]
+    return False
 
     # ------------------------------------------------------------- impact
     def impact(self, files: list[str], base: str | None = None) -> Impact:
