@@ -78,4 +78,6 @@ def test_restored_base_files_keep_their_bytes(toy_repo: Path, tmp_path: Path) ->
                                         text=True, check=True).stdout.strip()
     _restore(toy_repo, work, base, "src/shop/cost.py", SimpleNamespace(status="R", old_path="src/shop/price.py"))
     assert not (work / "src/shop/cost.py").exists()
-    assert (work / "src/shop/price.py").read_bytes() == (toy_repo / "src/shop/price.py").read_bytes()
+    blob = __import__("subprocess").run(["git", "-C", str(toy_repo), "show", f"{base}:src/shop/price.py"],
+                                        capture_output=True, check=True).stdout
+    assert (work / "src/shop/price.py").read_bytes() == blob     # the blob, not the (CRLF on Windows) checkout
