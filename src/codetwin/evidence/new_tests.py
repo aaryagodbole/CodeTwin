@@ -1,0 +1,62 @@
+"""Do the change's new tests fail without the change? (#124)
+
+A test added or edited with a change should fail on the base commit and pass with the change: that is how
+SWE-bench builds its tasks (FAIL_TO_PASS). A new test that already passes on the base confirms behaviour that existed
+before; in the study, changes with such tests caught fewer seeded faults (RQ3).
+
+The check runs the changed test files in a scratch copy of the working tree in which every changed source file is put
+back as it was at the base: modified and deleted files are restored, added ones removed, renames undone. The test
+files themselves stay as they are now. Like `weakcheck`, it runs tests, so it is a separate step, never part of the
+decision.
+
+Only files of the project's language are put back (the files `Engine.changed()` lists): a change to a fixture or a
+config file outside them stays in the copy.
+"""
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from .diff import git
+
+
+def check_new_tests(change: Any, timeout: int = 300) -> dict:
+    """{fail_on_base, pass_on_base, not_loaded, summary} for the changed test files of `change` (a ChangeContext).
+
+    `not_loaded`: the test file could not be run or collected on the base (for example it imports something the
+    change adds, it timed out, or no runner is configured), so whether it fails there is not known."""
+    lang, root, base = change.lang, Path(change.root), change.base
+    tests = sorted(f for f, d in change.diff.items() if d.status != "D" and lang.is_test(f))
+    if not tests:
+        return {"fail_on_base": [], "pass_on_base": [], "not_loaded": [], "summary": "no changed test files"}
+    with tempfile.TemporaryDirectory(prefix="codetwin-base-") as tmp:
+        work = Path(tmp) / "repo"
+        lang.make_copy(work)
+        for f, d in change.diff.items():
+            if lang.is_test(f) and d.status != "D":
+                continue                               # the new version of the test is what we check
+            _restore(root, work, base, f, d)
+        res = lang.run_tests(work, tests, timeout)
+    fail = [t for t in tests if res.get(t) is False]
+    passed = [t for t in tests if res.get(t) is True]
+    unknown = [t for t in tests if res.get(t) is None]
+    parts = [f"{len(fail)} fail on the base", f"{len(passed)} pass there too"]
+    if unknown:
+        parts.append(f"{len(unknown)} could not be run there")
+    return {"fail_on_base": fail, "pass_on_base": passed, "not_loaded": unknown,
+            "summary": f"{len(tests)} changed test files: " + ", ".join(parts)}
+
+
+def _restore(root: Path, work: Path, base: str, path: str, d: Any) -> None:
+    """Put `path` back as it was at `base` in the copy `work`."""
+    if d.status == "A":
+        (work / path).unlink(missing_ok=True)
+        return
+    if d.status == "R" and d.old_path != path:
+        (work / path).unlink(missing_ok=True)
+    old = d.old_path or path
+    target = work / old
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Bytes as stored at the base (git show prints the blob; text mode is fine for source files).
+    target.write_text(git(root, "show", f"{base}:{old}"), encoding="utf-8")
