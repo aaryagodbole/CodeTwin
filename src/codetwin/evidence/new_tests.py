@@ -14,11 +14,11 @@ config file outside them stays in the copy.
 """
 from __future__ import annotations
 
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from .diff import git
 
 
 def check_new_tests(change: Any, timeout: int = 300) -> dict:
@@ -58,5 +58,8 @@ def _restore(root: Path, work: Path, base: str, path: str, d: Any) -> None:
     old = d.old_path or path
     target = work / old
     target.parent.mkdir(parents=True, exist_ok=True)
-    # Bytes as stored at the base (git show prints the blob; text mode is fine for source files).
-    target.write_text(git(root, "show", f"{base}:{old}"), encoding="utf-8")
+    # The blob's bytes as stored at the base: text mode would turn LF into CRLF on Windows.
+    r = subprocess.run(["git", "show", f"{base}:{old}"], cwd=root, capture_output=True, check=False)
+    if r.returncode != 0:
+        raise RuntimeError(f"git show {base[:12]}:{old} failed: {r.stderr.decode(errors='replace').strip()}")
+    target.write_bytes(r.stdout)

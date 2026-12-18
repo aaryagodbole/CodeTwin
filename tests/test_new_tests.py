@@ -63,3 +63,19 @@ def test_verify_change_adds_new_tests_only_when_asked(toy_repo: Path) -> None:
     assert "new_tests" not in mcp.verify_change()
     out = mcp.verify_change(check_new_tests=True)
     assert out["new_tests"]["pass_on_base"] == ["tests/test_again.py"] and out["decision"] in ("proceed", "run_more")
+
+
+def test_restored_base_files_keep_their_bytes(toy_repo: Path, tmp_path: Path) -> None:
+    """The base version is written as git stores it (no newline translation), and a renamed file is undone."""
+    from types import SimpleNamespace
+
+    from codetwin.evidence.new_tests import _restore
+
+    work = tmp_path / "work"
+    (work / "src/shop").mkdir(parents=True)
+    (work / "src/shop/cost.py").write_text("moved\n")
+    base = __import__("subprocess").run(["git", "-C", str(toy_repo), "rev-parse", "HEAD"], capture_output=True,
+                                        text=True, check=True).stdout.strip()
+    _restore(toy_repo, work, base, "src/shop/cost.py", SimpleNamespace(status="R", old_path="src/shop/price.py"))
+    assert not (work / "src/shop/cost.py").exists()
+    assert (work / "src/shop/price.py").read_bytes() == (toy_repo / "src/shop/price.py").read_bytes()
