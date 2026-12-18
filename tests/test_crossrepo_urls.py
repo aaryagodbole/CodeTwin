@@ -270,3 +270,71 @@ def test_cached_copy_with_changed_ref_is_not_available_until_resynced(
     _git(legacy, "remote", "add", "origin", web.as_uri())
     assert Source("legacy", legacy, url=web.as_uri()).available
     assert not Source("legacy", legacy, url=web.as_uri(), ref="v1").available
+
+
+def test_unreadable_ref_marker_and_write_error_keep_state_consistent(
+    toy_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unreadable marker is not treated as legacy, and marker-write failures become failed syncs (#138)."""
+    from codetwin.crossrepo import sources
+    from codetwin.crossrepo.sources import Source
+
+    web = _dependent(tmp_path, "web", "from shop.price import total\n\ndef f(items):\n    return total(items)\n")
+    _git(web, "tag", "v1")
+    (web / "web" / "use.py").write_text("def f():\n    return 1\n")
+    _git(web, "add", "-A")
+    _git(web, "commit", "-qm", "v2")
+    _git(web, "tag", "v2")
+    mobile = _dependent(tmp_path, "mobile", "import shop\n\ndef f():\n    return 1\n")
+
+    main(["-C", str(toy_repo), "init"])
+    cfg_path = toy_repo / ".codetwin.toml"
+    base_cfg = cfg_path.read_text()
+    cfg_path.write_text(
+        base_cfg
+        + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v1"\n'
+        + f'\n[[repos]]\nname = "mobile"\nurl = "{mobile.as_uri()}"\n'
+    )
+    assert [r["status"] for r in sync(load(toy_repo))] == ["cloned", "cloned"]
+
+    # Corrupt / unreadable marker must fail `available` even after removing `ref`.
+    marker = toy_repo / ".codetwin/repos/web/.git/codetwin-ref"
+    marker.write_bytes(b"\xff\xfe")
+    assert not Source("web", toy_repo / ".codetwin/repos/web", url=web.as_uri()).available
+    marker.write_text("v1", encoding="utf-8")
+
+    # Marker write error on update keeps v1 checkout + v1 marker intact and does not abort `mobile`.
+    cfg_path.write_text(
+        base_cfg
+        + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v2"\n'
+        + f'\n[[repos]]\nname = "mobile"\nurl = "{mobile.as_uri()}"\n'
+    )
+    real_write = sources._write_ref
+
+    def fail_web_write(path: Path, ref: str | None) -> None:
+        if path.name == "web" or path.name == ".web.partial":
+            raise PermissionError("read-only marker")
+        real_write(path, ref)
+
+    monkeypatch.setattr(sources, "_write_ref", fail_web_write)
+    res = sync(load(toy_repo))
+    assert res[0]["status"] == "failed" and "read-only marker" in res[0]["detail"]
+    assert res[1]["status"] == "updated"
+    assert marker.read_text(encoding="utf-8") == "v1"
+    assert "total(items)" in (toy_repo / ".codetwin/repos/web/web/use.py").read_text(encoding="utf-8")
+    assert not connected(load(toy_repo))[0].available
+
+    # Marker write error on clone leaves destination absent and cleans up `.partial`.
+    def fail_web_clone_write(path: Path, ref: str | None) -> None:
+        if "web_new" in path.name:
+            raise PermissionError("read-only marker")
+        real_write(path, ref)
+
+    monkeypatch.setattr(sources, "_write_ref", fail_web_clone_write)
+    cfg_path.write_text(
+        base_cfg + f'\n[[repos]]\nname = "web_new"\nurl = "{web.as_uri()}"\nref = "v2"\n'
+    )
+    res2 = sync(load(toy_repo))
+    assert res2[0]["status"] == "failed" and "read-only marker" in res2[0]["detail"]
+    assert not (toy_repo / ".codetwin/repos/web_new").exists()
+    assert not (toy_repo / ".codetwin/repos/.web_new.partial").exists()

@@ -28,7 +28,9 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -38,14 +40,18 @@ _SCP = re.compile(r"^[\w.-]+@[\w.-]+:[\w./~-]+$")                 # git@github.c
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _GIT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
 _REF_FILE = "codetwin-ref"
+_PENDING_REF = "!pending"            # never matches a valid ref (`connected()` rejects '!')
+_UNREADABLE = object()
 
 
-def _synced_ref(path: Path) -> str | None:
+def _synced_ref(path: Path) -> str | None | object:
     p = path / ".git" / _REF_FILE
     try:
-        return p.read_text(encoding="utf-8").strip() if p.is_file() else None
-    except OSError:
-        return None
+        if not p.is_file():
+            return None
+        return p.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return _UNREADABLE
 
 
 def _write_ref(path: Path, ref: str | None) -> None:
@@ -75,6 +81,8 @@ class Source:
         if not (self.path / ".git").exists() or _origin(self.path) != self.url:
             return False
         synced = _synced_ref(self.path)
+        if synced is _UNREADABLE:
+            return False
         return (self.ref is None) if synced is None else (synced == (self.ref or ""))
 
     def missing(self) -> str:
@@ -204,6 +212,22 @@ def _last_line(r: subprocess.CompletedProcess, what: str) -> str:
     return lines[-1] if lines else f"git {what} exited {r.returncode}"
 
 
+def _rmtree(path: Path, ignore_errors: bool = False) -> None:
+    """Remove a cached clone, clearing Windows read-only `.git/objects` flags when needed."""
+    def _clear_ro(func: Any, p: str, _exc: Any) -> None:
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=_clear_ro)
+        else:
+            shutil.rmtree(path, onerror=_clear_ro)
+    except OSError:
+        if not ignore_errors:
+            raise
+
+
 def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
     """Update the copy in `dest`, or clone it. A failure never leaves a partial folder at `dest` (analysis would
     read it as synced) and never deletes a working copy (a network or auth error keeps the last good one)."""
@@ -211,27 +235,39 @@ def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
         fetch = _git(["fetch", "--depth", "1", "origin", "--", ref or "HEAD"], cwd=dest, timeout=timeout)
         if fetch.returncode != 0:
             return {"status": "failed", "detail": f"{_last_line(fetch, 'fetch')} (kept the previous copy)"}
+        try:
+            # Invalidate before `reset --hard`: if writing fails, the working tree is untouched;
+            # if `reset` later fails, the stale checkout cannot look valid for the old ref.
+            _write_ref(dest, _PENDING_REF)
+        except OSError as e:
+            return {"status": "failed", "detail": f"could not write ref marker: {e} (kept the previous copy)"}
         reset = _git(["reset", "--hard", "FETCH_HEAD"], cwd=dest, timeout=timeout)   # our own cache folder
         if reset.returncode == 0:
-            _write_ref(dest, ref)
+            try:
+                _write_ref(dest, ref)
+            except OSError as e:
+                return {"status": "failed", "detail": f"could not write ref marker: {e}"}
             return {"status": "updated", "detail": _head(dest)}
         # an unusable copy: clone it again below and replace it only when the clone succeeded
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(f".{dest.name}.partial")      # never matches a valid name (they cannot start with '.')
     if tmp.exists():
-        shutil.rmtree(tmp)
+        _rmtree(tmp)
     args = ["clone", "--depth", "1", "--no-tags", *(["--branch", ref] if ref else []), "--", url, str(tmp)]
     try:
         r = _git(args, timeout=timeout)
         if r.returncode != 0:
             return {"status": "failed", "detail": _last_line(r, "clone")}
-        _write_ref(tmp, ref)
+        try:
+            _write_ref(tmp, ref)
+        except OSError as e:
+            return {"status": "failed", "detail": f"could not write ref marker: {e}"}
         if dest.exists():
-            shutil.rmtree(dest)      # only ever a folder under .codetwin/repos that CodeTwin created
+            _rmtree(dest)      # only ever a folder under .codetwin/repos that CodeTwin created
         tmp.replace(dest)
     finally:
         if tmp.exists():
-            shutil.rmtree(tmp, ignore_errors=True)
+            _rmtree(tmp, ignore_errors=True)
     return {"status": "cloned", "detail": _head(dest)}
 
 
