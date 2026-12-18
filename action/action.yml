@@ -138,6 +138,11 @@ runs:
           codetwin run
         fi
 
+    - name: Warn if learn is set without upload
+      if: ${{ inputs.learn == 'true' && inputs.upload != 'true' }}
+      shell: bash
+      run: echo "::warning title=CodeTwin learn skipped::learn needs upload 'true'; nothing was learned"
+
     - name: Learn outcome and upload to cloud
       if: ${{ !cancelled() && inputs.learn == 'true' && inputs.upload == 'true' && steps.select.outcome == 'success' }}
       shell: bash

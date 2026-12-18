@@ -603,6 +603,9 @@ def test_action_learn_input_and_outcome_step() -> None:
     assert "codetwin learn" in step["run"]
     assert "codetwin push --decision codetwin-decision.json --best-effort" in step["run"]
     assert "::warning" in step["run"]
+    warn_step = steps[names.index("Warn if learn is set without upload")]
+    assert "inputs.learn == 'true'" in warn_step["if"] and "inputs.upload != 'true'" in warn_step["if"]
+    assert "::warning" in warn_step["run"]
 
 
 def test_learn_matches_nested_runner_test_ids(
@@ -652,15 +655,25 @@ def test_learn_matches_nested_runner_test_ids(
 
 
 def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
-    """Long parameterized failing IDs fit under MAX_REPORT_BYTES while preserving `missed` and selection."""
+    """Long parameterized failing IDs trim after unselected rows so selected rows and sections stay intact."""
     long_failing = [f"tests/test_param.py::test_case_{i}_{'x' * 700}" for i in range(500)]
     body = {
         "schema": "codetwin.report/v1",
-        "decision": {"selected": ["tests/test_a.py"], "tests": [], "reasons": [], "sections": {}},
+        "decision": {
+            "selected": ["tests/test_a.py"],
+            "tests": [
+                {"id": "tests/test_a.py", "selected": True, "score": 0.9, "seconds": 0.1},
+                {"id": "tests/test_b.py", "selected": False, "score": 0.1, "seconds": 0.1},
+            ],
+            "reasons": [],
+            "sections": {"changed_files": {"summary": "1 file changed", "files": ["src/a.py"]}},
+        },
         "outcome": {"missed": True, "failing": long_failing},
     }
     shrunk = push.fit(body)
     assert len(json.dumps(shrunk, allow_nan=False).encode()) <= push.MAX_REPORT_BYTES
     assert shrunk["decision"]["selected"] == ["tests/test_a.py"]
+    assert [t["id"] for t in shrunk["decision"]["tests"]] == ["tests/test_a.py"]
+    assert shrunk["decision"]["sections"] == {"changed_files": {"summary": "1 file changed", "files": ["src/a.py"]}}
     assert shrunk["outcome"]["missed"] is True
     assert 0 < len(shrunk["outcome"]["failing"]) < 500
