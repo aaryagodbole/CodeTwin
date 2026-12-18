@@ -226,8 +226,10 @@ writes the decision and risk to the job summary and runs the selected tests:
 
 With `review: "true"` the action also posts a summary comment and inline comments to the pull request and writes
 a SARIF file for GitHub code scanning (`docs/review.md`). With `upload: "true"` and `upload-server: <url>` it
-sends the decision report to CodeTwin Cloud. The job needs `permissions: id-token: write` (GitHub OIDC, no
-secret), a failed upload only warns, and what is sent is listed in [docs/data-policy.md](docs/data-policy.md).
+sends the decision report to CodeTwin Cloud; add `learn: "true"` (default `"false"`) to run `codetwin learn`
+across the **full test suite** after the selected tests and attach the outcome in a second push (this gives up
+the time saving for that job). The job needs `permissions: id-token: write` (GitHub OIDC, no secret), a failed
+upload only warns, and what is sent is listed in [docs/data-policy.md](docs/data-policy.md).
 
 **AI coding agents (MCP)** – `codetwin-mcp` exposes `verify_change`, `get_impact`, `get_graph`,
 `recommend_tests`, `explain_decision` and `list_decisions`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).

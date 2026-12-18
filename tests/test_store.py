@@ -93,8 +93,12 @@ def test_decisions_outcomes_and_learning_history(tmp_path):
         assert last == {"id": did, "base": RUN.sha, "mode": "calibrated", "selected": ["tests/test_b.py"],
                         "scores": {"tests/test_a.py": 0.01, "tests/test_b.py": 0.9}}
         assert not s.has_outcome(did) and s.decision(did)["missed"] is None
-        s.save_outcome(did, True)
+        s.save_outcome(did, True, failing=["tests/test_a.py::t1", "tests/test_a.py::t2"])
         assert s.has_outcome(did) and s.decision(did)["missed"] is True
+        assert s.decision_failures(did) == ["tests/test_a.py::t1", "tests/test_a.py::t2"]
+        s.save_outcome(did, False)                                    # re-saving clears old failing cases
+        assert s.decision_failures(did) == []
+        s.save_outcome(did, True, failing=["tests/test_a.py::t1"])    # restore missed=True for counts/labelled below
         assert s.labelled() == [(did, 0.1, 0.1, 1)] and s.counts() == {"decisions": 1, "labelled_decisions": 1}
         for v in (0.3, math.inf):
             s.add_calibration(v, None)

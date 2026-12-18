@@ -93,6 +93,7 @@ def _clean(value: Any) -> Any:
 MAX_UNSELECTED_TESTS = 500   # keeps a report of a large suite under the cloud's 256 KB limit
 MAX_REPORT_BYTES = 250 * 1024  # the cloud refuses more than 256 KB (docs/cloud.md); keep a margin
 MAX_REASONS = 200              # the cloud's limit (codetwin.report/v1)
+MAX_OUTCOME_FAILING = 500      # keeps outcome.failing small; fit() trims it further if needed
 
 
 def validate_decision(decision: Any) -> dict:
@@ -160,6 +161,11 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
                  "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1)} if in_actions else
                 {"source": "cli", "id": _cli_run_id(head, decision), "attempt": 1})
     missed = detail.get("missed") if detail else None
+    if missed is None:
+        outcome = None
+    else:
+        failing = eng.store.decision_failures(detail["id"])[:MAX_OUTCOME_FAILING] if missed and detail else []
+        outcome = {"missed": bool(missed), "failing": failing}
     numbers = views.run_numbers(run) if run else {"test_files": None, "suite_seconds": None}
     return {
         "schema": REPORT_SCHEMA,
@@ -190,7 +196,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             "sections": {k: _clean(v) for k, v in (decision.get("extras") or {}).items()
                          if k in published and isinstance(v, dict) and "error" not in v},
         },
-        "outcome": None if missed is None else {"missed": bool(missed), "failing": []},
+        "outcome": outcome,
     }
 
 
@@ -202,11 +208,29 @@ def _reasons(reasons: list) -> list[str]:
     return [*out[:MAX_REASONS - 1], f"... and {len(out) - MAX_REASONS + 1} more"]
 
 
-def fit(body: dict) -> dict:
-    """Shrink the per-test rows until the report fits the upload limit; the selection itself is never cut.
+def _fit_failing(body: dict, size_fn: Any) -> dict | None:
+    """Return a copy of `body` with `outcome.failing` trimmed to fit `MAX_REPORT_BYTES`, or None if even empty fails."""
+    outcome = body.get("outcome")
+    if not isinstance(outcome, dict) or not outcome.get("failing"):
+        return None
+    failing = list(outcome["failing"])
+    lo, hi = 0, len(failing)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        candidate = {**body, "outcome": {**outcome, "failing": failing[:mid]}}
+        if size_fn(candidate) <= MAX_REPORT_BYTES:
+            lo = mid
+        else:
+            hi = mid - 1
+    trimmed = {**body, "outcome": {**outcome, "failing": failing[:lo]}}
+    return trimmed if size_fn(trimmed) <= MAX_REPORT_BYTES else None
 
-    First the unselected rows go, then all rows, then the report sections (largest first; a section is extra detail,
-    the decision is not). If the decision alone is still too large, this is a PushError that says what is large."""
+
+def fit(body: dict) -> dict:
+    """Shrink the report until it fits the upload limit; the selection and `missed` are never cut.
+
+    Drops unselected rows first, then trims oversized `outcome.failing`, then remaining test rows, then report
+    sections (largest first), and finally re-trims `outcome.failing` if sections alone blew the limit."""
     def size(b: dict) -> int:
         return len(json.dumps(b, allow_nan=False).encode())
     if size(body) <= MAX_REPORT_BYTES:
@@ -216,12 +240,16 @@ def fit(body: dict) -> dict:
         body = {**body, "decision": {**d, "tests": rows}}
         if size(body) <= MAX_REPORT_BYTES:
             return body
+        if (fitted := _fit_failing(body, size)) is not None:
+            return fitted
     sections = dict(d.get("sections") or {})
     for name in sorted(sections, key=lambda k: -len(json.dumps(sections[k]))):
         del sections[name]
         body = {**body, "decision": {**body["decision"], "sections": dict(sections)}}
         if size(body) <= MAX_REPORT_BYTES:
             return body
+        if (fitted := _fit_failing(body, size)) is not None:
+            return fitted
     raise PushError(f"report too large to upload: {len(d['selected'])} selected tests and "
                     f"{len(d.get('reasons') or [])} reasons are over {MAX_REPORT_BYTES // 1024} KB without any rows or sections")
 

@@ -22,8 +22,9 @@ def test_a_label_stores_everything_once(tmp_path: Path) -> None:
         led = CalibrationLedger(st, alpha=0.1, gamma=0.02)
         did = _decision(st)
         lab = led.label(did, "calibrated", {"a": 0.9, "b": 0.2, "f": 0.1}, ["a"], affected={"a", "b", "f"},
-                        forced={"f"})
+                        forced={"f"}, failing=["b::test_fail"])
         assert lab.missed and lab.calibration_size == 1 and st.calibration() == [0.2]     # forced f left out
+        assert st.decision_failures(did) == ["b::test_fail"]
         assert lab.alpha_t == pytest.approx(0.1 + 0.02 * (0.1 - 1.0)) and st.alpha_t() == pytest.approx(lab.alpha_t)
         assert sorted(st.recal_points()) == [(0.2, 1), (0.9, 1)]
         with pytest.raises(RuntimeError, match="already has an outcome"):
@@ -33,8 +34,11 @@ def test_a_label_stores_everything_once(tmp_path: Path) -> None:
 def test_budget_decisions_do_not_move_the_adaptive_level(tmp_path: Path) -> None:
     with Store(tmp_path / "e.db") as st:
         led = CalibrationLedger(st, alpha=0.1, gamma=0.02)
-        lab = led.label(_decision(st, "budget 25%"), "budget 25%", {"a": 0.9}, ["a"], affected=set(), forced=set())
+        did = _decision(st, "budget 25%")
+        lab = led.label(did, "budget 25%", {"a": 0.9}, ["a"], affected=set(), forced=set(),
+                        failing=["ignored::test_when_not_missed"])
         assert st.alpha_t() is None and lab.alpha_t == 0.1 and st.calibration() == [math.inf]
+        assert st.decision_failures(did) == []
 
 
 def test_a_failed_label_stores_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

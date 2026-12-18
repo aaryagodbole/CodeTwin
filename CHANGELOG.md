@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
 - README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
 - MCP tool `list_decisions(limit=10)` (`#56`, `src/codetwin/mcp_tools/list_decisions.py`): returns recent stored decisions (newest first, `limit` clamped to `1..100`) with summary counts of verdicts and labelled misses.
 - Minutes-saved report (`#55`): `src/codetwin/savings.py`, `codetwin savings [--json]` command, and `GET /api/savings` endpoint reporting test time saved across stored decisions plus abstention, miss, and skipped counts.

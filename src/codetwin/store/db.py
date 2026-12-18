@@ -516,10 +516,22 @@ class Store:
                                  [(did, self._entity(t), _num(s)) for t, s in (d.get("scores") or {}).items()])
         return did
 
-    def save_outcome(self, decision_id: int, missed: bool, when: float | None = None) -> None:
+    def save_outcome(self, decision_id: int, missed: bool, when: float | None = None,
+                     failing: Iterable[str] = ()) -> None:
+        cases = list(failing)
         with self._tx():
+            # `insert or replace` deletes any existing decision_outcome row first (cascading decision_failure),
+            # and skips touching decision_failure when `cases` is empty during the 0003 legacy import before 0007.
             self.con.execute("insert or replace into decision_outcome values (?,?,?)",
                              (decision_id, int(missed), time.time() if when is None else when))
+            if cases:
+                self.con.executemany("insert into decision_failure (decision_id, ordinal, case_id) values (?,?,?)",
+                                     [(decision_id, i, c) for i, c in enumerate(cases)])
+
+    def decision_failures(self, decision_id: int) -> list[str]:
+        """Failing test case ids recorded for a labelled decision, in stored order."""
+        return [r[0] for r in self.con.execute(
+            "select case_id from decision_failure where decision_id=? order by ordinal", (decision_id,))]
 
     def has_outcome(self, decision_id: int) -> bool:
         return self.con.execute("select 1 from decision_outcome where decision_id=?", (decision_id,)).fetchone() is not None
