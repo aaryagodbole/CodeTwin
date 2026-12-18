@@ -102,7 +102,6 @@ Any repository in any language, pull-request review, a code knowledge graph, a n
 cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hosted demo.
 
 ### Added
-- `codetwin newtests [--json]` and MCP `verify_change(check_new_tests=true)` (#124): run the change's new or edited test files on the base commit (source files put back in a scratch copy) and report which fail there (`fail_on_base`), which pass there too (`pass_on_base`: they check behaviour that already existed) and which could not be run (`not_loaded`).
 - Dashboard redesign: design tokens with a light and dark theme toggle, sidebar layout, residual-risk gauge, sparklines
   and outcome donut on the overview, filterable decisions with expandable rows, area chart of the observed miss rate
   against the target, skeleton, empty and error states. New pages: interactive dependency graph (search, hover
@@ -188,7 +187,6 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
 Baseline release: the structure every later pull request is compared against.
 
 ### Added
-- `codetwin newtests [--json]` and MCP `verify_change(check_new_tests=true)` (#124): run the change's new or edited test files on the base commit (source files put back in a scratch copy) and report which fail there (`fail_on_base`), which pass there too (`pass_on_base`: they check behaviour that already existed) and which could not be run (`not_loaded`).
 - Engine with four layers: evidence (git diff, AST facts, per-test coverage), SQLite evidence store and typed
   impact graph, risk model with conformal calibration and adaptive level, residual-risk estimate with abstention.
 - CLI: `init`, `record`, `select` (calibrated and budget modes, `--json`), `learn`, `impact`, `explain`.
