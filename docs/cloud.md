@@ -55,6 +55,9 @@ Rules:
 - Maximum size 256 KB per report. Larger reports are rejected with `413`.
 - `schema` is versioned. The server accepts `v1` and rejects anything else with `422`.
 - Uploads are idempotent on (repository, run id, run attempt, head SHA): a retried job does not duplicate.
+- Outside GitHub Actions, `commit.head` is the commit `codetwin select` evaluated (stored with the decision),
+  not HEAD at push time, and `commit.dirty: true` is added when the evaluated tree had uncommitted source or
+  test changes on top of it. In Actions, `commit.head` is `GITHUB_SHA`.
 - Outside GitHub Actions, the run id is `cli-` plus a hash of the head commit and the decision, so retrying the
   same decision is deduplicated while a different decision (or another clone's) is stored as its own report.
 - Scores, alpha and `alpha_t` (the adaptive level the decision was made at) are taken from the stored decision

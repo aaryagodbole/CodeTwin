@@ -171,8 +171,20 @@ class Engine:
         self._save(d, ch.base, alpha, scores)
         return d
 
+    def evaluated_head(self) -> tuple[str, bool | None]:
+        """(commit, dirty): the HEAD commit the working tree is on, and whether the tree has changes on top of it that
+        `select` sees (source or test files, as `changed()` lists them; not CodeTwin's own `.codetwin` files).
+        ('working-tree', None) outside git or before the first commit."""
+        try:
+            head = self.head()
+            dirty = bool(self.changed(head))
+        except RuntimeError:
+            return "working-tree", None
+        return head, dirty
+
     def _save(self, d: Decision, base: str, alpha: float, scores: dict[str, float]) -> int:
-        return self.store.save_decision(base=base, head="working-tree", mode=d.mode, alpha=alpha,
+        head, dirty = self.evaluated_head()
+        return self.store.save_decision(base=base, head=head, head_dirty=dirty, mode=d.mode, alpha=alpha,
                                         alpha_t=self.store.alpha_t(alpha), threshold=d.threshold,
                                         residual_risk=d.residual_risk, risk_before=d.risk_before,
                                         decision=d.decision, selected=d.selected, reasons=d.reasons,

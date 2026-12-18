@@ -26,6 +26,7 @@ class Commit(Strict):
     base: str | None = Field(default=None, pattern=SHA)
     ref: str | None = Field(default=None, max_length=255)
     pull_request: int | None = Field(default=None, ge=1)
+    dirty: bool = False        # the evaluated working tree had uncommitted changes on top of `head` (CLI only)
 
 
 class Run(Strict):
