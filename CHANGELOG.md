@@ -161,7 +161,6 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   toolchain (`scripts/language_smoke.py`).
 
 ### Changed
-- Each decision stores the commit `select` evaluated and whether the working tree had uncommitted source or test changes on top of it (migration `0008_decision_head.sql`). Outside CI, `codetwin push` sends that commit as `commit.head` (not HEAD at push time) and adds `commit.dirty: true` for a dirty tree; the cloud accepts `commit.dirty` (#81).
 - tree-sitter and its grammars are regular dependencies, so `pip install codetwin` supports every language.
 - README: step-by-step development setup for first-time contributors, with Windows (Git Bash) instructions.
 - CI: `windows` job runs the full checks and the README commands on Windows for every pull request;
@@ -180,7 +179,6 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   when they were computed for that saved decision.
 
 ### Changed
-- Each decision stores the commit `select` evaluated and whether the working tree had uncommitted source or test changes on top of it (migration `0008_decision_head.sql`). Outside CI, `codetwin push` sends that commit as `commit.head` (not HEAD at push time) and adds `commit.dirty: true` for a dirty tree; the cloud accepts `commit.dirty` (#81).
 - Dependabot keeps the minimum versions in `pyproject.toml` and only proposes Python updates when a release
   falls outside the allowed range (CI already tests the latest versions).
 
@@ -213,7 +211,6 @@ Baseline release: the structure every later pull request is compared against.
   or rate limit, `codetwin llm [--test]`, `GET /api/llm` status for the dashboard (docs/llm.md).
 
 ### Changed
-- Each decision stores the commit `select` evaluated and whether the working tree had uncommitted source or test changes on top of it (migration `0008_decision_head.sql`). Outside CI, `codetwin push` sends that commit as `commit.head` (not HEAD at push time) and adds `commit.dirty: true` for a dirty tree; the cloud accepts `commit.dirty` (#81).
 - TypeScript 6.0 for the dashboard and the VS Code extension (TypeScript 7 waits for typescript-eslint support;
   Dependabot ignores it until then). The extension's tsconfig lists `types: ["node"]`, which TypeScript 6 requires.
 - Dependencies: GitHub Actions on Node 24 versions (checkout v7, setup-python v7, setup-node v7, upload-artifact v7,
