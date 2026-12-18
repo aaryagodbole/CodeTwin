@@ -46,7 +46,7 @@ def check_weak(eng, base: str | None = None, timeout: int = DEFAULT_TIMEOUT) -> 
     Runs the tests that execute each function against a mutant; stores nothing. Used by the CLI and the API."""
     ch = eng.change(base)
     checks = changed_functions(ch.diff, ch.prev, ch.static_base, ch.facts_now, ch.is_source)
-    run_checks(eng.root, eng.cfg.src_root, checks, ch.facts_now, timeout, eng.lang)
+    run_checks(checks, ch.facts_now, eng.lang, timeout)
     base = ch.base
     res = [{"file": c.file, "line": c.start, "end": c.end, "name": _symbol(ch.facts_now, c.file, c.start, c.end) or _name(eng.root, c.file, c.start, c.end),
             "status": c.status, "tests": c.tests, "killers": c.killers, "baseline_failures": c.baseline_failures}

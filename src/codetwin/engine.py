@@ -7,7 +7,7 @@ from typing import Self
 from . import config as cfgmod
 from . import lang as langmod
 from . import report
-from .change import ChangeContext
+from .change import LAZY, ChangeContext
 from .evidence import diff as diffmod
 from .evidence import history
 from .evidence.model import TestRun, incomplete_code
@@ -130,7 +130,7 @@ class Engine:
         to HEAD and the context has no run.
         """
         chosen = base is not None                    # the caller named the base: nothing was skipped on their behalf
-        base = base or self.store.latest_run_sha()
+        base = base or self.recorded_base()
         if not base:
             if not require_run:
                 return ChangeContext(self, "HEAD", None, chosen=chosen)
@@ -139,10 +139,14 @@ class Engine:
                 raise RuntimeError(f"the recorded run of {bad[0][:10]} did not complete ({bad[1]}), so it cannot be "
                                    "the base; fix the cause and run `codetwin record` again")
             raise RuntimeError("no recorded run yet; run `codetwin record` on a clean checkout first")
-        prev = self.store.get_run(base)
-        if prev is None and require_run:
+        if require_run and not self.store.has_run(base):
             raise RuntimeError(f"no recorded run for {base[:10]}; run `codetwin record` there first")
-        return ChangeContext(self, base, prev, chosen=chosen)
+        return ChangeContext(self, base, LAZY, chosen=chosen)     # the run is read only if a caller needs it
+
+    def recorded_base(self) -> str | None:
+        """The default base: the newest complete recorded run (`Store.latest_run_sha`). The one rule for every caller
+        (`change()`, the API, the knowledge graph), so a change to which runs count reaches all of them."""
+        return self.store.latest_run_sha()
 
     @property
     def ledger(self) -> CalibrationLedger:
