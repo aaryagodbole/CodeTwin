@@ -677,3 +677,46 @@ def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
     assert shrunk["decision"]["sections"] == {"changed_files": {"summary": "1 file changed", "files": ["src/a.py"]}}
     assert shrunk["outcome"]["missed"] is True
     assert 0 < len(shrunk["outcome"]["failing"]) < 500
+
+
+def _refusal(*locs: tuple[str, ...], kind: str = "extra_forbidden") -> push.PushError:
+    answer = json.dumps({"detail": [{"type": kind, "loc": list(loc), "msg": "Extra inputs are not permitted"}
+                                    for loc in locs]})
+    return push.PushError("upload refused (422): ...", status=422, answer=answer)
+
+
+def test_an_older_cloud_gets_the_report_without_the_fields_it_does_not_know(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A cloud before 0.3 refuses alpha_t, test_files and suite_seconds: push sends once more without them (#110)."""
+    sent: list[dict] = []
+
+    def fake_send(server: str, body: dict, token: str, timeout: float = 20) -> dict:
+        sent.append(body)
+        if len(sent) == 1:
+            raise _refusal(("decision", "alpha_t"), ("decision", "suite_seconds"))
+        return {"id": 9, "created": True, "status": 201}
+
+    monkeypatch.setattr(push, "send", fake_send)
+    body = {"decision": {"decision": "proceed", "alpha_t": 0.1, "suite_seconds": 3.0, "test_files": 2}}
+    res, dropped = push.send_compatible("https://cloud.example", body, "tok")
+    assert res["id"] == 9 and dropped == ["decision.alpha_t", "decision.suite_seconds"]
+    assert sent[1]["decision"] == {"decision": "proceed", "test_files": 2} and "alpha_t" in body["decision"]
+
+
+@pytest.mark.parametrize("err", [
+    _refusal(("decision", "selected")),                                  # a field that is not optional
+    _refusal(("decision", "alpha_t"), kind="float_parsing"),             # a bad value, not an unknown field
+    _refusal(("decision", "alpha_t"), ("decision", "mode")),             # optional plus something else
+    push.PushError("upload refused (403): no", status=403, answer='{"detail": "forbidden"}'),
+    push.PushError("upload refused (422): not json", status=422, answer="<html>"),
+])
+def test_other_refusals_are_not_retried(monkeypatch: pytest.MonkeyPatch, err: push.PushError) -> None:
+    calls: list[int] = []
+
+    def fake_send(*_a, **_k) -> dict:
+        calls.append(1)
+        raise err
+
+    monkeypatch.setattr(push, "send", fake_send)
+    with pytest.raises(push.PushError):
+        push.send_compatible("https://cloud.example", {"decision": {"alpha_t": 0.1}}, "tok")
+    assert len(calls) == 1

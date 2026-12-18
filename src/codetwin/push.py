@@ -28,7 +28,10 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class PushError(Exception):
-    pass
+    def __init__(self, message: str, status: int | None = None, answer: str = "") -> None:
+        super().__init__(message)
+        self.status = status      # HTTP status of a refused upload (None: not an HTTP refusal)
+        self.answer = answer      # the server's answer to a refused upload (capped)
 
 
 def _git(root: Path, *args: str) -> str:
@@ -307,10 +310,10 @@ def send(server: str, body: dict, token: str, timeout: float = 20) -> dict:
             status, raw = r.status, r.read()
     except urllib.error.HTTPError as e:
         try:
-            detail = e.read().decode(errors="replace")[:500]
+            answer = e.read(64 * 1024).decode(errors="replace")
         except (http.client.HTTPException, OSError):          # the error body itself was cut off
-            detail = "(no readable answer)"
-        raise PushError(f"upload refused ({e.code}): {detail}") from None
+            answer = "(no readable answer)"
+        raise PushError(f"upload refused ({e.code}): {answer[:500]}", status=e.code, answer=answer) from None
     except urllib.error.URLError as e:
         raise PushError(f"cannot reach {server}: {e.reason}") from None
     except (http.client.HTTPException, OSError) as e:      # e.g. IncompleteRead: the answer was cut off
@@ -324,3 +327,46 @@ def send(server: str, body: dict, token: str, timeout: float = 20) -> dict:
         raise PushError(f"unexpected answer from the server (status {status}): expected an id and created flag")
     # Not retried here: the upload may already be stored; the next run's push is deduplicated by run id.
     return {"status": status, **answer}
+
+
+# Fields a cloud from an earlier release does not know (`extra="forbid"` refuses them with 422). Each is extra
+# detail, not the decision, so a report without them is still correct (#110).
+OPTIONAL_FIELDS = frozenset({("decision", "alpha_t"), ("decision", "test_files"), ("decision", "suite_seconds"),
+                             ("commit", "dirty"), ("run", "job")})
+
+
+def send_compatible(server: str, body: dict, token: str, timeout: float = 20) -> tuple[dict, list[str]]:
+    """`send`, and when the cloud refuses the report only because it does not know some of OPTIONAL_FIELDS (an older
+    cloud), send it once more without them. Returns the answer and the dropped fields ('decision.alpha_t', ...)."""
+    try:
+        return send(server, body, token, timeout), []
+    except PushError as e:
+        unknown = _unknown_optional_fields(e)
+        if not unknown:
+            raise
+    slim = {**body}
+    for part, key in unknown:
+        if isinstance(slim.get(part), dict):
+            slim[part] = {k: v for k, v in slim[part].items() if k != key}
+    return send(server, slim, token, timeout), [f"{p}.{k}" for p, k in sorted(unknown)]
+
+
+def _unknown_optional_fields(e: PushError) -> set[tuple[str, str]]:
+    """The OPTIONAL_FIELDS a 422 names as not permitted, or an empty set when it names anything else too."""
+    if e.status != 422:
+        return set()
+    try:
+        errors = json.loads(e.answer).get("detail")
+    except (ValueError, AttributeError):
+        return set()
+    if not isinstance(errors, list) or not errors:
+        return set()
+    out: set[tuple[str, str]] = set()
+    for err in errors:
+        if not isinstance(err, dict) or err.get("type") != "extra_forbidden":
+            return set()
+        loc = tuple(str(x) for x in (err.get("loc") or ()))
+        if len(loc) != 2 or loc not in OPTIONAL_FIELDS:
+            return set()
+        out.add((loc[0], loc[1]))
+    return out
