@@ -67,18 +67,16 @@ def _write_ref(path: Path, ref: str | None) -> None:
         return
     fd, tmp_name = tempfile.mkstemp(prefix=f".{_REF_FILE}.", dir=git_dir)
     tmp_path = Path(tmp_name)
+    fh = None
     try:
-        try:
-            fh = os.fdopen(fd, "w", encoding="utf-8")
-        except BaseException:
-            os.close(fd)
-            raise
+        fh = os.fdopen(fd, "w", encoding="utf-8")
         with fh:
             fh.write(ref or "")
         os.replace(tmp_path, git_dir / _REF_FILE)
     finally:
-        if tmp_path.exists():
-            tmp_path.unlink(missing_ok=True)
+        if fh is None:
+            os.close(fd)
+        tmp_path.unlink(missing_ok=True)
 
 
 @dataclass

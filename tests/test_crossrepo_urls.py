@@ -326,7 +326,7 @@ def test_unreadable_ref_marker_and_write_error_keep_state_consistent(
     real_replace = sources.os.replace
 
     def fail_marker_replace(src: Path | str, dst: Path | str) -> None:
-        if str(dst).endswith("codetwin-ref") and "web" in str(dst):
+        if Path(dst) == marker:
             raise OSError("disk error during replace")
         real_replace(src, dst)
 
