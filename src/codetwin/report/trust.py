@@ -47,7 +47,8 @@ def _gaps(sec: Any) -> dict:
     n = sum(len(v.get("lines", [])) for v in files.values() if isinstance(v, dict))
     if n:
         return _signal("test_gaps", "warning", f"{n} changed lines ran under no test before the change, so a green "
-                       "run says nothing about them", {f: v.get("lines", []) for f, v in files.items()})
+                       "run says nothing about them",
+                       {f: v.get("lines", []) for f, v in files.items() if isinstance(v, dict)})
     return _signal("test_gaps", "ok", "every changed line ran under some test before the change")
 
 
@@ -108,7 +109,7 @@ def _cross_repo(sec: Any) -> dict:
 
 
 def _risk(sec: Any) -> dict:
-    if not _usable(sec) or "q" not in sec:
+    if not _usable(sec) or not isinstance(sec.get("q"), (int, float)) or not isinstance(sec.get("alpha"), (int, float)):
         return _signal("change_risk", "unknown", "the change-level risk was not estimated")
     q, alpha = sec["q"], sec.get("alpha")
     if sec.get("above_target"):

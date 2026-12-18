@@ -57,3 +57,11 @@ def test_select_reports_trust_after_the_other_sections(toy_repo: Path) -> None:
     t = d.extras["trust"]
     assert _status(t)["test_gaps"] == "ok" and _status(t)["change_risk"] in ("ok", "warning")
     assert list(d.extras)[-1] == "trust" and d.selected                        # the selection is unchanged by it
+
+
+def test_malformed_sections_give_unknown_not_a_failed_section() -> None:
+    out = trust.contribute(_ctx({"change_risk": {"q": 0.5, "above_target": True, "summary": "..."},
+                                 "test_gaps": {"files": {"src/a.py": [1, 2], "src/b.py": {"lines": [7]}}}}))
+    assert _status(out)["change_risk"] == "unknown" and _status(out)["test_gaps"] == "warning"
+    gaps = next(s for s in out["signals"] if s["signal"] == "test_gaps")
+    assert gaps["evidence"] == {"src/b.py": [7]}
