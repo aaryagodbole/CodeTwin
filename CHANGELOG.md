@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
@@ -160,6 +161,7 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   toolchain (`scripts/language_smoke.py`).
 
 ### Changed
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
 - tree-sitter and its grammars are regular dependencies, so `pip install codetwin` supports every language.
 - README: step-by-step development setup for first-time contributors, with Windows (Git Bash) instructions.
 - CI: `windows` job runs the full checks and the README commands on Windows for every pull request;
@@ -178,6 +180,7 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   when they were computed for that saved decision.
 
 ### Changed
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
 - Dependabot keeps the minimum versions in `pyproject.toml` and only proposes Python updates when a release
   falls outside the allowed range (CI already tests the latest versions).
 
@@ -210,6 +213,7 @@ Baseline release: the structure every later pull request is compared against.
   or rate limit, `codetwin llm [--test]`, `GET /api/llm` status for the dashboard (docs/llm.md).
 
 ### Changed
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
 - TypeScript 6.0 for the dashboard and the VS Code extension (TypeScript 7 waits for typescript-eslint support;
   Dependabot ignores it until then). The extension's tsconfig lists `types: ["node"]`, which TypeScript 6 requires.
 - Dependencies: GitHub Actions on Node 24 versions (checkout v7, setup-python v7, setup-node v7, upload-artifact v7,
