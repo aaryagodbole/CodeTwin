@@ -149,7 +149,11 @@ outcome  (report_id → report primary key, missed, failing jsonb, received_at)
   paginated (`limit` ≤ 1000).
 - **Durability:** an upload is committed before the response is sent, so `201`/`200` means the report is stored.
 - **Outcomes:** an upload of the same run, attempt and commit that now carries an `outcome` adds it to the stored
-  report (`200`, `created: false`); the first outcome stored for a report is kept.
+  report (`200`, `created: false`); the first outcome stored for a report is kept. When `missed` is true, `failing`
+  carries up to 500 new failing test case ids from skipped, affected tests recorded by `codetwin learn`. In the
+  GitHub Action, pass `learn: "true"` (default `"false"`) together with `upload: "true"` to run `codetwin learn`
+  and upload the outcome afterwards; `learn: "true"` runs the full test suite, giving up the time saving for
+  that job.
 - **Concurrency:** uploads to one project are serialised (a Postgres advisory lock per project), so parallel
   matrix jobs cannot exceed the hourly limit together.
 - **Probing:** a token's repository is checked against the report before the project is looked up, so a token

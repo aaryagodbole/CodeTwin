@@ -225,7 +225,14 @@ class Engine:
                                "affected is unknown; nothing was learned. Fix the cause and run `codetwin learn` again")
         affected = affected_tests(ch, new)
         selected = set(last["selected"])
-        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced)
+        missed_tests = affected - selected
+        base_failing = set(ch.prev.failing) if ch.prev else set()
+        failing = [
+            c for c in dict.fromkeys(new.failing)
+            if c not in base_failing and _in_missed(c, missed_tests)
+        ]
+        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced,
+                           failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
 
@@ -241,6 +248,18 @@ class Engine:
         row = rows[0]
         return {k: row[k] for k in ("decision", "mode", "residual_risk", "risk_before", "threshold", "alpha", "reasons",
                                      "selected", "extras")}
+
+
+def _in_missed(case: str, missed_tests: set[str]) -> bool:
+    """Whether failing `case` belongs to a test id in `missed_tests` (handles `file::case` and `file::mod::case`)."""
+    cur = case
+    while cur:
+        if cur in missed_tests:
+            return True
+        if "::" not in cur:
+            return False
+        cur = cur.rsplit("::", 1)[0]
+    return False
 
 
 def affected_tests(change: ChangeContext, new: TestRun) -> set[str]:
