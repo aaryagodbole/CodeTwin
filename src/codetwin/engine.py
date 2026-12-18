@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from . import config as cfgmod
 from . import lang as langmod
@@ -167,7 +167,7 @@ class Engine:
         d = choose(ch.rows, scores, state, alpha=alpha, fallback=self.cfg.fallback, budget=budget, times=times,
                    blind=ch.without_runtime_evidence,
                    notes=[*ch.impact().unknowns, *ch.evidence_notes, *state.notes])
-        self._with_report(d, ch, scores)
+        self._with_report(d, ch, scores, state.recalibrator)
         self._save(d, ch.base, alpha, scores)
         return d
 
@@ -179,12 +179,16 @@ class Engine:
                                         scores=scores, extras=d.extras)
 
     def report_context(self, change: ChangeContext, d: Decision | None, rows: dict | None = None,
-                       scores: dict | None = None) -> report.Context:
-        """The one place a report context is built, so every command gives sections the same inputs."""
-        return report.Context.of(change, d, change.rows if rows is None else rows, scores or {})
+                       scores: dict | None = None, recal: Any = None) -> report.Context:
+        """The one place a report context is built, so every command gives sections the same inputs. `recal` is the
+        recalibrator the decision used, so sections do not fit it again (#102)."""
+        ctx = report.Context.of(change, d, change.rows if rows is None else rows, scores or {})
+        ctx.recal = recal
+        return ctx
 
-    def _with_report(self, d: Decision, change: ChangeContext, scores: dict[str, float]) -> Decision:
-        d.extras = report.build(self.report_context(change, d, change.rows, scores))
+    def _with_report(self, d: Decision, change: ChangeContext, scores: dict[str, float],
+                     recal: Any = None) -> Decision:
+        d.extras = report.build(self.report_context(change, d, change.rows, scores, recal))
         return d
 
     # ------------------------------------------------------------- learn from the full run

@@ -41,3 +41,16 @@ def test_without_a_recording(toy_repo: Path) -> None:
             eng.change()
         ch = eng.change(require_run=False)
         assert ch.base == "HEAD" and ch.prev is None and ch.impact(["src/shop/price.py"]).tests is not None
+
+
+def test_select_fits_the_recalibration_once(toy_repo: Path, monkeypatch) -> None:
+    """The change_risk section uses the recalibrator `select` fitted instead of reading and fitting it again (#102)."""
+    from codetwin.risk import residual
+
+    _recorded(toy_repo)
+    fits: list[int] = []
+    real = residual.Recalibrator.fit
+    monkeypatch.setattr(residual.Recalibrator, "fit", lambda self, *a, **k: fits.append(1) or real(self, *a, **k))
+    with Engine(toy_repo) as eng:
+        d = eng.select()
+    assert "q" in d.extras["change_risk"] and len(fits) == 1
