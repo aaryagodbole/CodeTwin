@@ -720,3 +720,17 @@ def test_other_refusals_are_not_retried(monkeypatch: pytest.MonkeyPatch, err: pu
     with pytest.raises(push.PushError):
         push.send_compatible("https://cloud.example", {"decision": {"alpha_t": 0.1}}, "tok")
     assert len(calls) == 1
+
+
+def test_a_body_prefixed_location_is_understood_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[dict] = []
+
+    def fake_send(server: str, body: dict, token: str, timeout: float = 20) -> dict:
+        sent.append(body)
+        if len(sent) == 1:
+            raise _refusal(("body", "decision", "alpha_t"))
+        return {"id": 1, "created": True}
+
+    monkeypatch.setattr(push, "send", fake_send)
+    assert push.send_compatible("https://cloud.example", {"decision": {"alpha_t": 0.1}}, "tok")[1] == \
+        ["decision.alpha_t"]

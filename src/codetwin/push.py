@@ -366,6 +366,8 @@ def _unknown_optional_fields(e: PushError) -> set[tuple[str, str]]:
         if not isinstance(err, dict) or err.get("type") != "extra_forbidden":
             return set()
         loc = tuple(str(x) for x in (err.get("loc") or ()))
+        if loc[:1] == ("body",):        # FastAPI's own validation prefixes "body"; CodeTwin Cloud does not
+            loc = loc[1:]
         if len(loc) != 2 or loc not in OPTIONAL_FIELDS:
             return set()
         out.add((loc[0], loc[1]))
