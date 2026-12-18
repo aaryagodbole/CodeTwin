@@ -161,7 +161,6 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   toolchain (`scripts/language_smoke.py`).
 
 ### Changed
-- Reports carry `run.job` (GITHUB_JOB, or the Action's new `job` input for matrix legs), and the cloud's dedup key includes it (cloud migration `0003_report_job.sql`), so two jobs of one workflow run upload two reports instead of the second coming back "already stored"; a retry of either is still deduplicated (#79).
 - tree-sitter and its grammars are regular dependencies, so `pip install codetwin` supports every language.
 - README: step-by-step development setup for first-time contributors, with Windows (Git Bash) instructions.
 - CI: `windows` job runs the full checks and the README commands on Windows for every pull request;
@@ -180,7 +179,6 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   when they were computed for that saved decision.
 
 ### Changed
-- Reports carry `run.job` (GITHUB_JOB, or the Action's new `job` input for matrix legs), and the cloud's dedup key includes it (cloud migration `0003_report_job.sql`), so two jobs of one workflow run upload two reports instead of the second coming back "already stored"; a retry of either is still deduplicated (#79).
 - Dependabot keeps the minimum versions in `pyproject.toml` and only proposes Python updates when a release
   falls outside the allowed range (CI already tests the latest versions).
 
@@ -213,7 +211,6 @@ Baseline release: the structure every later pull request is compared against.
   or rate limit, `codetwin llm [--test]`, `GET /api/llm` status for the dashboard (docs/llm.md).
 
 ### Changed
-- Reports carry `run.job` (GITHUB_JOB, or the Action's new `job` input for matrix legs), and the cloud's dedup key includes it (cloud migration `0003_report_job.sql`), so two jobs of one workflow run upload two reports instead of the second coming back "already stored"; a retry of either is still deduplicated (#79).
 - TypeScript 6.0 for the dashboard and the VS Code extension (TypeScript 7 waits for typescript-eslint support;
   Dependabot ignores it until then). The extension's tsconfig lists `types: ["node"]`, which TypeScript 6 requires.
 - Dependencies: GitHub Actions on Node 24 versions (checkout v7, setup-python v7, setup-node v7, upload-artifact v7,
