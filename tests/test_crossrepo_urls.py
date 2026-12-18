@@ -209,3 +209,64 @@ def test_repeated_names_are_invalid_and_do_not_break_the_analysis(library, capsy
     assert "unique name" in (errors["Mobile"] or "") and errors["odd"] == "url must be a string"
     sync(load(repo))
     _crossrepo(repo, capsys)                 # stores the analysis: a repeated name must not break its insert
+
+
+def test_cached_copy_with_changed_ref_is_not_available_until_resynced(
+    toy_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Changing `ref` from v1 to v2 without --sync reports not-synced/unknown instead of v1 consumers (#138)."""
+    from codetwin.crossrepo.sources import Source
+
+    web = _dependent(tmp_path, "web", "from shop.price import total\n\ndef f(items):\n    return total(items)\n")
+    _git(web, "tag", "v1")
+    (web / "web" / "use.py").write_text("def f():\n    return 1\n")
+    (web / "web" / "v2_use.py").write_text("from shop.price import total\n\ndef g(items):\n    return total(items)\n")
+    _git(web, "add", "-A")
+    _git(web, "commit", "-qm", "v2")
+    _git(web, "tag", "v2")
+
+    main(["-C", str(toy_repo), "init"])
+    cfg_path = toy_repo / ".codetwin.toml"
+    base_cfg = cfg_path.read_text()
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v1"\n')
+    main(["-C", str(toy_repo), "record"])
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+
+    # 1. Sync at v1 -> analyses v1's consumer (`web/use.py`).
+    v1_out = _crossrepo(toy_repo, capsys, "--sync")["repos"][0]
+    assert v1_out["status"] == "analysed"
+    assert {c["file"] for c in v1_out["consumers"]} == {"web/use.py"}
+
+    # 2. Switch config to ref = "v2" without --sync -> must report not-synced + unknown, not v1 consumers.
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v2"\n')
+    assert not connected(load(toy_repo))[0].available
+    stale_out = _crossrepo(toy_repo, capsys)["repos"][0]
+    assert stale_out["status"] == "not-synced" and stale_out["consumers"] == []
+    assert "codetwin crossrepo --sync" in stale_out["unknowns"][0]
+
+    # 3. Failed --sync for a missing ref keeps cached copy unavailable for that ref.
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "no-such-ref"\n')
+    assert sync(load(toy_repo))[0]["status"] == "failed"
+    assert not connected(load(toy_repo))[0].available
+
+    # 4. Sync at v2 -> available again and reports v2's consumer (`web/v2_use.py`).
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v2"\n')
+    v2_out = _crossrepo(toy_repo, capsys, "--sync")["repos"][0]
+    assert v2_out["status"] == "analysed"
+    assert {c["file"] for c in v2_out["consumers"]} == {"web/v2_use.py"}
+
+    # 5. Removing ref after a ref-pinned sync (or adding a ref after default sync) invalidates availability.
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\n')
+    assert not connected(load(toy_repo))[0].available
+    assert _crossrepo(toy_repo, capsys, "--sync")["repos"][0]["status"] == "analysed"
+    cfg_path.write_text(base_cfg + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\nref = "v1"\n')
+    assert not connected(load(toy_repo))[0].available
+
+    # 6. An un-marked legacy git clone without codetwin-ref is unavailable when a ref is configured.
+    legacy = tmp_path / "legacy"
+    legacy.mkdir()
+    _git(legacy, "init", "-q")
+    _git(legacy, "remote", "add", "origin", web.as_uri())
+    assert Source("legacy", legacy, url=web.as_uri()).available
+    assert not Source("legacy", legacy, url=web.as_uri(), ref="v1").available

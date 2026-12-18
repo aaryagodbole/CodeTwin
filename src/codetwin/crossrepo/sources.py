@@ -37,6 +37,21 @@ from urllib.parse import urlsplit
 _SCP = re.compile(r"^[\w.-]+@[\w.-]+:[\w./~-]+$")                 # git@github.com:acme/web.git
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _GIT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
+_REF_FILE = "codetwin-ref"
+
+
+def _synced_ref(path: Path) -> str | None:
+    p = path / ".git" / _REF_FILE
+    try:
+        return p.read_text(encoding="utf-8").strip() if p.is_file() else None
+    except OSError:
+        return None
+
+
+def _write_ref(path: Path, ref: str | None) -> None:
+    git_dir = path / ".git"
+    if git_dir.is_dir():
+        (git_dir / _REF_FILE).write_text(ref or "", encoding="utf-8")
 
 
 @dataclass
@@ -53,9 +68,14 @@ class Source:
     def available(self) -> bool:
         if self.error is not None or self.path is None or not self.path.is_dir():
             return False
-        # a cached copy counts only while it is a clone of the configured url (not of an earlier one); `.git` is
+        if self.url is None:
+            return True
+        # a cached copy counts only while it is a clone of the configured url and ref; `.git` is
         # required first, or git would answer for the project that contains the cache folder
-        return self.url is None or ((self.path / ".git").exists() and _origin(self.path) == self.url)
+        if not (self.path / ".git").exists() or _origin(self.path) != self.url:
+            return False
+        synced = _synced_ref(self.path)
+        return (self.ref is None) if synced is None else (synced == (self.ref or ""))
 
     def missing(self) -> str:
         """The unknown to report when the files are not there."""
@@ -193,6 +213,7 @@ def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
             return {"status": "failed", "detail": f"{_last_line(fetch, 'fetch')} (kept the previous copy)"}
         reset = _git(["reset", "--hard", "FETCH_HEAD"], cwd=dest, timeout=timeout)   # our own cache folder
         if reset.returncode == 0:
+            _write_ref(dest, ref)
             return {"status": "updated", "detail": _head(dest)}
         # an unusable copy: clone it again below and replace it only when the clone succeeded
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -204,6 +225,7 @@ def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
         r = _git(args, timeout=timeout)
         if r.returncode != 0:
             return {"status": "failed", "detail": _last_line(r, "clone")}
+        _write_ref(tmp, ref)
         if dest.exists():
             shutil.rmtree(dest)      # only ever a folder under .codetwin/repos that CodeTwin created
         tmp.replace(dest)

@@ -68,6 +68,7 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `codetwin crossrepo` now records the synced `ref` in cached URL copies, so changing `ref` in `.codetwin.toml` without `--sync` marks the cached copy unavailable (`not-synced`) instead of analysing the old ref (#138).
 - A test file that hits its timeout now makes the recorded run incomplete, so `select` does not use it as a base.
 - `codetwin crossrepo` no longer reads a cached copy that was cloned from a different url, and reports malformed
   repository urls as invalid.
