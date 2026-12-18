@@ -709,3 +709,27 @@ def test_decision_id_must_be_an_integer_or_null(toy_repo: Path, capsys: pytest.C
         for bad in ("1", True, 1.5):
             with pytest.raises(push.PushError, match="decision_id"):
                 push.build_report(eng, {**decision, "decision_id": bad}, env={}, repository="acme/shop")
+
+
+def test_decision_ids_out_of_sqlite_range_match_nothing(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    decision = _decide(toy_repo, capsys)
+    with Engine(toy_repo) as eng:
+        for did in (2 ** 63, -1, 0):
+            body = push.build_report(eng, {**decision, "decision_id": did}, env={}, repository="acme/shop")
+            assert body["decision"]["alpha"] is None and body["outcome"] is None
+
+
+def test_two_stored_decisions_with_the_same_values_get_two_cli_run_ids(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The cloud deduplicates on the run id: the second decision must not count as a retry of the first."""
+    first = _decide(toy_repo, capsys)
+    main(["-C", str(toy_repo), "select", "--json"])
+    second = json.loads(capsys.readouterr().out)
+    legacy = {k: v for k, v in first.items() if k != "decision_id"}
+    with Engine(toy_repo) as eng:
+        ids = [push.build_report(eng, d, env={}, repository="acme/shop")["run"]["id"] for d in (first, second, first)]
+        old = push.build_report(eng, legacy, env={}, repository="acme/shop")["run"]["id"]
+        unstored = push.build_report(eng, {**legacy, "decision_id": None}, env={}, repository="acme/shop")["run"]["id"]
+    assert ids[0] != ids[1] and ids[0] == ids[2]          # retries of one file stay one report
+    assert old == unstored                                # no id: the hash of the values, as before

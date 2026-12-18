@@ -143,7 +143,9 @@ def stored_decision(store: Any, decision: dict) -> dict | None:
     the newest stored decision can match, compared on its values. A file with `decision_id: null` was never stored."""
     if "decision_id" in decision:
         did = decision["decision_id"]
-        stored = store.decision(did, extras=False) if did is not None else None
+        # SQLite ids are positive signed 64-bit integers; anything else matches no decision (and a larger int would
+        # raise OverflowError in the query).
+        stored = store.decision(did, extras=False) if did is not None and 0 < did < 2 ** 63 else None
         return stored if stored is not None and _same_decision(stored, decision) else None
     newest = store.decisions(limit=1)
     return newest[0] if newest and _same_decision(newest[0], decision) else None
@@ -272,8 +274,11 @@ def fit(body: dict) -> dict:
 def _cli_run_id(head: str, decision: dict) -> str:
     """A run id for uploads outside CI. The same decision on the same commit gets the same id, so a retry is
     deduplicated; a different decision (or another clone's) gets another id, so it is not discarded as a duplicate."""
-    canonical = json.dumps({k: decision.get(k) for k in ("decision", "residual_risk", "threshold", "mode",
-                                                         "selected", "reasons")}, sort_keys=True)
+    keys = ["decision", "residual_risk", "threshold", "mode", "selected", "reasons"]
+    if decision.get("decision_id") is not None:
+        # Two stored decisions with the same values are two reports; an older file (no id) keeps its old run id.
+        keys.append("decision_id")
+    canonical = json.dumps({k: decision.get(k) for k in keys}, sort_keys=True)
     return "cli-" + hashlib.sha256(f"{head}\n{canonical}".encode()).hexdigest()[:20]
 
 
