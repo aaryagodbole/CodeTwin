@@ -31,6 +31,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -47,8 +48,14 @@ _UNREADABLE = object()
 def _synced_ref(path: Path) -> str | None | object:
     p = path / ".git" / _REF_FILE
     try:
-        if not p.is_file():
-            return None
+        st = os.lstat(p)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return _UNREADABLE
+    if not stat.S_ISREG(st.st_mode):
+        return _UNREADABLE
+    try:
         return p.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeDecodeError):
         return _UNREADABLE
@@ -56,8 +63,22 @@ def _synced_ref(path: Path) -> str | None | object:
 
 def _write_ref(path: Path, ref: str | None) -> None:
     git_dir = path / ".git"
-    if git_dir.is_dir():
-        (git_dir / _REF_FILE).write_text(ref or "", encoding="utf-8")
+    if not git_dir.is_dir():
+        return
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{_REF_FILE}.", dir=git_dir)
+    tmp_path = Path(tmp_name)
+    try:
+        try:
+            fh = os.fdopen(fd, "w", encoding="utf-8")
+        except BaseException:
+            os.close(fd)
+            raise
+        with fh:
+            fh.write(ref or "")
+        os.replace(tmp_path, git_dir / _REF_FILE)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
 
 
 @dataclass
@@ -214,9 +235,17 @@ def _last_line(r: subprocess.CompletedProcess, what: str) -> str:
 
 def _rmtree(path: Path, ignore_errors: bool = False) -> None:
     """Remove a cached clone, clearing Windows read-only `.git/objects` flags when needed."""
-    def _clear_ro(func: Any, p: str, _exc: Any) -> None:
-        os.chmod(p, stat.S_IWRITE)
-        func(p)
+    def _clear_ro(func: Any, p: str, exc_or_info: Any) -> None:
+        if os.name == "nt" and func in (os.unlink, os.remove, os.rmdir) and not os.path.islink(p):
+            try:
+                os.chmod(p, stat.S_IWRITE)
+                func(p)
+                return
+            except OSError:
+                pass
+        if not ignore_errors:
+            exc = exc_or_info[1] if isinstance(exc_or_info, tuple) else exc_or_info
+            raise exc
 
     try:
         if sys.version_info >= (3, 12):

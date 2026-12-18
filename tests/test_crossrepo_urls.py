@@ -301,7 +301,43 @@ def test_unreadable_ref_marker_and_write_error_keep_state_consistent(
     marker = toy_repo / ".codetwin/repos/web/.git/codetwin-ref"
     marker.write_bytes(b"\xff\xfe")
     assert not Source("web", toy_repo / ".codetwin/repos/web", url=web.as_uri()).available
+
+    # Non-regular-file markers (directory or dangling symlink) must also fail `available`, not mimic legacy absence.
+    marker.unlink()
+    marker.mkdir()
+    assert not Source("web", toy_repo / ".codetwin/repos/web", url=web.as_uri()).available
+    marker.rmdir()
+    try:
+        marker.symlink_to(tmp_path / "does-not-exist")
+    except OSError:
+        pass
+    else:
+        assert not Source("web", toy_repo / ".codetwin/repos/web", url=web.as_uri()).available
+        marker.unlink()
+
     marker.write_text("v1", encoding="utf-8")
+
+    # Atomic marker write: failing mid-write/replace inside real `_write_ref` preserves `"v1"` instead of truncating.
+    cfg_path.write_text(
+        base_cfg
+        + f'\n[[repos]]\nname = "web"\nurl = "{web.as_uri()}"\n'
+        + f'\n[[repos]]\nname = "mobile"\nurl = "{mobile.as_uri()}"\n'
+    )
+    real_replace = sources.os.replace
+
+    def fail_marker_replace(src: Path | str, dst: Path | str) -> None:
+        if str(dst).endswith("codetwin-ref") and "web" in str(dst):
+            raise OSError("disk error during replace")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(sources.os, "replace", fail_marker_replace)
+    res_atomic = sync(load(toy_repo))
+    assert res_atomic[0]["status"] == "failed" and "disk error during replace" in res_atomic[0]["detail"]
+    assert res_atomic[1]["status"] == "updated"
+    assert marker.read_text(encoding="utf-8") == "v1"
+    assert not connected(load(toy_repo))[0].available
+    assert not list((toy_repo / ".codetwin/repos/web/.git").glob(".codetwin-ref.*"))
+    monkeypatch.undo()
 
     # Marker write error on update keeps v1 checkout + v1 marker intact and does not abort `mobile`.
     cfg_path.write_text(
@@ -338,3 +374,30 @@ def test_unreadable_ref_marker_and_write_error_keep_state_consistent(
     assert res2[0]["status"] == "failed" and "read-only marker" in res2[0]["detail"]
     assert not (toy_repo / ".codetwin/repos/web_new").exists()
     assert not (toy_repo / ".codetwin/repos/.web_new.partial").exists()
+
+
+def test_rmtree_skips_unsupported_callbacks_and_respects_ignore_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`_rmtree` never invokes `os.open` with one arg or `chmod` on symlinks, and honours `ignore_errors`."""
+    import os
+
+    from codetwin.crossrepo import sources
+
+    target = tmp_path / "cache"
+    target.mkdir()
+    chmod_calls: list[str] = []
+    monkeypatch.setattr(sources.os, "chmod", lambda p, mode: chmod_calls.append(str(p)))
+
+    def fake_rmtree(path: Path, **kwargs: object) -> None:
+        cb = kwargs.get("onexc") or kwargs.get("onerror")
+        assert callable(cb)
+        exc_or_info = (PermissionError, PermissionError("denied"), None) if "onerror" in kwargs else PermissionError("denied")
+        cb(os.open, str(path), exc_or_info)
+
+    monkeypatch.setattr(sources.shutil, "rmtree", fake_rmtree)
+    sources._rmtree(target, ignore_errors=True)  # must not raise TypeError or PermissionError
+    assert not chmod_calls
+
+    with pytest.raises(PermissionError):
+        sources._rmtree(target, ignore_errors=False)
