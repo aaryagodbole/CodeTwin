@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
@@ -160,6 +161,7 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   toolchain (`scripts/language_smoke.py`).
 
 ### Changed
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - tree-sitter and its grammars are regular dependencies, so `pip install codetwin` supports every language.
 - README: step-by-step development setup for first-time contributors, with Windows (Git Bash) instructions.
 - CI: `windows` job runs the full checks and the README commands on Windows for every pull request;
@@ -178,6 +180,7 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
   when they were computed for that saved decision.
 
 ### Changed
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - Dependabot keeps the minimum versions in `pyproject.toml` and only proposes Python updates when a release
   falls outside the allowed range (CI already tests the latest versions).
 
@@ -210,6 +213,7 @@ Baseline release: the structure every later pull request is compared against.
   or rate limit, `codetwin llm [--test]`, `GET /api/llm` status for the dashboard (docs/llm.md).
 
 ### Changed
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - TypeScript 6.0 for the dashboard and the VS Code extension (TypeScript 7 waits for typescript-eslint support;
   Dependabot ignores it until then). The extension's tsconfig lists `types: ["node"]`, which TypeScript 6 requires.
 - Dependencies: GitHub Actions on Node 24 versions (checkout v7, setup-python v7, setup-node v7, upload-artifact v7,

@@ -119,18 +119,34 @@ def validate_decision(decision: Any) -> dict:
         raise PushError("the decision file's `schema` must be an integer")
     if decision.get("mode") is not None and not isinstance(decision["mode"], str):
         raise PushError("the decision file's `mode` must be a string")
+    did = decision.get("decision_id")
+    if did is not None and (not isinstance(did, int) or isinstance(did, bool)):
+        raise PushError("the decision file's `decision_id` must be an integer or null")
     return decision
 
 
 def _same_decision(stored: dict, decision: dict) -> bool:
-    """Whether the newest stored decision is the one in the JSON file. The JSON carries no decision id, so compare
-    what it does carry: verdict, mode, threshold and selection. (Not residual_risk: the JSON rounds it to 4
-    decimals.)"""
+    """Whether a stored decision is the one in the JSON file: same verdict, mode, threshold and selection. (Not
+    residual_risk: the JSON rounds it to 4 decimals.)"""
     def close(a: Any, b: Any) -> bool:
         return (a is None and b is None) or (a is not None and b is not None and math.isclose(float(a), float(b)))
     return (stored.get("decision") == decision["decision"] and stored.get("mode") == decision.get("mode")
             and close(stored.get("threshold"), decision.get("threshold"))
             and sorted(stored.get("selected", [])) == sorted(decision["selected"]))
+
+
+def stored_decision(store: Any, decision: dict) -> dict | None:
+    """The stored decision the JSON file describes, or None.
+
+    A file from `select --json` 0.3 or later names its decision by `decision_id`; that decision is used when it
+    still matches the file (a store that was deleted and recreated reuses ids). An older file has no id: then only
+    the newest stored decision can match, compared on its values. A file with `decision_id: null` was never stored."""
+    if "decision_id" in decision:
+        did = decision["decision_id"]
+        stored = store.decision(did, extras=False) if did is not None else None
+        return stored if stored is not None and _same_decision(stored, decision) else None
+    newest = store.decisions(limit=1)
+    return newest[0] if newest and _same_decision(newest[0], decision) else None
 
 
 def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
@@ -139,10 +155,9 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     decision = validate_decision(decision)
     env = dict(os.environ if env is None else env)
     root = Path(eng.root)
-    newest = eng.store.decisions(limit=1)
-    # Scores and alpha come from the stored decision only when it is the same decision as the JSON file; otherwise
-    # the report has none rather than another decision's.
-    detail = newest[0] if newest and _same_decision(newest[0], decision) else None
+    # Scores and alpha come from the stored decision only when it is the decision of the JSON file; otherwise the
+    # report has none rather than another decision's.
+    detail = stored_decision(eng.store, decision)
     run = eng.store.get_run(detail["base"]) if detail else None
     durations = run.durations if run else {}
     scores = eng.store.scores(detail["id"]) if detail else {}
