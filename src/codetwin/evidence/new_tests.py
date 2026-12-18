@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any
 
 
-
 def check_new_tests(change: Any, timeout: int = 300) -> dict:
     """{fail_on_base, pass_on_base, not_loaded, summary} for the changed test files of `change` (a ChangeContext).
 
