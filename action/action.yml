@@ -29,8 +29,8 @@ inputs:
     default: ""
   job:
     description: >-
-      Name of this job in the uploaded report (default: the job id, GITHUB_JOB). Set it per matrix leg, e.g.
-      `${{ github.job }}-${{ strategy.job-index }}`, so every leg's report is stored and not only the first.
+      Name of this job in the uploaded report (default: the job id, GITHUB_JOB). Set it per matrix leg (for example
+      the job id plus `strategy.job-index`, see docs/cloud.md), so every leg's report is stored and not only the first.
     default: ""
   learn:
     description: >-
