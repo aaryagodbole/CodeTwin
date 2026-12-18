@@ -38,6 +38,7 @@ class Context:
     lang: Any = None              # codetwin.lang.base.Language of the project
     extra: dict = field(default_factory=dict)
     change: Any = None            # codetwin.change.ChangeContext: the same facts, cached (prefer it in new sections)
+    sections: dict | None = None  # results of the other sections, for a section with READS_SECTIONS = True
 
     @classmethod
     def of(cls, change: Any, decision: Any, rows: dict, scores: dict) -> Context:
@@ -56,9 +57,13 @@ def publishable() -> set[str]:
 def build(ctx: Context, only: set[str] | None = None) -> dict[str, dict]:
     """Run every section (or only the named ones). A section that raises gives an "error" entry instead."""
     out: dict[str, dict] = {}
-    for mod in discover("codetwin.report"):
-        if only is not None and mod.NAME not in only:
-            continue
+    mods = [m for m in discover("codetwin.report") if only is None or m.NAME in only]
+    # A section that summarises the others (READS_SECTIONS = True, e.g. `trust`) runs after them and reads their
+    # results from ctx.sections; the rest run first, in name order, and never see each other.
+    for mod in [m for m in mods if not getattr(m, "READS_SECTIONS", False)] + \
+               [m for m in mods if getattr(m, "READS_SECTIONS", False)]:
+        if getattr(mod, "READS_SECTIONS", False):
+            ctx.sections = dict(out)
         try:
             out[mod.NAME] = mod.contribute(ctx)
         except Exception as e:  # noqa: BLE001 - a broken section must be visible, not silently missing

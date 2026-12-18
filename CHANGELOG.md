@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
 - README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
 - MCP tool `list_decisions(limit=10)` (`#56`, `src/codetwin/mcp_tools/list_decisions.py`): returns recent stored decisions (newest first, `limit` clamped to `1..100`) with summary counts of verdicts and labelled misses.
@@ -101,6 +102,7 @@ Any repository in any language, pull-request review, a code knowledge graph, a n
 cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hosted demo.
 
 ### Added
+- Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - Dashboard redesign: design tokens with a light and dark theme toggle, sidebar layout, residual-risk gauge, sparklines
   and outcome donut on the overview, filterable decisions with expandable rows, area chart of the observed miss rate
   against the target, skeleton, empty and error states. New pages: interactive dependency graph (search, hover
@@ -186,6 +188,7 @@ cloud plane (API, uploads, self-hosting) and a redesigned dashboard with a hoste
 Baseline release: the structure every later pull request is compared against.
 
 ### Added
+- Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - Engine with four layers: evidence (git diff, AST facts, per-test coverage), SQLite evidence store and typed
   impact graph, risk model with conformal calibration and adaptive level, residual-risk estimate with abstention.
 - CLI: `init`, `record`, `select` (calibrated and budget modes, `--json`), `learn`, `impact`, `explain`.
