@@ -549,8 +549,15 @@ class Generic(Language):
         return run
 
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:
-        return {t: (self._run_one(t, work, self._timeout(timeout), False)[2]
-                    if self.runner_for(t, is_dir=False) is not None else None) for t in tests}
+        out: dict[str, bool | None] = {}
+        for t in tests:
+            if self.runner_for(t, is_dir=False) is None:
+                out[t] = None
+                continue
+            ok = self._run_one(t, work, self._timeout(timeout), False)[2]
+            # A runner that is not installed did not run the test: that is "could not run" (None), not a failure.
+            out[t] = None if ok is not True and t in self._missing else ok
+        return out
 
     def has_runtime_evidence(self, path: str) -> bool:
         return self.runner_for(path, is_dir=False) is not None

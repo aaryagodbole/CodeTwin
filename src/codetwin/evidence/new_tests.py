@@ -32,10 +32,15 @@ def check_new_tests(change: Any, timeout: int = 300) -> dict:
     with tempfile.TemporaryDirectory(prefix="codetwin-base-") as tmp:
         work = Path(tmp) / "repo"
         lang.make_copy(work)
-        for f, d in change.diff.items():
-            if lang.is_test(f) and d.status != "D":
-                continue                               # the new version of the test is what we check
-            _restore(root, work, base, f, d)
+        put_back = {f: d for f, d in change.diff.items() if not (lang.is_test(f) and d.status != "D")}
+        # Two passes: remove every path the change added or renamed to first, then restore the base files. In one
+        # pass, a rename a.py -> b.py followed by a new a.py would delete the a.py just restored.
+        for f, d in put_back.items():
+            if d.status == "A" or (d.status == "R" and d.old_path != f):
+                _remove(work, f)
+        for f, d in put_back.items():
+            if d.status != "A":
+                _restore(root, work, base, d.old_path or f)
         res = lang.run_tests(work, tests, timeout)
     fail = [t for t in tests if res.get(t) is False]
     passed = [t for t in tests if res.get(t) is True]
@@ -47,18 +52,36 @@ def check_new_tests(change: Any, timeout: int = 300) -> dict:
             "summary": f"{len(tests)} changed test files: " + ", ".join(parts)}
 
 
-def _restore(root: Path, work: Path, base: str, path: str, d: Any) -> None:
-    """Put `path` back as it was at `base` in the copy `work`."""
-    if d.status == "A":
-        (work / path).unlink(missing_ok=True)
-        return
-    if d.status == "R" and d.old_path != path:
-        (work / path).unlink(missing_ok=True)
-    old = d.old_path or path
-    target = work / old
-    target.parent.mkdir(parents=True, exist_ok=True)
+def _inside(work: Path, path: str) -> Path:
+    """`work / path`, refused when a symlinked parent folder would lead outside the scratch copy."""
+    target = work / path
+    if not target.parent.resolve().is_relative_to(work.resolve()):
+        raise RuntimeError(f"{path}: a parent folder links outside the scratch copy; not restoring it")
+    return target
+
+
+def _remove(work: Path, path: str) -> None:
+    target = _inside(work, path)
+    if target.is_symlink() or target.is_file():
+        target.unlink()
+
+
+def _restore(root: Path, work: Path, base: str, path: str) -> None:
+    """Put `path` back in the copy `work` with its bytes and file mode at `base`. A symlink in the copy (the working
+    tree's, kept by make_copy) is replaced, never written through: that would change the real file it points to."""
+    target = _inside(work, path)
+    r = subprocess.run(["git", "ls-tree", base, "--", path], cwd=root, capture_output=True, text=True, check=False)
+    mode = r.stdout.split(" ", 1)[0] if r.returncode == 0 and r.stdout else ""
     # The blob's bytes as stored at the base: text mode would turn LF into CRLF on Windows.
-    r = subprocess.run(["git", "show", f"{base}:{old}"], cwd=root, capture_output=True, check=False)
-    if r.returncode != 0:
-        raise RuntimeError(f"git show {base[:12]}:{old} failed: {r.stderr.decode(errors='replace').strip()}")
-    target.write_bytes(r.stdout)
+    blob = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, check=False)
+    if blob.returncode != 0:
+        raise RuntimeError(f"git show {base[:12]}:{path} failed: {blob.stderr.decode(errors='replace').strip()}")
+    if target.is_symlink() or target.exists():
+        target.unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if mode == "120000":                       # a symlink at the base: recreate the link, not a file
+        target.symlink_to(blob.stdout.decode())
+        return
+    target.write_bytes(blob.stdout)
+    if mode == "100755":
+        target.chmod(target.stat().st_mode | 0o111)

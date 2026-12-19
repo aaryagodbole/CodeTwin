@@ -65,19 +65,77 @@ def test_verify_change_adds_new_tests_only_when_asked(toy_repo: Path) -> None:
     assert out["new_tests"]["pass_on_base"] == ["tests/test_again.py"] and out["decision"] in ("proceed", "run_more")
 
 
-def test_restored_base_files_keep_their_bytes(toy_repo: Path, tmp_path: Path) -> None:
-    """The base version is written as git stores it (no newline translation), and a renamed file is undone."""
-    from types import SimpleNamespace
+def _base(repo: Path) -> str:
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def test_restored_base_files_keep_their_bytes_and_mode(toy_repo: Path, tmp_path: Path) -> None:
+    """The base version is written as git stores it (no newline translation) and keeps its executable bit."""
+    import os
+    import subprocess
 
     from codetwin.evidence.new_tests import _restore
 
+    script = toy_repo / "src/shop/run.py"
+    script.write_text("print(1)\n")
+    script.chmod(0o755)
+    subprocess.run(["git", "-C", str(toy_repo), "-c", "core.fileMode=true", "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(toy_repo), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x"],
+                   check=True)
+    base = _base(toy_repo)
+    work = tmp_path / "work"
+    for f in ("src/shop/price.py", "src/shop/run.py"):
+        _restore(toy_repo, work, base, f)
+    blob = subprocess.run(["git", "-C", str(toy_repo), "show", f"{base}:src/shop/price.py"],
+                          capture_output=True, check=True).stdout
+    assert (work / "src/shop/price.py").read_bytes() == blob     # the blob, not the (CRLF on Windows) checkout
+    if os.name != "nt":
+        assert os.access(work / "src/shop/run.py", os.X_OK)
+
+
+def test_a_rename_with_a_new_file_at_the_old_path_keeps_the_base_file(toy_repo: Path) -> None:
+    """a.py -> b.py plus a new untracked a.py: the copy has the base a.py and no b.py (CodeRabbit on #171)."""
+    _recorded(toy_repo)
+    import subprocess
+    subprocess.run(["git", "-C", str(toy_repo), "mv", "src/shop/price.py", "src/shop/cost.py"], check=True)
+    (toy_repo / "src/shop/price.py").write_text("def total(items):\n    return -1\n")      # replacement
+    (toy_repo / "tests/test_again.py").write_text(
+        "from shop.price import total\n\ndef test_plain():\n    assert total([{'price': 2}]) == 2\n")
+    with Engine(toy_repo) as eng:
+        res = check_new_tests(eng.change(), timeout=120)
+    assert res["pass_on_base"] == ["tests/test_again.py"]              # ran against the base price.py
+
+
+def test_a_symlink_in_the_copy_is_replaced_not_written_through(toy_repo: Path, tmp_path: Path) -> None:
+    import os
+    if os.name == "nt":
+        return
+    from codetwin.evidence.new_tests import _restore
+
+    outside = tmp_path / "shared.py"
+    outside.write_text("keep me\n")
     work = tmp_path / "work"
     (work / "src/shop").mkdir(parents=True)
-    (work / "src/shop/cost.py").write_text("moved\n")
-    base = __import__("subprocess").run(["git", "-C", str(toy_repo), "rev-parse", "HEAD"], capture_output=True,
-                                        text=True, check=True).stdout.strip()
-    _restore(toy_repo, work, base, "src/shop/cost.py", SimpleNamespace(status="R", old_path="src/shop/price.py"))
-    assert not (work / "src/shop/cost.py").exists()
-    blob = __import__("subprocess").run(["git", "-C", str(toy_repo), "show", f"{base}:src/shop/price.py"],
-                                        capture_output=True, check=True).stdout
-    assert (work / "src/shop/price.py").read_bytes() == blob     # the blob, not the (CRLF on Windows) checkout
+    (work / "src/shop/price.py").symlink_to(outside)
+    _restore(toy_repo, work, _base(toy_repo), "src/shop/price.py")
+    assert outside.read_text() == "keep me\n" and not (work / "src/shop/price.py").is_symlink()
+
+
+def test_a_missing_runner_is_could_not_run_not_a_failure(tmp_path: Path, monkeypatch) -> None:
+    from codetwin.lang.generic import Generic
+
+    lang = Generic.__new__(Generic)
+    lang._missing = {}
+    monkeypatch.setattr(Generic, "runner_for", lambda self, t, is_dir=False: object())
+    monkeypatch.setattr(Generic, "_timeout", lambda self, t: t)
+
+    def run_one(self, t, work, timeout, coverage):
+        if t == "a_test.go":
+            self._missing[t] = "`go` not found"
+        return t, 0.0, t == "ok_test.go", {}
+
+    monkeypatch.setattr(Generic, "_run_one", run_one)
+    assert lang.run_tests(tmp_path, ["a_test.go", "b_test.go", "ok_test.go"], 10) == \
+        {"a_test.go": None, "b_test.go": False, "ok_test.go": True}
