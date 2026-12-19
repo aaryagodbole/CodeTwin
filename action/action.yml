@@ -27,6 +27,11 @@ inputs:
   upload-server:
     description: CodeTwin Cloud API URL (https). Required when `upload` is true; without it the upload is skipped with a warning.
     default: ""
+  job:
+    description: >-
+      Name of this job in the uploaded report (default: the job id, GITHUB_JOB). Set it per matrix leg (for example
+      the job id plus `strategy.job-index`, see docs/cloud.md), so every leg's report is stored and not only the first.
+    default: ""
   learn:
     description: >-
       Run `codetwin learn` after the selected tests and upload the outcome (requires `upload` to be true).
@@ -117,6 +122,7 @@ runs:
       shell: bash
       env:
         CODETWIN_SERVER: ${{ inputs.upload-server }}
+        CODETWIN_JOB: ${{ inputs.job }}
       run: |
         if [ -z "$CODETWIN_SERVER" ]; then
           echo "::warning title=CodeTwin upload skipped::upload is true but upload-server is empty; set it to your CodeTwin Cloud URL"
@@ -148,6 +154,7 @@ runs:
       shell: bash
       env:
         CODETWIN_SERVER: ${{ inputs.upload-server }}
+        CODETWIN_JOB: ${{ inputs.job }}
       run: |
         if [ -z "$CODETWIN_SERVER" ]; then
           echo "::warning title=CodeTwin learn upload skipped::upload is true but upload-server is empty; set it to your CodeTwin Cloud URL"
