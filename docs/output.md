@@ -33,6 +33,10 @@ Rules:
 - Adding a section or a key is **not** a breaking change. Renaming or removing a top-level key is: bump
   `OUTPUT_SCHEMA` in `selection.py` and update `extensions/vscode/src/cli.ts` in the same pull request.
 - Consumers (VS Code, GitHub Action, dashboard) must ignore sections they do not know.
+- MCP `verify_change(check_new_tests=true)` adds a top-level `new_tests` (also `codetwin newtests --json`):
+  `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
+  base commit with the change's source files put back; `not_loaded` could not be run there (an import of a
+  module the change adds, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
 - The decision is stored with its `risk_before` and `extras` (migration 0005), also for a change that edits only
   tests (`mode`: `no-source-change`), so `codetwin explain`, `run` and `learn` see it. `learn` stores only the
   outcome of such a decision: it does not change calibration.
