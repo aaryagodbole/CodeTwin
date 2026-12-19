@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 SHA = r"^[0-9a-f]{7,64}$"
 REPO = r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$"
@@ -26,6 +26,7 @@ class Commit(Strict):
     base: str | None = Field(default=None, pattern=SHA)
     ref: str | None = Field(default=None, max_length=255)
     pull_request: int | None = Field(default=None, ge=1)
+    dirty: StrictBool = False  # the evaluated working tree had uncommitted changes on top of `head` (CLI only)
 
 
 class Run(Strict):

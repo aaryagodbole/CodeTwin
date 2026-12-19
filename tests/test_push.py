@@ -677,3 +677,53 @@ def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
     assert shrunk["decision"]["sections"] == {"changed_files": {"summary": "1 file changed", "files": ["src/a.py"]}}
     assert shrunk["outcome"]["missed"] is True
     assert 0 < len(shrunk["outcome"]["failing"]) < 500
+
+
+def _commit_all(repo: Path, msg: str) -> str:
+    import subprocess
+    run = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run([*run, "add", "-A"], check=True, capture_output=True)
+    subprocess.run([*run, "commit", "-qm", msg], check=True, capture_output=True)
+    return subprocess.run([*run, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_push_names_the_commit_select_evaluated_and_marks_a_dirty_tree(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A commit made after `select` does not get the decision; uncommitted edits are marked dirty (#81)."""
+    decision = _decide(toy_repo, capsys)                      # uncommitted edit of price.py
+    with Engine(toy_repo) as eng:
+        evaluated = eng.head()
+        stored = eng.store.decision(eng.store.decisions(limit=1)[0]["id"])
+        assert stored is not None and stored["head"] == evaluated and stored["head_dirty"] is True
+    later = _commit_all(toy_repo, "commit the change after select")
+    assert later != evaluated
+    with Engine(toy_repo) as eng:
+        body = push.build_report(eng, decision, env={}, repository="acme/shop")
+    assert body["commit"]["head"] == evaluated and body["commit"]["dirty"] is True
+
+    # Select on the committed change (clean tree): the head is the new commit and no `dirty` key is sent.
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "select", "--json"])
+    clean = json.loads(capsys.readouterr().out)
+    (toy_repo / "NOTES.txt").write_text("later\n")
+    _commit_all(toy_repo, "another commit after select")
+    with Engine(toy_repo) as eng:
+        body = push.build_report(eng, clean, env={}, repository="acme/shop")
+    assert body["commit"]["head"] == later and "dirty" not in body["commit"]
+
+
+def test_a_change_to_tests_only_is_reported_with_its_base(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`no-source-change` decisions are stored, so their report names the base (#81)."""
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    t = toy_repo / "tests/test_price.py"
+    t.write_text(t.read_text() + "\n\ndef test_extra():\n    assert True\n")
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "select", "--json"])
+    decision = json.loads(capsys.readouterr().out)
+    assert decision["mode"] == "no-source-change"
+    with Engine(toy_repo) as eng:
+        base = eng.store.latest_run_sha()
+        body = push.build_report(eng, decision, env={}, repository="acme/shop")
+    assert base is not None and body["commit"]["base"] == base

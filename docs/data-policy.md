@@ -11,7 +11,7 @@ One report is uploaded per decision (one `codetwin select` / one Action run):
 | Field | Example | Why |
 |---|---|---|
 | Repository | `aaryagodbole/CodeTwin` | which project the report belongs to |
-| Commits | head and base SHA, branch, pull-request number | link the report to the change |
+| Commits | head and base SHA, branch, pull-request number, whether the tree had uncommitted changes | link the report to the change |
 | CI run | workflow run id and attempt | deduplicate retries |
 | Decision | `proceed` / `abstain`, residual risk, target `alpha`, threshold, mode | the result being shown |
 | Tests | test file or test id, selected or not, risk score, duration | why each test was chosen |
