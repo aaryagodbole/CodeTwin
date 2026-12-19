@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
