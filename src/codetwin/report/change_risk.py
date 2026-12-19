@@ -16,8 +16,10 @@ def contribute(ctx) -> dict:
     d = ctx.decision
     if not ctx.rows:
         return {"summary": "no tests"}
-    pts = ctx.store.recal_points()
-    recal = Recalibrator().fit([p[0] for p in pts], [p[1] for p in pts])
+    recal = ctx.recal     # the one `select` fitted (#102); fit here only for callers that did not pass one
+    if recal is None:
+        pts = ctx.store.recal_points()
+        recal = Recalibrator().fit([p[0] for p in pts], [p[1] for p in pts])
     now = ctx.facts_now() if ctx.facts_now else {}
     trig = triggers(ctx.diff, ctx.prev, ctx.store.get_static(ctx.base), now, ctx.is_source)
     z = features(ctx.rows, ctx.scores, set(d.selected), recal, trig)
