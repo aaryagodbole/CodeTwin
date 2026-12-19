@@ -211,3 +211,14 @@ def test_nan_inside_sections_is_refused(client, database):
     register(database)
     body = json.dumps(report()).replace('"files": ["src/shop/calc.py"]', '"files": ["src/shop/calc.py"], "x": NaN')
     assert client.post("/api/v1/reports", content=body, headers=auth_header(oidc())).status_code == 422
+
+
+def test_an_unknown_field_is_refused_with_the_location_push_reads(client, database):
+    """`codetwin push` retries without fields an older cloud does not know (#110): it reads this exact shape."""
+    register(database)
+    body = report()
+    body["decision"] = {**body["decision"], "not_a_field": 1}
+    r = client.post("/api/v1/reports", json=body, headers=auth_header(oidc()))
+    assert r.status_code == 422
+    errors = r.json()["detail"]
+    assert [(e["type"], e["loc"]) for e in errors] == [("extra_forbidden", ["decision", "not_a_field"])]
