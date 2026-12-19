@@ -27,7 +27,11 @@ Rules:
   `cross_repo` (`repos`: per connected repository its `consumers`, `tests` and `unknowns`; see `docs/crossrepo.md`) and
   `test_gaps` (`files`: changed lines that ran under no test, with `lines`, `changed_lines`, and enclosing `symbols`) and
   `freshness` (`commits_behind`: commits since the recorded commit or `null` when unknown, `stale`, `stale_after`;
-  see `src/codetwin/report/freshness.py`).
+  see `src/codetwin/report/freshness.py`) and
+  `trust` (`signals`: one entry per signal with `signal`, `status` ok | warning | unknown, `text` and `evidence`;
+  `warnings` and `unknown` list the signal names; no single score; see `src/codetwin/report/trust.py`).
+- A section with `READS_SECTIONS = True` (`trust`) runs after the others and reads their results; the others
+  never see each other.
 - `extras` holds one object per report section (`src/codetwin/report/<name>.py`). Each has a one-line `summary`;
   the rest is section-specific and documented in the section's module docstring.
 - Adding a section or a key is **not** a breaking change. Renaming or removing a top-level key is: bump

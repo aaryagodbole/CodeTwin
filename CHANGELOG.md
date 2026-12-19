@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
 - README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
 - `codetwin flaky [--json]` command (`src/codetwin/commands/flaky.py`): list tests that both passed and failed on the same commit, grouped by test and sorted by failure count.
