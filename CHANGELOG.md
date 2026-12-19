@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- `codetwin review` in a pull request asks git for the merge-base once instead of twice, and the cloud `/calibration` endpoint reads only `decision.alpha_t` from each stored report instead of its whole payload (#110).
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
