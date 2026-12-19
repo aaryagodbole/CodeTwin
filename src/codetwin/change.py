@@ -43,17 +43,28 @@ class Workspace(Protocol):
         """Why the history is incomplete, or None."""
 
 
+LAZY = object()   # `prev` not loaded yet: read from the store on first use
+
+
 class ChangeContext:
     """One change against one recorded base commit. Build it with `Engine.change()`."""
 
-    def __init__(self, engine: Workspace, base: str, prev: TestRun | None, diff: dict[str, FileDiff] | None = None,
-                 chosen: bool = False):
+    def __init__(self, engine: Workspace, base: str, prev: TestRun | None | object = None,
+                 diff: dict[str, FileDiff] | None = None, chosen: bool = False):
         self._eng = engine
         self.base = base                  # recorded commit the change is compared with
-        self.prev = prev                  # its recorded run (None only when built with require_run=False)
         self.chosen = chosen              # the caller named the base, so no newer run was skipped for them
+        if prev is not LAZY:
+            self.__dict__["prev"] = prev  # given: fills the cached property below
         if diff is not None:
             self.__dict__["diff"] = diff  # already known: fills the cached property below
+
+    @cached_property
+    def prev(self) -> TestRun | None:
+        """The base's recorded run (None only when built with require_run=False and nothing is recorded there).
+        Loaded on first use: it holds every coverage and import line, and callers that only need `base` (contracts,
+        cross-repo, `run --decision`) never read it."""
+        return self.store.get_run(self.base) if self.base != "HEAD" else None
 
     @cached_property
     def diff(self) -> dict[str, FileDiff]:
@@ -89,10 +100,6 @@ class ChangeContext:
     @property
     def source_changed(self) -> bool:
         return bool(self.source_files)
-
-    def changed_since(self, rev: str) -> dict[str, FileDiff]:
-        """Changed lines of the working tree against another commit (e.g. a pull request's base for review)."""
-        return self.diff if rev == self.base else self._eng.changed(rev)
 
     # ------------------------------------------------------------------ evidence (cached)
     @cached_property

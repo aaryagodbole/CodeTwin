@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- Engine follow-ups (#111): `Engine.change()` checks that the base run exists (`Store.has_run`) and loads it only when a caller reads `ChangeContext.prev`, so contracts, cross-repo and `run --decision` no longer read every coverage line; the default base has one rule, `Engine.recorded_base()`, used by `change()`, the API and the knowledge graph; removed the unused `ChangeContext.changed_since` and `CalibrationLedger.recalibrator`, and `run_checks` takes the language adapter as a required argument.
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the

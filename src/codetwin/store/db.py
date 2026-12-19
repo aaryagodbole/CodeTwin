@@ -357,6 +357,11 @@ class Store:
         row = self.con.execute("select sha, returncode from latest_run").fetchone()
         return (row[0], row[1]) if row and incomplete_code(row[1]) else None
 
+    def has_run(self, sha: str) -> bool:
+        """Whether `sha` has a recorded run, without loading its coverage."""
+        return self.con.execute("select 1 from test_run t join revision r on r.id = t.revision_id "
+                                "where r.repository_id = 1 and r.sha = ?", (sha,)).fetchone() is not None
+
     def run_returncode(self, sha: str) -> str | None:
         """The stored return code of the run of `sha` (None: no run), without loading its coverage."""
         row = self.con.execute("select t.returncode from test_run t join revision r on r.id = t.revision_id "
