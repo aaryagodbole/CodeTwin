@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
 - README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
+- `codetwin flaky [--json]` command (`src/codetwin/commands/flaky.py`): list tests that both passed and failed on the same commit, grouped by test and sorted by failure count.
 - MCP tool `list_decisions(limit=10)` (`#56`, `src/codetwin/mcp_tools/list_decisions.py`): returns recent stored decisions (newest first, `limit` clamped to `1..100`) with summary counts of verdicts and labelled misses.
 - Minutes-saved report (`#55`): `src/codetwin/savings.py`, `codetwin savings [--json]` command, and `GET /api/savings` endpoint reporting test time saved across stored decisions plus abstention, miss, and skipped counts.
 - Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first, bounded by `limit`) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing_cases`), backed by `Store.run_summaries()` / `views.run_summaries()`, plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
@@ -70,6 +71,11 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `codetwin crossrepo` now records the synced `ref` in cached URL copies, so changing `ref` in `.codetwin.toml`
+  without `--sync` marks the cached copy unavailable (`not-synced`) instead of analysing the old ref; copies
+  with a `ref` that were synced before this release need one `codetwin crossrepo --sync` (#138).
+- `codetwin crossrepo --sync` clears Windows read-only flags in cached `.git/objects` when removing old or
+  partial clones instead of failing or leaving `.partial` folders behind.
 - A test file that hits its timeout now makes the recorded run incomplete, so `select` does not use it as a base.
 - `codetwin crossrepo` no longer reads a cached copy that was cloned from a different url, and reports malformed
   repository urls as invalid.
