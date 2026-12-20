@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin newtests [--json]` and MCP `verify_change(check_new_tests=true)` (#124): run the change's new or edited test files on the base commit (source files put back in a scratch copy) and report which fail there (`fail_on_base`), which pass there too (`pass_on_base`: they check behaviour that already existed) and which could not be run (`not_loaded`).
 - `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
 - README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
 - `codetwin flaky [--json]` command (`src/codetwin/commands/flaky.py`): list tests that both passed and failed on the same commit, grouped by test and sorted by failure count.
