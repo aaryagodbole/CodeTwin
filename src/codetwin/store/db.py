@@ -55,7 +55,7 @@ def _json_or_none(extras: Any) -> str | None:
         return None
     if not isinstance(extras, dict):
         raise TypeError("extras must be a dict of report sections")
-    return json.dumps(_finite_json(extras), sort_keys=True, default=_json_value)
+    return json.dumps(finite_json(extras), sort_keys=True, default=_json_value)
 
 
 def _json_value(x: Any) -> Any:
@@ -77,13 +77,15 @@ def _json_value(x: Any) -> Any:
     return f if math.isfinite(f) else None
 
 
-def _finite_json(x: Any) -> Any:
+def finite_json(x: Any) -> Any:
+    """`x` with NaN and Infinity replaced by null and sets as sorted lists, so it is valid JSON. One helper for
+    the store (decision extras) and `codetwin push` (report sections), which used to differ on sets (#98)."""
     if isinstance(x, float):
         return x if math.isfinite(x) else None
     if isinstance(x, dict):
-        return {str(k): _finite_json(v) for k, v in x.items()}
+        return {str(k): finite_json(v) for k, v in x.items()}
     if isinstance(x, (list, tuple, set, frozenset)):
-        return [_finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
+        return [finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
     return x
 
 

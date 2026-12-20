@@ -21,6 +21,7 @@ from typing import Any
 
 from . import __version__, report, views
 from .selection import OUTPUT_SCHEMA
+from .store.db import finite_json  # NaN and Infinity -> null: the cloud refuses them
 
 REPORT_SCHEMA = "codetwin.report/v1"
 AUDIENCE = "codetwin-cloud"
@@ -77,17 +78,6 @@ def _finite(x: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return f if math.isfinite(f) else None
-
-
-def _clean(value: Any) -> Any:
-    """Free-form section content with NaN and Infinity replaced by null (the cloud refuses them)."""
-    if isinstance(value, float):
-        return value if math.isfinite(value) else None
-    if isinstance(value, dict):
-        return {k: _clean(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_clean(v) for v in value]
-    return value
 
 
 MAX_UNSELECTED_TESTS = 500   # keeps a report of a large suite under the cloud's 256 KB limit
@@ -210,7 +200,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             "reasons": _reasons(decision.get("reasons") or []),
             # A section that failed carries {"error": "<exception text>"}: free text that may quote source, so it
             # is never published (docs/data-policy.md).
-            "sections": {k: _clean(v) for k, v in (decision.get("extras") or {}).items()
+            "sections": {k: finite_json(v) for k, v in (decision.get("extras") or {}).items()
                          if k in published and isinstance(v, dict) and "error" not in v},
         },
         "outcome": outcome,

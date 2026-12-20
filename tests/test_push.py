@@ -679,6 +679,14 @@ def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
     assert 0 < len(shrunk["outcome"]["failing"]) < 500
 
 
+def test_sections_are_cleaned_with_the_store_s_helper() -> None:
+    """One helper for the store and push (#98): non-finite numbers become null, sets become sorted lists."""
+    from codetwin.store.db import finite_json
+
+    assert finite_json({"a": float("nan"), "b": {3, 1}, "c": [float("inf"), 2.5], 1: (1,)}) == \
+        {"a": None, "b": [1, 3], "c": [None, 2.5], "1": [1]}
+
+
 def test_an_older_decision_file_uploads_its_own_stored_decision(
     toy_repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
