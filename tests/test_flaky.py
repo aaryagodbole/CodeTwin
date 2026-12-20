@@ -77,3 +77,57 @@ def test_group_aggregates_commits_and_sorts_by_failures() -> None:
             "last_sha": "2222222222bbbb",
         },
     ]
+
+
+def test_working_tree_outcomes_are_not_reported_as_flaky(toy_repo: Path, capsys: Any) -> None:
+    """Pass and fail recorded only under 'working-tree' must not be reported as flaky."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("working-tree", {"tests/test_price.py": []}, "ci")
+        eng.store.add_outcomes(
+            "working-tree",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+        )
+
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "flaky"]) == 0
+    assert capsys.readouterr().out.strip() == "no flaky tests found (codetwin why TEST --rerun 5 checks a test)"
+
+    assert main(["-C", str(toy_repo), "flaky", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"flaky": []}
+
+
+def test_real_commit_flaky_excludes_working_tree_from_commits(toy_repo: Path, capsys: Any) -> None:
+    """Real-commit flaky rows are still reported when working-tree rows exist, without counting working-tree."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("abc1234567890", {"tests/test_price.py": []}, "ci", when=1.0)
+        eng.store.add_outcomes(
+            "abc1234567890",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+            when=2.0,
+        )
+        eng.store.add_outcomes("working-tree", {"tests/test_price.py": []}, "ci", when=3.0)
+        eng.store.add_outcomes(
+            "working-tree",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+            when=4.0,
+        )
+
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "flaky", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out == {
+        "flaky": [
+            {
+                "test": "tests/test_price.py",
+                "passes": 1,
+                "failures": 1,
+                "commits": 1,
+                "last_sha": "abc1234567890",
+            }
+        ]
+    }

@@ -19,6 +19,7 @@ from typing import Any, Self
 
 from .. import __version__
 from ..evidence.model import FileFacts, TestRun, incomplete_code
+from ..triage.analysis import WORKING_TREE
 
 MIGRATIONS = "codetwin.store.migrations"
 SYMBOL_KINDS = ("class", "function", "method")
@@ -416,7 +417,8 @@ class Store:
     def flaky_tests(self) -> list[dict]:
         return [{"sha": r[0], "test": r[1], "passes": r[2], "failures": r[3]} for r in self.con.execute(
             "select r.sha, f.test, f.passes, f.failures from flaky_test f join revision r on r.id = f.revision_id "
-            "where r.repository_id = 1 order by f.test, r.recorded, r.id")]
+            "where r.repository_id = ? and r.sha != ? order by f.test, r.recorded, r.id",
+            (SELF, WORKING_TREE))]
 
     # ------------------------------------------------------------- static facts (static evidence)
     def save_static(self, sha: str, facts: dict[str, FileFacts], when: float | None = None) -> None:
@@ -704,3 +706,27 @@ class Store:
     def set_state(self, key: str, value) -> None:
         with self._tx():
             self.con.execute("insert or replace into setting values (?,?)", (key, json.dumps(value)))
+
+
+def group_flaky(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group per-(commit, test) flaky rows into one summary dict per test, sorted by failures."""
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        test = row["test"]
+        if test not in grouped:
+            grouped[test] = {
+                "test": test,
+                "passes": 0,
+                "failures": 0,
+                "commits": 0,
+                "last_sha": row["sha"],
+            }
+        grouped[test]["passes"] += row["passes"]
+        grouped[test]["failures"] += row["failures"]
+        grouped[test]["commits"] += 1
+        # Store.flaky_tests() orders by (test, revision.recorded, revision.id) ascending,
+        # so the last row seen for a test is its most recent flaky commit.
+        grouped[test]["last_sha"] = row["sha"]
+    res = list(grouped.values())
+    res.sort(key=lambda x: x["failures"], reverse=True)
+    return res
