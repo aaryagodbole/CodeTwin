@@ -28,7 +28,10 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
+import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -37,6 +40,43 @@ from urllib.parse import urlsplit
 _SCP = re.compile(r"^[\w.-]+@[\w.-]+:[\w./~-]+$")                 # git@github.com:acme/web.git
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _GIT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
+_REF_FILE = "codetwin-ref"
+_PENDING_REF = "!pending"            # never matches a valid ref (`connected()` rejects '!')
+_UNREADABLE = object()
+
+
+def _synced_ref(path: Path) -> str | None | object:
+    p = path / ".git" / _REF_FILE
+    try:
+        st = os.lstat(p)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return _UNREADABLE
+    if not stat.S_ISREG(st.st_mode):
+        return _UNREADABLE
+    try:
+        return p.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return _UNREADABLE
+
+
+def _write_ref(path: Path, ref: str | None) -> None:
+    git_dir = path / ".git"
+    if not git_dir.is_dir():
+        return
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{_REF_FILE}.", dir=git_dir)
+    tmp_path = Path(tmp_name)
+    fh = None
+    try:
+        fh = os.fdopen(fd, "w", encoding="utf-8")
+        with fh:
+            fh.write(ref or "")
+        os.replace(tmp_path, git_dir / _REF_FILE)
+    finally:
+        if fh is None:
+            os.close(fd)
+        tmp_path.unlink(missing_ok=True)
 
 
 @dataclass
@@ -53,9 +93,16 @@ class Source:
     def available(self) -> bool:
         if self.error is not None or self.path is None or not self.path.is_dir():
             return False
-        # a cached copy counts only while it is a clone of the configured url (not of an earlier one); `.git` is
+        if self.url is None:
+            return True
+        # a cached copy counts only while it is a clone of the configured url and ref; `.git` is
         # required first, or git would answer for the project that contains the cache folder
-        return self.url is None or ((self.path / ".git").exists() and _origin(self.path) == self.url)
+        if not (self.path / ".git").exists() or _origin(self.path) != self.url:
+            return False
+        synced = _synced_ref(self.path)
+        if synced is _UNREADABLE:
+            return False
+        return (self.ref is None) if synced is None else (synced == (self.ref or ""))
 
     def missing(self) -> str:
         """The unknown to report when the files are not there."""
@@ -184,6 +231,30 @@ def _last_line(r: subprocess.CompletedProcess, what: str) -> str:
     return lines[-1] if lines else f"git {what} exited {r.returncode}"
 
 
+def _rmtree(path: Path, ignore_errors: bool = False) -> None:
+    """Remove a cached clone, clearing Windows read-only `.git/objects` flags when needed."""
+    def _clear_ro(func: Any, p: str, exc_or_info: Any) -> None:
+        if os.name == "nt" and func in (os.unlink, os.remove, os.rmdir) and not os.path.islink(p):
+            try:
+                os.chmod(p, stat.S_IWRITE)
+                func(p)
+                return
+            except OSError:
+                pass
+        if not ignore_errors:
+            exc = exc_or_info[1] if isinstance(exc_or_info, tuple) else exc_or_info
+            raise exc
+
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=_clear_ro)
+        else:
+            shutil.rmtree(path, onerror=_clear_ro)
+    except OSError:
+        if not ignore_errors:
+            raise
+
+
 def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
     """Update the copy in `dest`, or clone it. A failure never leaves a partial folder at `dest` (analysis would
     read it as synced) and never deletes a working copy (a network or auth error keeps the last good one)."""
@@ -191,25 +262,39 @@ def _sync_one(url: str, ref: str | None, dest: Path, timeout: int) -> dict:
         fetch = _git(["fetch", "--depth", "1", "origin", "--", ref or "HEAD"], cwd=dest, timeout=timeout)
         if fetch.returncode != 0:
             return {"status": "failed", "detail": f"{_last_line(fetch, 'fetch')} (kept the previous copy)"}
+        try:
+            # Invalidate before `reset --hard`: if writing fails, the working tree is untouched;
+            # if `reset` later fails, the stale checkout cannot look valid for the old ref.
+            _write_ref(dest, _PENDING_REF)
+        except OSError as e:
+            return {"status": "failed", "detail": f"could not write ref marker: {e} (kept the previous copy)"}
         reset = _git(["reset", "--hard", "FETCH_HEAD"], cwd=dest, timeout=timeout)   # our own cache folder
         if reset.returncode == 0:
+            try:
+                _write_ref(dest, ref)
+            except OSError as e:
+                return {"status": "failed", "detail": f"could not write ref marker: {e}"}
             return {"status": "updated", "detail": _head(dest)}
         # an unusable copy: clone it again below and replace it only when the clone succeeded
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(f".{dest.name}.partial")      # never matches a valid name (they cannot start with '.')
     if tmp.exists():
-        shutil.rmtree(tmp)
+        _rmtree(tmp)
     args = ["clone", "--depth", "1", "--no-tags", *(["--branch", ref] if ref else []), "--", url, str(tmp)]
     try:
         r = _git(args, timeout=timeout)
         if r.returncode != 0:
             return {"status": "failed", "detail": _last_line(r, "clone")}
+        try:
+            _write_ref(tmp, ref)
+        except OSError as e:
+            return {"status": "failed", "detail": f"could not write ref marker: {e}"}
         if dest.exists():
-            shutil.rmtree(dest)      # only ever a folder under .codetwin/repos that CodeTwin created
+            _rmtree(dest)      # only ever a folder under .codetwin/repos that CodeTwin created
         tmp.replace(dest)
     finally:
         if tmp.exists():
-            shutil.rmtree(tmp, ignore_errors=True)
+            _rmtree(tmp, ignore_errors=True)
     return {"status": "cloned", "detail": _head(dest)}
 
 
