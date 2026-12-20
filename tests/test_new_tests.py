@@ -139,3 +139,25 @@ def test_a_missing_runner_is_could_not_run_not_a_failure(tmp_path: Path, monkeyp
     monkeypatch.setattr(Generic, "_run_one", run_one)
     assert lang.run_tests(tmp_path, ["a_test.go", "b_test.go", "ok_test.go"], 10) == \
         {"a_test.go": None, "b_test.go": False, "ok_test.go": True}
+
+
+def test_a_missing_tool_marker_does_not_outlive_the_recovery(tmp_path: Path, monkeypatch) -> None:
+    """Missing tool, then success, then an ordinary assertion failure for the same test: the last is False."""
+    from codetwin.lang.generic import Generic
+
+    lang = Generic.__new__(Generic)
+    lang._missing = {}
+    monkeypatch.setattr(Generic, "runner_for", lambda self, t, is_dir=False: object())
+    monkeypatch.setattr(Generic, "_timeout", lambda self, t: t)
+    outcomes = iter(["missing", True, False])
+
+    def run_one(self, t, work, timeout, coverage):
+        o = next(outcomes)
+        if o == "missing":
+            self._missing[t] = "`go` not found"
+            return t, 0.0, False, {}
+        return t, 0.0, o, {}
+
+    monkeypatch.setattr(Generic, "_run_one", run_one)
+    got = [lang.run_tests(tmp_path, ["a_test.go"], 10)["a_test.go"] for _ in range(3)]
+    assert got == [None, True, False]

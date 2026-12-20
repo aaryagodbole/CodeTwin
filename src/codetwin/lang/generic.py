@@ -554,6 +554,7 @@ class Generic(Language):
             if self.runner_for(t, is_dir=False) is None:
                 out[t] = None
                 continue
+            self._missing.pop(t, None)     # a marker from an earlier run of this test must not outlive its recovery
             ok = self._run_one(t, work, self._timeout(timeout), False)[2]
             # A runner that is not installed did not run the test: that is "could not run" (None), not a failure.
             out[t] = None if ok is not True and t in self._missing else ok
