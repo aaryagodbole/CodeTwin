@@ -685,3 +685,59 @@ def test_sections_are_cleaned_with_the_store_s_helper() -> None:
 
     assert finite_json({"a": float("nan"), "b": {3, 1}, "c": [float("inf"), 2.5], 1: (1,)}) == \
         {"a": None, "b": [1, 3], "c": [None, 2.5], "1": [1]}
+
+
+def test_an_older_decision_file_uploads_its_own_stored_decision(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two selects of the same change store two decisions with the same values: each file names its own (#80)."""
+    first = _decide(toy_repo, capsys)
+    main(["-C", str(toy_repo), "select", "--json"])
+    second = json.loads(capsys.readouterr().out)
+    assert isinstance(first["decision_id"], int) and second["decision_id"] == first["decision_id"] + 1
+    with Engine(toy_repo) as eng:
+        eng.store.save_outcome(second["decision_id"], True)       # only the newer decision is labelled
+        old = push.build_report(eng, first, env={}, repository="acme/shop")
+        new = push.build_report(eng, second, env={}, repository="acme/shop")
+        assert old["outcome"] is None and new["outcome"] == {"missed": True, "failing": []}
+        assert any(t["score"] is not None for t in old["decision"]["tests"])     # its own scores
+        # A file from before 0.3 (no decision_id) can only match the newest stored decision, as before.
+        legacy = {k: v for k, v in first.items() if k != "decision_id"}
+        assert push.build_report(eng, legacy, env={}, repository="acme/shop")["outcome"] == new["outcome"]
+        # An id the store does not have, or a stored decision that no longer matches the file: none.
+        for gone in ({**first, "decision_id": 999}, {**first, "decision_id": None},
+                     {**first, "decision_id": second["decision_id"], "mode": "fallback"}):
+            body = push.build_report(eng, gone, env={}, repository="acme/shop")
+            assert body["outcome"] is None and body["decision"]["alpha"] is None
+
+
+def test_decision_id_must_be_an_integer_or_null(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    decision = _decide(toy_repo, capsys)
+    with Engine(toy_repo) as eng:
+        for bad in ("1", True, 1.5):
+            with pytest.raises(push.PushError, match="decision_id"):
+                push.build_report(eng, {**decision, "decision_id": bad}, env={}, repository="acme/shop")
+
+
+def test_decision_ids_out_of_sqlite_range_match_nothing(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    decision = _decide(toy_repo, capsys)
+    with Engine(toy_repo) as eng:
+        for did in (2 ** 63, -1, 0):
+            body = push.build_report(eng, {**decision, "decision_id": did}, env={}, repository="acme/shop")
+            assert body["decision"]["alpha"] is None and body["outcome"] is None
+
+
+def test_two_stored_decisions_with_the_same_values_get_two_cli_run_ids(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The cloud deduplicates on the run id: the second decision must not count as a retry of the first."""
+    first = _decide(toy_repo, capsys)
+    main(["-C", str(toy_repo), "select", "--json"])
+    second = json.loads(capsys.readouterr().out)
+    legacy = {k: v for k, v in first.items() if k != "decision_id"}
+    with Engine(toy_repo) as eng:
+        ids = [push.build_report(eng, d, env={}, repository="acme/shop")["run"]["id"] for d in (first, second, first)]
+        old = push.build_report(eng, legacy, env={}, repository="acme/shop")["run"]["id"]
+        unstored = push.build_report(eng, {**legacy, "decision_id": None}, env={}, repository="acme/shop")["run"]["id"]
+    assert ids[0] != ids[1] and ids[0] == ids[2]          # retries of one file stay one report
+    assert old == unstored                                # no id: the hash of the values, as before

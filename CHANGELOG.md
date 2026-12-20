@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - `codetwin push` cleans report sections with the store's `finite_json` helper instead of its own copy, so both treat NaN, Infinity and sets the same way (#98).
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
