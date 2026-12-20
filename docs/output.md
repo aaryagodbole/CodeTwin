@@ -13,7 +13,8 @@
   "reasons": ["estimated residual risk 3.1% <= target 10%", "src/x.py: dynamic calls (getattr) cannot be followed statically"],
   "extras": {
     "changed_files": {"files": {"src/shop/price.py": 1}, "summary": "1 source files, 1 changed lines"}
-  }
+  },
+  "decision_id": 42                 // id of the stored decision; null when nothing was stored (a clean tree)
 }
 ```
 
@@ -37,6 +38,9 @@ Rules:
   `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
   base commit with the change's source files put back; `not_loaded` could not be run there (an import of a
   module the change adds, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
+- `decision_id` (added in 0.3, not a breaking change) names the stored decision: `codetwin push --decision`
+  uploads that decision's base, scores and outcome, and none when the store no longer has a matching decision.
+  A file without the key (older versions) is matched against the newest stored decision only.
 - The decision is stored with its `risk_before` and `extras` (migration 0005), also for a change that edits only
   tests (`mode`: `no-source-change`), so `codetwin explain`, `run` and `learn` see it. `learn` stores only the
   outcome of such a decision: it does not change calibration.
