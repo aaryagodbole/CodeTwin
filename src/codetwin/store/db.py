@@ -19,12 +19,12 @@ from typing import Any, Self
 
 from .. import __version__
 from ..evidence.model import FileFacts, TestRun, incomplete_code
-from ..triage.analysis import WORKING_TREE
 
 MIGRATIONS = "codetwin.store.migrations"
 SYMBOL_KINDS = ("class", "function", "method")
 CALIBRATION_WINDOW, RECAL_WINDOW, CHANGE_WINDOW = 200, 5000, 2000
 SELF = 1                                   # repository.id of the repository this database belongs to
+WORKING_TREE = "working-tree"              # pseudo-revision for uncommitted working-tree runs
 
 
 def _migrations() -> list[tuple[str, str]]:
@@ -721,7 +721,6 @@ def group_flaky(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "passes": 0,
                 "failures": 0,
                 "commits": 0,
-                "last_sha": row["sha"],
             }
         grouped[test]["passes"] += row["passes"]
         grouped[test]["failures"] += row["failures"]

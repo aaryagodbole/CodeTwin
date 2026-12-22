@@ -47,7 +47,8 @@ def test_flaky_fresh_repo_prints_empty_message(toy_repo: Path, capsys: Any) -> N
     capsys.readouterr()
     assert main(["-C", str(toy_repo), "flaky"]) == 0
     out = capsys.readouterr().out.strip()
-    assert out == "no flaky tests found (codetwin why TEST --rerun 5 checks a test)"
+    assert out == ("no flaky tests found (flakiness is read from recorded outcomes of the same commit; "
+                   "codetwin why TEST --rerun 5 diagnoses a single test)")
 
     assert main(["-C", str(toy_repo), "flaky", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"flaky": []}
@@ -92,7 +93,10 @@ def test_working_tree_outcomes_are_not_reported_as_flaky(toy_repo: Path, capsys:
 
     capsys.readouterr()
     assert main(["-C", str(toy_repo), "flaky"]) == 0
-    assert capsys.readouterr().out.strip() == "no flaky tests found (codetwin why TEST --rerun 5 checks a test)"
+    assert capsys.readouterr().out.strip() == (
+        "no flaky tests found (flakiness is read from recorded outcomes of the same commit; "
+        "codetwin why TEST --rerun 5 diagnoses a single test)"
+    )
 
     assert main(["-C", str(toy_repo), "flaky", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"flaky": []}

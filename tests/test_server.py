@@ -247,3 +247,20 @@ def test_runs_list_and_detail(toy_repo: Path) -> None:
     finally:
         writer.rollback()
         writer.close()
+
+
+def test_api_flaky_ignores_working_tree(toy_repo: Path) -> None:
+    """`/api/flaky` ignores pass/fail outcomes recorded only under working-tree and returns a bare list."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("working-tree", {"tests/test_price.py": []}, source="ci")
+        eng.store.add_outcomes(
+            "working-tree",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            source="ci",
+        )
+
+    c = TestClient(create_app(toy_repo))
+    res = c.get("/api/flaky")
+    assert res.status_code == 200
+    assert res.json() == []

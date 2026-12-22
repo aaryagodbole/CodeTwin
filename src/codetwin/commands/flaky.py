@@ -21,7 +21,8 @@ def run(args: Any) -> int:
         print_json({"flaky": grouped})
         return 0
     if not grouped:
-        print("no flaky tests found (codetwin why TEST --rerun 5 checks a test)")
+        print("no flaky tests found (flakiness is read from recorded outcomes of the same commit; "
+              "codetwin why TEST --rerun 5 diagnoses a single test)")
         return 0
     for item in grouped:
         commits = item["commits"]
