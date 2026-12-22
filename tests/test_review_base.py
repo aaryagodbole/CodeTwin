@@ -39,3 +39,12 @@ def test_a_pull_request_diffs_against_where_it_left_its_base(tmp_path: Path, mon
     assert "+w = 4" not in _git(repo, "diff", *review_base(repo, recorded), "--")   # not a line of the PR
     monkeypatch.delenv("GITHUB_EVENT_PATH")
     assert review_base(repo, recorded) == (recorded, None)    # outside a pull request: recorded base to working tree
+
+
+def test_a_decision_with_malformed_changed_files_is_refused() -> None:
+    """`"files": []` used to skip the check that the decision describes the current change (#80)."""
+    from codetwin.commands.review import check_decision_files
+
+    with pytest.raises(SystemExit, match="malformed"):
+        check_decision_files(None, {"files": []}, {})    # type: ignore[arg-type]
+    check_decision_files(None, {}, {})                   # type: ignore[arg-type]  # no saved files: nothing to compare

@@ -24,7 +24,7 @@ The project must have a `.codetwin.toml` and a recorded run (`codetwin init && c
 
 | Tool | Returns |
 |---|---|
-| `verify_change(alpha?)` | `proceed` or `run_more`, estimated residual risk, tests to run, reasons and unknowns |
+| `verify_change(alpha?, check_new_tests?)` | `proceed` or `run_more`, estimated residual risk, tests to run, reasons and unknowns; with `check_new_tests: true` also `new_tests` (`fail_on_base`, `pass_on_base`, `not_loaded`): the change's new or edited test files run on the base commit. A test that passes there checks behaviour that already existed, not the change (this runs tests, so it is off by default) |
 | `get_impact(files)` | tests reaching the files, with evidence types, and unresolved links |
 | `why_failed(test)` | outcome timeline, suspect commits and likely cause of a failing test |
 | `get_contract_changes(base)` | breaking OpenAPI / JSON-schema changes with consumer code sites, tests and unknowns |
