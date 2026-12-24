@@ -39,3 +39,43 @@ def test_a_pull_request_diffs_against_where_it_left_its_base(tmp_path: Path, mon
     assert "+w = 4" not in _git(repo, "diff", *review_base(repo, recorded), "--")   # not a line of the PR
     monkeypatch.delenv("GITHUB_EVENT_PATH")
     assert review_base(repo, recorded) == (recorded, None)    # outside a pull request: recorded base to working tree
+
+
+def test_a_moved_pull_request_base_diffs_from_the_merge_base_found_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The base branch moved on after the branch left it: the review diffs from the merge-base, which git is asked
+    for once (#110)."""
+    from codetwin.evidence import diff
+
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    fork = _commit(repo, "x = 1\n")
+    _git(repo, "checkout", "-q", "-b", "feature")
+    _commit(repo, "x = 1\ny = 2\n")                            # the pull request's own change
+    _git(repo, "checkout", "-q", "main")
+    moved = _commit(repo, "x = 10\n")                         # the base branch moved on
+    _git(repo, "checkout", "-q", "feature")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"number": 1, "base": {"sha": moved}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    calls: list[tuple[str, ...]] = []
+    real = diff.git
+
+    def counting(root: Path, *args: str) -> str:
+        calls.append(args)
+        return real(root, *args)
+
+    monkeypatch.setattr(diff, "git", counting)
+    assert review_base(repo, fork) == (fork, "HEAD")
+    assert [a for a in calls if a[0] == "merge-base"] == [("merge-base", moved, "HEAD")]
+
+
+def test_a_decision_with_malformed_changed_files_is_refused() -> None:
+    """`"files": []` used to skip the check that the decision describes the current change (#80)."""
+    from codetwin.commands.review import check_decision_files
+
+    with pytest.raises(SystemExit, match="malformed"):
+        check_decision_files(None, {"files": []}, {})    # type: ignore[arg-type]
+    check_decision_files(None, {}, {})                   # type: ignore[arg-type]  # no saved files: nothing to compare

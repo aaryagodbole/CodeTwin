@@ -58,6 +58,9 @@ Rules:
   while two jobs of one run are two reports. `run.job` is `GITHUB_JOB`, or the Action's `job` input; set that
   per matrix leg (`job: ${{ github.job }}-${{ strategy.job-index }}`), since the legs share `GITHUB_JOB`.
   Reports without `run.job` (clients before 0.3) have job `''`.
+- Outside GitHub Actions, `commit.head` is the commit `codetwin select` evaluated (stored with the decision),
+  not HEAD at push time, and `commit.dirty: true` is added when the evaluated tree had uncommitted source or
+  test changes on top of it. In Actions, `commit.head` is `GITHUB_SHA`.
 - Outside GitHub Actions, the run id is `cli-` plus a hash of the head commit and the decision, so retrying the
   same decision is deduplicated while a different decision (or another clone's) is stored as its own report.
 - Scores, alpha and `alpha_t` (the adaptive level the decision was made at) are taken from the stored decision

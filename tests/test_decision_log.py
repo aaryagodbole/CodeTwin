@@ -136,7 +136,7 @@ def test_report_sections_round_trip(toy_repo: Path) -> None:
         d = eng.select()
         assert d.extras, "the toy change should produce report sections"
         stored = eng.store.decision(eng.store.last_decision()["id"])
-        assert stored["extras"] == json.loads(json.dumps(store_db._finite_json(d.extras)))
+        assert stored["extras"] == json.loads(json.dumps(store_db.finite_json(d.extras)))
         assert eng.explain()["extras"] == stored["extras"]
 
 

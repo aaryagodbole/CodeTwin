@@ -157,13 +157,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         p = project_of(c, owner, repo)
         # Same population as the local API (store.labelled("calibrated")): full or fallback runs execute every
         # test, never miss, and would understate the miss rate.
-        rows = c.execute("select r.id, r.alpha, r.payload, o.missed from report r join outcome o on o.report_id = r.id "
-                         "where r.project_id = %s and r.mode = 'calibrated' order by r.id", (p["id"],)).fetchall()
+        # Only the level from the stored report, not the whole payload (per-test rows and sections).
+        rows = c.execute("select r.id, r.alpha, r.payload->'decision'->'alpha_t' as alpha_t, o.missed from report r "
+                         "join outcome o on o.report_id = r.id where r.project_id = %s and r.mode = 'calibrated' "
+                         "order by r.id", (p["id"],)).fetchall()
         points, misses = [], 0
         for i, row in enumerate(rows, 1):
             misses += int(row["missed"])
             points.append({"n": i, "decision_id": row["id"], "alpha": row["alpha"],
-                           "alpha_t": _alpha_t(row["payload"]["decision"], row["alpha"]),
+                           "alpha_t": row["alpha_t"] if row["alpha_t"] is not None else row["alpha"],
                            "observed_miss_rate": misses / i})
         return {"points": points, "labelled": len(rows), "misses": misses}
 

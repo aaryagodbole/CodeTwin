@@ -21,6 +21,7 @@ from typing import Any
 
 from . import __version__, report, views
 from .selection import OUTPUT_SCHEMA
+from .store.db import finite_json  # NaN and Infinity -> null: the cloud refuses them
 
 REPORT_SCHEMA = "codetwin.report/v1"
 AUDIENCE = "codetwin-cloud"
@@ -79,17 +80,7 @@ def _finite(x: Any) -> float | None:
     return f if math.isfinite(f) else None
 
 
-def _clean(value: Any) -> Any:
-    """Free-form section content with NaN and Infinity replaced by null (the cloud refuses them)."""
-    if isinstance(value, float):
-        return value if math.isfinite(value) else None
-    if isinstance(value, dict):
-        return {k: _clean(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_clean(v) for v in value]
-    return value
-
-
+_SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")   # SHA-1 or SHA-256
 MAX_UNSELECTED_TESTS = 500   # keeps a report of a large suite under the cloud's 256 KB limit
 MAX_REPORT_BYTES = 250 * 1024  # the cloud refuses more than 256 KB (docs/cloud.md); keep a margin
 MAX_REASONS = 200              # the cloud's limit (codetwin.report/v1)
@@ -119,13 +110,15 @@ def validate_decision(decision: Any) -> dict:
         raise PushError("the decision file's `schema` must be an integer")
     if decision.get("mode") is not None and not isinstance(decision["mode"], str):
         raise PushError("the decision file's `mode` must be a string")
+    did = decision.get("decision_id")
+    if did is not None and (not isinstance(did, int) or isinstance(did, bool)):
+        raise PushError("the decision file's `decision_id` must be an integer or null")
     return decision
 
 
 def _same_decision(stored: dict, decision: dict) -> bool:
-    """Whether the newest stored decision is the one in the JSON file. The JSON carries no decision id, so compare
-    what it does carry: verdict, mode, threshold and selection. (Not residual_risk: the JSON rounds it to 4
-    decimals.)"""
+    """Whether a stored decision is the one in the JSON file: same verdict, mode, threshold and selection. (Not
+    residual_risk: the JSON rounds it to 4 decimals.)"""
     def close(a: Any, b: Any) -> bool:
         return (a is None and b is None) or (a is not None and b is not None and math.isclose(float(a), float(b)))
     return (stored.get("decision") == decision["decision"] and stored.get("mode") == decision.get("mode")
@@ -143,16 +136,31 @@ def _job(env: dict[str, str]) -> str:
     return _JOB.sub("-", job)[:100]
 
 
+def stored_decision(store: Any, decision: dict) -> dict | None:
+    """The stored decision the JSON file describes, or None.
+
+    A file from `select --json` 0.3 or later names its decision by `decision_id`; that decision is used when it
+    still matches the file (a store that was deleted and recreated reuses ids). An older file has no id: then only
+    the newest stored decision can match, compared on its values. A file with `decision_id: null` was never stored."""
+    if "decision_id" in decision:
+        did = decision["decision_id"]
+        # SQLite ids are positive signed 64-bit integers; anything else matches no decision (and a larger int would
+        # raise OverflowError in the query).
+        stored = store.decision(did, extras=False) if did is not None and 0 < did < 2 ** 63 else None
+        return stored if stored is not None and _same_decision(stored, decision) else None
+    newest = store.decisions(limit=1)
+    return newest[0] if newest and _same_decision(newest[0], decision) else None
+
+
 def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
                  repository: str | None = None) -> dict:
     """The upload body for one decision: `decision` is the output of `codetwin select --json`."""
     decision = validate_decision(decision)
     env = dict(os.environ if env is None else env)
     root = Path(eng.root)
-    newest = eng.store.decisions(limit=1)
-    # Scores and alpha come from the stored decision only when it is the same decision as the JSON file; otherwise
-    # the report has none rather than another decision's.
-    detail = newest[0] if newest and _same_decision(newest[0], decision) else None
+    # Scores and alpha come from the stored decision only when it is the decision of the JSON file; otherwise the
+    # report has none rather than another decision's.
+    detail = stored_decision(eng.store, decision)
     run = eng.store.get_run(detail["base"]) if detail else None
     durations = run.durations if run else {}
     scores = eng.store.scores(detail["id"]) if detail else {}
@@ -162,7 +170,12 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     tests = sorted(selected | set(unselected[:MAX_UNSELECTED_TESTS]))
     published = report.publishable()
     in_actions = env.get("GITHUB_ACTIONS") == "true"
-    head = env.get("GITHUB_SHA") if in_actions else _git(root, "rev-parse", "HEAD")
+    # Outside CI, the commit `select` evaluated (stored with the decision), not HEAD now: a later commit, or one
+    # without the uncommitted edits that were evaluated, would get the decision. In Actions the checkout is the
+    # commit that was evaluated.
+    evaluated = detail.get("head") if detail else None
+    evaluated = evaluated if isinstance(evaluated, str) and _SHA.fullmatch(evaluated) else None
+    head = env.get("GITHUB_SHA") if in_actions else (evaluated or _git(root, "rev-parse", "HEAD"))
     if not head:
         raise PushError("cannot tell the head commit (not a git repository?)")
     if in_actions and not env.get("GITHUB_RUN_ID"):
@@ -184,7 +197,9 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
         "repository": repository or repository_name(root, env),
         "commit": {"head": head, "base": detail["base"] if detail else None,
                    "ref": env.get("GITHUB_REF") or _git(root, "rev-parse", "--abbrev-ref", "HEAD") or None,
-                   "pull_request": _pull_request(env)},
+                   "pull_request": _pull_request(env),
+                   # Only when true, so a report of a clean tree is still accepted by a cloud before 0.3.
+                   **({"dirty": True} if not in_actions and detail and detail.get("head_dirty") else {})},
         "run": run_info,
         "decision": {
             "decision": decision["decision"],
@@ -204,7 +219,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
             "reasons": _reasons(decision.get("reasons") or []),
             # A section that failed carries {"error": "<exception text>"}: free text that may quote source, so it
             # is never published (docs/data-policy.md).
-            "sections": {k: _clean(v) for k, v in (decision.get("extras") or {}).items()
+            "sections": {k: finite_json(v) for k, v in (decision.get("extras") or {}).items()
                          if k in published and isinstance(v, dict) and "error" not in v},
         },
         "outcome": outcome,
@@ -268,8 +283,11 @@ def fit(body: dict) -> dict:
 def _cli_run_id(head: str, decision: dict) -> str:
     """A run id for uploads outside CI. The same decision on the same commit gets the same id, so a retry is
     deduplicated; a different decision (or another clone's) gets another id, so it is not discarded as a duplicate."""
-    canonical = json.dumps({k: decision.get(k) for k in ("decision", "residual_risk", "threshold", "mode",
-                                                         "selected", "reasons")}, sort_keys=True)
+    keys = ["decision", "residual_risk", "threshold", "mode", "selected", "reasons"]
+    if decision.get("decision_id") is not None:
+        # Two stored decisions with the same values are two reports; an older file (no id) keeps its old run id.
+        keys.append("decision_id")
+    canonical = json.dumps({k: decision.get(k) for k in keys}, sort_keys=True)
     return "cli-" + hashlib.sha256(f"{head}\n{canonical}".encode()).hexdigest()[:20]
 
 

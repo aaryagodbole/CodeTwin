@@ -14,13 +14,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .. import __version__
-from .db import SELF, SYMBOL_KINDS
+from .db import SELF, SYMBOL_KINDS, WORKING_TREE
 
 if TYPE_CHECKING:
     from .db import Store
 
 KEEP = 200                      # analyses kept per kind; older ones are deleted with everything that hangs off them
-WORKING_TREE = "working-tree"
 
 
 def resolve_sha(path: str | Path, ref: str) -> str | None:
