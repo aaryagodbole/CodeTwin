@@ -70,3 +70,12 @@ def test_a_moved_pull_request_base_diffs_from_the_merge_base_found_once(
     monkeypatch.setattr(diff, "git", counting)
     assert review_base(repo, fork) == (fork, "HEAD")
     assert [a for a in calls if a[0] == "merge-base"] == [("merge-base", moved, "HEAD")]
+
+
+def test_a_decision_with_malformed_changed_files_is_refused() -> None:
+    """`"files": []` used to skip the check that the decision describes the current change (#80)."""
+    from codetwin.commands.review import check_decision_files
+
+    with pytest.raises(SystemExit, match="malformed"):
+        check_decision_files(None, {"files": []}, {})    # type: ignore[arg-type]
+    check_decision_files(None, {}, {})                   # type: ignore[arg-type]  # no saved files: nothing to compare

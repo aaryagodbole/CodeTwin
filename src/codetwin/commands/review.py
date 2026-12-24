@@ -75,6 +75,9 @@ def check_decision_base(decision: dict, base: str | None, user: str) -> dict:
 
 def check_decision_files(eng: Engine, saved: dict, diff: dict) -> None:
     """Refuse a decision whose changed source files differ from `diff`, the change against its base now."""
+    if "files" in saved and not isinstance(saved["files"], dict):
+        raise SystemExit("--decision has a malformed `extras.changed_files.files` (expected an object of file to "
+                         "changed-line count); run `codetwin select --json` again")
     if isinstance(saved.get("files"), dict):
         now = {f: len(d.new) for f, d in diff.items() if eng.is_source(f)}
         if now != saved["files"]:
@@ -211,7 +214,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         if diff_base else ""
     ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
                         options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
-                                 "history_rev": diff_base},
+                                 "history_rev": diff_base, "head_rev": diff_head},
                         commentable=commentable(patch))
     return run_review(ctx, select_analyzers(only, skip)), ctx
 

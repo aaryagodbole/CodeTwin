@@ -2,7 +2,8 @@
 
 This page says what the hosted CodeTwin service (`docs/cloud.md`) stores, why, for how long, and how to remove it.
 It applies only when someone uploads reports. The CLI, VS Code extension, MCP server and GitHub Action work
-fully offline and send nothing anywhere unless an upload is switched on.
+fully offline and send nothing anywhere unless an upload is switched on, or a feature that needs the network is:
+`[review.dependencies] registry = true` sends the names of added packages to npm and PyPI (`docs/review.md`).
 
 ## What a report contains
 
