@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from . import config as cfgmod
 from . import lang as langmod
 from . import report
-from .change import ChangeContext
+from .change import LAZY, ChangeContext
 from .evidence import diff as diffmod
 from .evidence import history
 from .evidence.model import TestRun, incomplete_code
@@ -130,7 +130,7 @@ class Engine:
         to HEAD and the context has no run.
         """
         chosen = base is not None                    # the caller named the base: nothing was skipped on their behalf
-        base = base or self.store.latest_run_sha()
+        base = base or self.recorded_base()
         if not base:
             if not require_run:
                 return ChangeContext(self, "HEAD", None, chosen=chosen)
@@ -139,10 +139,14 @@ class Engine:
                 raise RuntimeError(f"the recorded run of {bad[0][:10]} did not complete ({bad[1]}), so it cannot be "
                                    "the base; fix the cause and run `codetwin record` again")
             raise RuntimeError("no recorded run yet; run `codetwin record` on a clean checkout first")
-        prev = self.store.get_run(base)
-        if prev is None and require_run:
+        if require_run and not self.store.has_run(base):
             raise RuntimeError(f"no recorded run for {base[:10]}; run `codetwin record` there first")
-        return ChangeContext(self, base, prev, chosen=chosen)
+        return ChangeContext(self, base, LAZY, chosen=chosen)     # the run is read only if a caller needs it
+
+    def recorded_base(self) -> str | None:
+        """The default base: the newest complete recorded run (`Store.latest_run_sha`). The one rule for every caller
+        (`change()`, the API, the knowledge graph), so a change to which runs count reaches all of them."""
+        return self.store.latest_run_sha()
 
     @property
     def ledger(self) -> CalibrationLedger:
@@ -160,31 +164,47 @@ class Engine:
             if ch.diff:
                 # Stored too, so run, learn and explain see this change (E3). Without scores: nothing learns from
                 # them. A clean tree (empty diff) is not a change and replaces no decision.
-                self._save(d, ch.base, alpha, {})
+                d.id = self._save(d, ch.base, alpha, {})
             return d
         state = self.ledger.state(alpha)
         times = {t: ch.prev.durations.get(t, 1.0) for t in ch.rows} if ch.prev else {}
         d = choose(ch.rows, scores, state, alpha=alpha, fallback=self.cfg.fallback, budget=budget, times=times,
                    blind=ch.without_runtime_evidence,
                    notes=[*ch.impact().unknowns, *ch.evidence_notes, *state.notes])
-        self._with_report(d, ch, scores)
-        self._save(d, ch.base, alpha, scores)
+        self._with_report(d, ch, scores, state.recalibrator)
+        d.id = self._save(d, ch.base, alpha, scores)
         return d
 
+    def evaluated_head(self) -> tuple[str, bool | None]:
+        """(commit, dirty): the HEAD commit the working tree is on, and whether the tree has changes on top of it that
+        `select` sees (source or test files, as `changed()` lists them; not CodeTwin's own `.codetwin` files).
+        ('working-tree', None) outside git or before the first commit."""
+        try:
+            head = self.head()
+            dirty = bool(self.changed(head))
+        except RuntimeError:
+            return "working-tree", None
+        return head, dirty
+
     def _save(self, d: Decision, base: str, alpha: float, scores: dict[str, float]) -> int:
-        return self.store.save_decision(base=base, head="working-tree", mode=d.mode, alpha=alpha,
+        head, dirty = self.evaluated_head()
+        return self.store.save_decision(base=base, head=head, head_dirty=dirty, mode=d.mode, alpha=alpha,
                                         alpha_t=self.store.alpha_t(alpha), threshold=d.threshold,
                                         residual_risk=d.residual_risk, risk_before=d.risk_before,
                                         decision=d.decision, selected=d.selected, reasons=d.reasons,
                                         scores=scores, extras=d.extras)
 
     def report_context(self, change: ChangeContext, d: Decision | None, rows: dict | None = None,
-                       scores: dict | None = None) -> report.Context:
-        """The one place a report context is built, so every command gives sections the same inputs."""
-        return report.Context.of(change, d, change.rows if rows is None else rows, scores or {})
+                       scores: dict | None = None, recal: Any = None) -> report.Context:
+        """The one place a report context is built, so every command gives sections the same inputs. `recal` is the
+        recalibrator the decision used, so sections do not fit it again (#102)."""
+        ctx = report.Context.of(change, d, change.rows if rows is None else rows, scores or {})
+        ctx.recal = recal
+        return ctx
 
-    def _with_report(self, d: Decision, change: ChangeContext, scores: dict[str, float]) -> Decision:
-        d.extras = report.build(self.report_context(change, d, change.rows, scores))
+    def _with_report(self, d: Decision, change: ChangeContext, scores: dict[str, float],
+                     recal: Any = None) -> Decision:
+        d.extras = report.build(self.report_context(change, d, change.rows, scores, recal))
         return d
 
     # ------------------------------------------------------------- learn from the full run
@@ -225,7 +245,14 @@ class Engine:
                                "affected is unknown; nothing was learned. Fix the cause and run `codetwin learn` again")
         affected = affected_tests(ch, new)
         selected = set(last["selected"])
-        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced)
+        missed_tests = affected - selected
+        base_failing = set(ch.prev.failing) if ch.prev else set()
+        failing = [
+            c for c in dict.fromkeys(new.failing)
+            if c not in base_failing and _in_missed(c, missed_tests)
+        ]
+        lab = ledger.label(last["id"], last.get("mode", "calibrated"), last["scores"], selected, affected, forced,
+                           failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
 
@@ -241,6 +268,18 @@ class Engine:
         row = rows[0]
         return {k: row[k] for k in ("decision", "mode", "residual_risk", "risk_before", "threshold", "alpha", "reasons",
                                      "selected", "extras")}
+
+
+def _in_missed(case: str, missed_tests: set[str]) -> bool:
+    """Whether failing `case` belongs to a test id in `missed_tests` (handles `file::case` and `file::mod::case`)."""
+    cur = case
+    while cur:
+        if cur in missed_tests:
+            return True
+        if "::" not in cur:
+            return False
+        cur = cur.rsplit("::", 1)[0]
+    return False
 
 
 def affected_tests(change: ChangeContext, new: TestRun) -> set[str]:

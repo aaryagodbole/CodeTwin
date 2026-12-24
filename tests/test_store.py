@@ -2,6 +2,7 @@
 import json
 import math
 import sqlite3
+from collections import Counter
 from importlib import resources
 
 import pytest
@@ -93,8 +94,12 @@ def test_decisions_outcomes_and_learning_history(tmp_path):
         assert last == {"id": did, "base": RUN.sha, "mode": "calibrated", "selected": ["tests/test_b.py"],
                         "scores": {"tests/test_a.py": 0.01, "tests/test_b.py": 0.9}}
         assert not s.has_outcome(did) and s.decision(did)["missed"] is None
-        s.save_outcome(did, True)
+        s.save_outcome(did, True, failing=["tests/test_a.py::t1", "tests/test_a.py::t2"])
         assert s.has_outcome(did) and s.decision(did)["missed"] is True
+        assert s.decision_failures(did) == ["tests/test_a.py::t1", "tests/test_a.py::t2"]
+        s.save_outcome(did, False)                                    # re-saving clears old failing cases
+        assert s.decision_failures(did) == []
+        s.save_outcome(did, True, failing=["tests/test_a.py::t1"])    # restore missed=True for counts/labelled below
         assert s.labelled() == [(did, 0.1, 0.1, 1)] and s.counts() == {"decisions": 1, "labelled_decisions": 1}
         for v in (0.3, math.inf):
             s.add_calibration(v, None)
@@ -266,3 +271,15 @@ def test_decisions_reads_children_in_one_query_per_table(tmp_path) -> None:
         assert len([q for q in seen if q.lstrip().lower().startswith("select")]) == 3
         assert rows[0]["selected"] == ["t29", "t_all"] and rows[0]["reasons"] == ["why 29", "and"]
         assert rows[-1]["selected"] == ["t0", "t_all"] and st.decisions(limit=1, ids=[999]) == []
+
+
+def test_a_rebuild_migration_checks_only_the_tables_it_can_break(tmp_path):
+    """The foreign-keys-off check covers the rebuilt table and its children, not unrelated tables (#109)."""
+    from codetwin.store.db import Store
+
+    with Store(tmp_path / "e.db") as s:
+        scope = s._fk_scope("create table decision_new (id integer primary key);\ndrop table decision;\n"
+                            "alter table decision_new rename to decision;")
+        assert "decision" in scope and {"decision_selection", "decision_reason", "decision_score"} <= scope
+        assert "coverage_line" not in scope and "test_outcome" not in scope
+        assert s._fk_violations({"no_such_table", "decision"}) == Counter()

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 import time
 from collections import Counter
@@ -24,6 +25,7 @@ MIGRATIONS = "codetwin.store.migrations"
 SYMBOL_KINDS = ("class", "function", "method")
 CALIBRATION_WINDOW, RECAL_WINDOW, CHANGE_WINDOW = 200, 5000, 2000
 SELF = 1                                   # repository.id of the repository this database belongs to
+WORKING_TREE = "working-tree"              # pseudo-revision for uncommitted working-tree runs
 
 
 def _migrations() -> list[tuple[str, str]]:
@@ -55,7 +57,7 @@ def _json_or_none(extras: Any) -> str | None:
         return None
     if not isinstance(extras, dict):
         raise TypeError("extras must be a dict of report sections")
-    return json.dumps(_finite_json(extras), sort_keys=True, default=_json_value)
+    return json.dumps(finite_json(extras), sort_keys=True, default=_json_value)
 
 
 def _json_value(x: Any) -> Any:
@@ -77,13 +79,15 @@ def _json_value(x: Any) -> Any:
     return f if math.isfinite(f) else None
 
 
-def _finite_json(x: Any) -> Any:
+def finite_json(x: Any) -> Any:
+    """`x` with NaN and Infinity replaced by null and sets as sorted lists, so it is valid JSON. One helper for
+    the store (decision extras) and `codetwin push` (report sections), which used to differ on sets (#98)."""
     if isinstance(x, float):
         return x if math.isfinite(x) else None
     if isinstance(x, dict):
-        return {str(k): _finite_json(v) for k, v in x.items()}
+        return {str(k): finite_json(v) for k, v in x.items()}
     if isinstance(x, (list, tuple, set, frozenset)):
-        return [_finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
+        return [finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
     return x
 
 
@@ -104,7 +108,9 @@ class Store:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.con = sqlite3.connect(self.path, isolation_level=None)    # transactions are explicit (_tx)
+        # Transactions are explicit (_tx). check_same_thread=False: the API opens a store per request in one worker
+        # thread and FastAPI may close it in another; one store is never used by two threads at once.
+        self.con = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
         self.con.execute("pragma foreign_keys = on")
         # The CLI, `codetwin serve`, MCP and the VS Code extension may open the store at the same time: readers do not
         # block the writer (WAL), and a writer waits for another instead of failing at once (E6).
@@ -124,12 +130,13 @@ class Store:
         return self._tx()
 
     @contextmanager
-    def _tx(self) -> Iterator[None]:
+    def _tx(self, immediate: bool = True) -> Iterator[None]:
         """One transaction for the outermost block; nested blocks join it. Rolled back on any error."""
         if self._depth == 0:
             # immediate: take the write lock now. With WAL a deferred transaction that reads before it writes fails
             # at once (SQLITE_BUSY_SNAPSHOT) when another connection committed meanwhile, instead of waiting.
-            self.con.execute("begin immediate")
+            # Read-only queries pass immediate=False for a plain deferred snapshot without a write lock.
+            self.con.execute("begin immediate" if immediate else "begin")
         self._depth += 1
         try:
             yield
@@ -155,18 +162,20 @@ class Store:
             # effect inside a transaction, so it is set before `begin` and restored after commit or rollback.
             fk_off = sql.lstrip("\ufeff \t\r\n").startswith("-- requires: foreign_keys off")
             known: Counter[tuple] = Counter()
+            tables: set[str] = set()
             self._depth = 1
             try:
                 if fk_off:
                     self.con.execute("pragma foreign_keys = off")
                     # Fail only on violations this migration adds, so an orphan row from before cannot lock the store.
                     # A multiset: `without rowid` tables report every violation with rowid null, so count them.
-                    known = Counter(tuple(r) for r in self.con.execute("pragma foreign_key_check"))
+                    tables = self._fk_scope(sql)
+                    known = self._fk_violations(tables)
                 # Inside the try: if the script itself fails part way, its open transaction is rolled back too.
                 self.con.executescript("begin;\n" + sql)   # leaves the transaction open (no implicit commit)
                 if name in STEPS:
                     STEPS[name](self)
-                if fk_off and (bad := Counter(tuple(r) for r in self.con.execute("pragma foreign_key_check")) - known):
+                if fk_off and (bad := self._fk_violations(self._fk_scope(sql) | tables) - known):
                     raise sqlite3.IntegrityError(f"migration {name} broke {bad.total()} foreign key(s): "
                                                  f"{list(bad)[:3]}")
                 self.con.execute("insert into migrations values (?,?)", (name, time.time()))
@@ -182,6 +191,25 @@ class Store:
                     self.con.execute("pragma foreign_keys = on")
             new.append(name)
         return new
+
+    def _fk_scope(self, sql: str) -> set[str]:
+        """The tables a foreign-keys-off migration can break: the ones it creates, drops or alters (a `_new` copy
+        counts as the table it replaces) and every table with a foreign key to one of them. Checking only these
+        keeps the check off large tables the rebuild does not touch (coverage_line, ...)."""
+        named = {m.lower().removesuffix("_new")
+                 for m in re.findall(r"\b(?:create|drop|alter)\s+table\s+(?:if\s+(?:not\s+)?exists\s+)?(\w+)", sql, re.I)}
+        existing = [r[0] for r in self.con.execute("select name from sqlite_master where type = 'table'")]
+        refs = {t for t in existing
+                if any(str(fk[2]).lower() in named for fk in self.con.execute(f"pragma foreign_key_list({_ident(t)})"))}
+        return {t for t in existing if t.lower() in named} | refs
+
+    def _fk_violations(self, tables: set[str]) -> Counter[tuple]:
+        """Foreign-key violations in `tables` that exist, as a multiset (`without rowid` tables give rowid null)."""
+        existing = {r[0] for r in self.con.execute("select name from sqlite_master where type = 'table'")}
+        out: Counter[tuple] = Counter()
+        for t in sorted(tables & existing):
+            out.update(tuple(r) for r in self.con.execute(f"pragma foreign_key_check({_ident(t)})"))
+        return out
 
     def close(self) -> None:
         self.con.close()
@@ -284,6 +312,66 @@ class Store:
         return [r[0] for r in self.con.execute("select r.sha from test_run t join revision r on r.id = t.revision_id "
                                                "where r.repository_id=1 order by t.recorded, t.id")]
 
+    def run_summaries(self, limit: int = 100) -> list[dict]:
+        """Per-run counts newest first, using a read-only snapshot without hydrating coverage rows."""
+        with self._tx(immediate=False):
+            latest = self.latest_run_sha()
+            rows = self.con.execute(
+                "select r.sha, t.wall, "
+                "(select count(*) from test_result tr where tr.run_id = t.id), "
+                "(select count(*) from test_failure tf where tf.run_id = t.id), "
+                "(select count(distinct cl.file_id) from coverage_line cl where cl.run_id = t.id) "
+                "from test_run t join revision r on r.id = t.revision_id "
+                "where r.repository_id = 1 order by t.recorded desc, t.id desc limit ?",
+                (limit,),
+            ).fetchall()
+        return [
+            {
+                "sha": sha,
+                "test_files": test_files,
+                "failing": failing,
+                "suite_seconds": wall,
+                "covered_files": covered_files,
+                "latest": sha == latest,
+            }
+            for sha, wall, test_files, failing, covered_files in rows
+        ]
+
+    def run_detail(self, sha: str) -> dict | None:
+        """Counts, per-test durations (None when traced without timing) and failing cases for one run, without
+        loading coverage or import lines."""
+        with self._tx(immediate=False):
+            row = self.con.execute(
+                "select t.id, t.wall, "
+                "(select count(distinct cl.file_id) from coverage_line cl where cl.run_id = t.id) "
+                "from test_run t join revision r on r.id = t.revision_id "
+                "where r.repository_id = 1 and r.sha = ?",
+                (sha,),
+            ).fetchone()
+            if not row:
+                return None
+            rid, wall, covered_files = row
+            latest = self.latest_run_sha()
+            durations = dict(self.con.execute(
+                "select e.path, tr.duration from test_result tr join code_entity e on e.id = tr.test_id "
+                "where tr.run_id = ? order by tr.ordinal",
+                (rid,),
+            ))
+            failing_cases = [r[0] for r in self.con.execute(
+                "select case_id from test_failure where run_id = ? order by ordinal",
+                (rid,),
+            )]
+        return {
+            "sha": sha,
+            "test_files": len(durations),
+            "failing": len(failing_cases),
+            "suite_seconds": wall,
+            "covered_files": covered_files,
+            "latest": sha == latest,
+            "failing_cases": failing_cases,
+            "durations": durations,
+        }
+
     def latest_run_sha(self) -> str | None:
         """The newest run that completed: an incomplete one (timeout, interrupted) is never the default base."""
         row = self._latest_complete_run()
@@ -293,6 +381,11 @@ class Store:
         """(sha, return code) of the newest run when it did not complete, else None: why `select` skipped it."""
         row = self.con.execute("select sha, returncode from latest_run").fetchone()
         return (row[0], row[1]) if row and incomplete_code(row[1]) else None
+
+    def has_run(self, sha: str) -> bool:
+        """Whether `sha` has a recorded run, without loading its coverage."""
+        return self.con.execute("select 1 from test_run t join revision r on r.id = t.revision_id "
+                                "where r.repository_id = 1 and r.sha = ?", (sha,)).fetchone() is not None
 
     def run_returncode(self, sha: str) -> str | None:
         """The stored return code of the run of `sha` (None: no run), without loading its coverage."""
@@ -353,7 +446,8 @@ class Store:
     def flaky_tests(self) -> list[dict]:
         return [{"sha": r[0], "test": r[1], "passes": r[2], "failures": r[3]} for r in self.con.execute(
             "select r.sha, f.test, f.passes, f.failures from flaky_test f join revision r on r.id = f.revision_id "
-            "where r.repository_id = 1 order by f.test, r.recorded, r.id")]
+            "where r.repository_id = ? and r.sha != ? order by f.test, r.recorded, r.id",
+            (SELF, WORKING_TREE))]
 
     # ------------------------------------------------------------- static facts (static evidence)
     def save_static(self, sha: str, facts: dict[str, FileFacts], when: float | None = None) -> None:
@@ -430,7 +524,8 @@ class Store:
     def save_decision(self, **d: Any) -> int:
         """Store a decision: base, head, mode, alpha, alpha_t, threshold, residual_risk, decision ('proceed' or
         'abstain'), selected tests, reasons and, optionally, the model's score of every candidate test, risk_before
-        (risk of the first selection) and extras (report sections, a JSON object)."""
+        (risk of the first selection), extras (report sections, a JSON object) and head_dirty (the working tree had
+        changes on top of `head`, the commit that was evaluated)."""
         with self._tx():
             when = d.get("recorded") or time.time()
             cur = self.con.execute(
@@ -445,6 +540,8 @@ class Store:
             if d.get("risk_before") is not None or d.get("extras"):
                 self.con.execute("update decision set risk_before=?, extras=? where id=?",
                                  (_num(d.get("risk_before")), _json_or_none(d.get("extras")), did))
+            if d.get("head_dirty") is not None:          # after 0008; the legacy import never passes it
+                self.con.execute("update decision set head_dirty=? where id=?", (int(bool(d["head_dirty"])), did))
             self.con.executemany("insert into decision_selection values (?,?)",
                                  [(did, self._entity(t)) for t in sorted(d["selected"])])
             self.con.executemany("insert into decision_reason values (?,?,?)",
@@ -453,10 +550,22 @@ class Store:
                                  [(did, self._entity(t), _num(s)) for t, s in (d.get("scores") or {}).items()])
         return did
 
-    def save_outcome(self, decision_id: int, missed: bool, when: float | None = None) -> None:
+    def save_outcome(self, decision_id: int, missed: bool, when: float | None = None,
+                     failing: Iterable[str] = ()) -> None:
+        cases = list(failing)
         with self._tx():
+            # `insert or replace` deletes any existing decision_outcome row first (cascading decision_failure),
+            # and skips touching decision_failure when `cases` is empty during the 0003 legacy import before 0007.
             self.con.execute("insert or replace into decision_outcome values (?,?,?)",
                              (decision_id, int(missed), time.time() if when is None else when))
+            if cases:
+                self.con.executemany("insert into decision_failure (decision_id, ordinal, case_id) values (?,?,?)",
+                                     [(decision_id, i, c) for i, c in enumerate(cases)])
+
+    def decision_failures(self, decision_id: int) -> list[str]:
+        """Failing test case ids recorded for a labelled decision, in stored order."""
+        return [r[0] for r in self.con.execute(
+            "select case_id from decision_failure where decision_id=? order by ordinal", (decision_id,))]
 
     def has_outcome(self, decision_id: int) -> bool:
         return self.con.execute("select 1 from decision_outcome where decision_id=?", (decision_id,)).fetchone() is not None
@@ -466,20 +575,26 @@ class Store:
         rows = self.decisions(ids=[decision_id], extras=extras)
         return rows[0] if rows else None
 
-    def decisions(self, limit: int = 100, ids: list[int] | None = None, extras: bool = False) -> list[dict]:
-        """Newest first. `extras` (the report sections) is read only when asked for: listings do not need it."""
+    def decisions(self, limit: int | None = 100, ids: list[int] | None = None, extras: bool = False) -> list[dict]:
+        """Newest first (`limit=None` returns all). `extras` is read only when asked for: listings do not need it."""
         extras_col = "d.extras" if extras else "null"   # one of two constant column expressions
         q = ("select d.id, d.recorded, r.sha, d.mode, d.alpha, d.alpha_t, d.threshold, d.residual_risk, d.verdict, "  # noqa: S608 (constant SQL; values bound)
-             f"o.missed, d.risk_before, {extras_col} from decision d join revision r on r.id = d.base_revision_id "
+             f"o.missed, d.risk_before, {extras_col}, d.head, d.head_dirty from decision d "
+             "join revision r on r.id = d.base_revision_id "
              "left join decision_outcome o on o.decision_id = d.id ")
-        rows = (self.con.execute(q + f"where d.id in ({','.join('?' * len(ids))}) order by d.id desc", ids) if ids
-                else self.con.execute(q + "order by d.id desc limit ?", (limit,)))
+        if ids:
+            rows = self.con.execute(q + f"where d.id in ({','.join('?' * len(ids))}) order by d.id desc", ids)  # noqa: S608 (constant SQL; values bound)
+        elif limit is None:
+            rows = self.con.execute(q + "order by d.id desc")
+        else:
+            rows = self.con.execute(q + "order by d.id desc limit ?", (limit,))
         keys = ["id", "recorded", "base", "mode", "alpha", "alpha_t", "threshold", "residual_risk", "decision", "missed",
-                "risk_before", "extras"]
+                "risk_before", "extras", "head", "head_dirty"]
         out = []
         for r in rows.fetchall():
             d = dict(zip(keys, r, strict=True))
             d["missed"] = None if d["missed"] is None else bool(d["missed"])
+            d["head_dirty"] = None if d["head_dirty"] is None else bool(d["head_dirty"])
             try:
                 d["extras"] = json.loads(d["extras"]) if d["extras"] else {}
             except ValueError:                    # a damaged value must not hide the verdict and reasons
@@ -526,6 +641,35 @@ class Store:
         """(decision id, alpha, alpha_t, missed) of labelled decisions of a mode, oldest first."""
         return [tuple(r) for r in self.con.execute("select id, alpha, alpha_t, missed from labelled_decision "
                                                    "where mode=? order by id", (mode,))]
+
+    def labelled_changes(self) -> list[dict]:
+        """Every labelled decision with what a replay needs, oldest first: id, base sha, verdict, missed, the tests it
+        ran, every candidate's score, and which candidates `learn` found affected. Tests with a score but no
+        recalibration point were forced (always run), so `affected` covers only the non-forced candidates. Test-only
+        changes are left out: `learn` gives them no calibration point, so replaying them would not match `select`."""
+        files = self._files()
+        out = []
+        for did, sha, verdict, missed in self.con.execute(
+                "select d.id, r.sha, d.verdict, o.missed from decision d join decision_outcome o on o.decision_id = d.id "
+                "join revision r on r.id = d.base_revision_id where d.mode != 'no-source-change' order by d.id").fetchall():
+            labels = {files[t]: lab for t, lab in self.con.execute(
+                "select test_id, label from recalibration_point where decision_id=? and test_id is not null", (did,))}
+            scores = {files[t]: s for t, s in self.con.execute(
+                "select test_id, score from decision_score where decision_id=? and score is not null", (did,))}
+            selected = {files[t] for (t,) in self.con.execute(
+                "select test_id from decision_selection where decision_id=?", (did,))}
+            out.append({"id": did, "base": sha, "verdict": verdict, "missed": bool(missed),
+                        "selected": selected, "scores": scores,
+                        "forced": {t for t in scores if t not in labels},
+                        "affected": {t for t, lab in labels.items() if lab}})
+        return out
+
+    def durations(self, sha: str) -> dict[str, float]:
+        """Seconds each test file took in the recorded run at `sha` (untimed tests left out)."""
+        return {p: d for p, d in self.con.execute(
+            "select e.path, x.duration from test_result x join test_run t on t.id = x.run_id "
+            "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
+            "where r.repository_id=1 and r.sha=? and x.duration is not null", (sha,))}
 
     def counts(self) -> dict[str, int]:
         # A change that edits only tests teaches calibration nothing, so it is not counted as labelled.
@@ -596,3 +740,31 @@ class Store:
     def set_state(self, key: str, value) -> None:
         with self._tx():
             self.con.execute("insert or replace into setting values (?,?)", (key, json.dumps(value)))
+
+
+def _ident(name: str) -> str:
+    """A table name from sqlite_master, quoted for a pragma argument."""
+    return '"' + name.replace('"', '""') + '"'
+
+
+def group_flaky(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group per-(commit, test) flaky rows into one summary dict per test, sorted by failures."""
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        test = row["test"]
+        if test not in grouped:
+            grouped[test] = {
+                "test": test,
+                "passes": 0,
+                "failures": 0,
+                "commits": 0,
+            }
+        grouped[test]["passes"] += row["passes"]
+        grouped[test]["failures"] += row["failures"]
+        grouped[test]["commits"] += 1
+        # Store.flaky_tests() orders by (test, revision.recorded, revision.id) ascending,
+        # so the last row seen for a test is its most recent flaky commit.
+        grouped[test]["last_sha"] = row["sha"]
+    res = list(grouped.values())
+    res.sort(key=lambda x: x["failures"], reverse=True)
+    return res

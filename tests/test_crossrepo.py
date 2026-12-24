@@ -231,3 +231,32 @@ def test_stored_links_follow_the_configuration(toy_repo, app_repo, capsys):
         ended = eng.store.con.execute("select r.name from repository_link l join repository r on r.id = l.consumer_id "
                                       "where l.ended is not null").fetchall()
         assert ended == [("app",)] and len(crossrepo_history(eng.store)) == 2
+
+
+def test_api_crossrepo_is_read_only_and_matches_the_cli(toy_repo, app_repo):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from codetwin.server.app import create_app
+    main(["-C", str(toy_repo), "init"])
+    cfg = toy_repo / ".codetwin.toml"
+    cfg.write_text(cfg.read_text() + f'\n[[repos]]\nname = "app"\npath = "{app_repo.as_posix()}"\n')
+    with Engine(toy_repo) as eng:
+        eng.record()
+    c = TestClient(create_app(toy_repo))
+    clean = c.get("/api/crossrepo").json()
+    assert clean["changed_files"] == [] and clean["repos"] == [] and clean["base"] == "HEAD"
+
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+    out = c.get("/api/crossrepo").json()
+    assert out["changed_files"] == ["src/shop/price.py"] and out["changed_symbols"] == ["total"]
+    app = out["repos"][0]
+    cons = {x["file"]: x["link"] for x in app["consumers"]}
+    assert cons["app/checkout.py"] == "uses-changed-symbol" and "tests/test_checkout.py" in app["tests"]
+    assert "analysis_id" not in out                      # the API reads; it never stores an analysis
+    from codetwin.store.analyses import crossrepo_history
+    with Engine(toy_repo) as eng:
+        assert crossrepo_history(eng.store) == []
+    assert c.get("/api/crossrepo", params={"base": "no-such-ref"}).status_code == 400

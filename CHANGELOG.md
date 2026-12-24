@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
+- Dependency guard in `codetwin review` (CT009, #156): npm and Python packages a change adds that are not on the registry, were published under 7 days ago, or are one typo from a popular name. Off until `[review.dependencies] registry = true`, because it sends the added names to npm and PyPI; `CODETWIN_OFFLINE=1` switches it off, `ignore` keeps private names out. Never blocks.
+- `codetwin newtests [--json]` and MCP `verify_change(check_new_tests=true)` (#124): run the change's new or edited test files on the base commit (source files put back in a scratch copy) and report which fail there (`fail_on_base`), which pass there too (`pass_on_base`: they check behaviour that already existed) and which could not be run (`not_loaded`).
+- `codetwin push` (`#82`): `outcome.failing` now sends up to 500 new failing test case ids from skipped, affected tests recorded during `codetwin learn` (`0007_decision_failure.sql`), and the GitHub Action adds an opt-in `learn` input (default `"false"`) to run `codetwin learn` and upload the outcome after the tests.
+- README: results of the current study (97 projects, 9 languages), live dashboard link and an up-to-date roadmap (#121).
+- `codetwin flaky [--json]` command (`src/codetwin/commands/flaky.py`): list tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count.
+- MCP tool `list_decisions(limit=10)` (`#56`, `src/codetwin/mcp_tools/list_decisions.py`): returns recent stored decisions (newest first, `limit` clamped to `1..100`) with summary counts of verdicts and labelled misses.
+- Minutes-saved report (`#55`): `src/codetwin/savings.py`, `codetwin savings [--json]` command, and `GET /api/savings` endpoint reporting test time saved across stored decisions plus abstention, miss, and skipped counts.
+- Dashboard server endpoints: `GET /api/runs` (recorded test runs, newest first, bounded by `limit`) and `GET /api/runs/{sha}` (single run with `durations` sorted slowest first and `failing_cases`), backed by `Store.run_summaries()` / `views.run_summaries()`, plus `RunSummary` and `RunDetail` types in `dashboard/src/lib/api.ts`.
+- `codetwin decisions [--limit N] [--json|--csv]` command (`src/codetwin/commands/decisions.py`): list stored decisions newest first in terminal table, JSON, or CSV format (#53).
+- Dashboard "Check my change" page: see the change, get the tests to run and run them from the browser (`/api/change`, `/api/select`, `/api/run`, `/api/sample-change`), plus a help page with a glossary of plain-language terms, an AI explanation on each decision, and plain-word labels on the overview.
 - Hosted dashboard with real data (cloud mode): decisions, summary and calibration of `aaryagodbole/CodeTwin` come
   from CodeTwin Cloud, uploaded by the project's own CI on every pull request (OIDC); the dependency graph and impact
   views come from a snapshot of the repository itself (`scripts/repo_snapshot.py`, paths and links only). A banner
@@ -27,6 +38,16 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- `select` fits the isotonic recalibration once: the `change_risk` report section now uses the recalibrator the decision used (`report.Context.recal`) instead of reading `recal_points()` and fitting it again (#102).
+- Engine follow-ups (#111): `Engine.change()` checks that the base run exists (`Store.has_run`) and loads it only when a caller reads `ChangeContext.prev`, so contracts, cross-repo and `run --decision` no longer read every coverage line; the default base has one rule, `Engine.recorded_base()`, used by `change()`, the API and the knowledge graph; removed the unused `ChangeContext.changed_since` and `CalibrationLedger.recalibrator`, and `run_checks` takes the language adapter as a required argument.
+- `codetwin push` works with an older cloud (#110): when the cloud refuses the report with 422 only because it does not know fields added in this release (`decision.alpha_t`, `decision.test_files`, `decision.suite_seconds`, `commit.dirty`, `run.job`), push sends it once more without them and warns. Any other refusal is reported as before.
+- Reports carry `run.job` (GITHUB_JOB, or the Action's new `job` input for matrix legs), and the cloud's dedup key includes it (cloud migration `0003_report_job.sql`), so two jobs of one workflow run upload two reports instead of the second coming back "already stored"; a retry of either is still deduplicated (#79).
+- Each decision stores the commit `select` evaluated and whether the working tree had uncommitted source or test changes on top of it (migration `0008_decision_head.sql`). Outside CI, `codetwin push` sends that commit as `commit.head` (not HEAD at push time) and adds `commit.dirty: true` for a dirty tree; the cloud accepts `commit.dirty` (#81).
+- Decision log follow-ups (#109): a foreign-keys-off migration checks only the tables it rebuilds and their child tables, not every table (e.g. `coverage_line`); a decision that already abstained to every test (`fallback = "full"`) no longer gets "running every test instead" appended for files without runtime evidence; AGENTS.md and `docs/output.md` now agree that a new top-level output key is not breaking, and the VS Code `Decision` type has `risk_before`.
+- CI: first-party actions (`actions/*`, `github/codeql-action/*`) are pinned to commit SHAs with the version in a comment, in every workflow; the Scorecard workflow reads the default branch from the event instead of hard-coding `dev` (#108).
+- `codetwin review` in a pull request asks git for the merge-base once instead of twice, and the cloud `/calibration` endpoint reads only `decision.alpha_t` from each stored report instead of its whole payload (#110).
+- `codetwin push` cleans report sections with the store's `finite_json` helper instead of its own copy, so both treat NaN, Infinity and sets the same way (#98).
+- `select --json` (and MCP `verify_change` / `recommend_tests`) output a top-level `decision_id`, the stored decision's id (null when nothing was stored). `codetwin push --decision` uploads that decision's base, scores and outcome, so an older decision file no longer picks up a newer decision with the same values; files without the key are matched as before. `review --decision` now refuses a malformed `extras.changed_files.files` instead of skipping the check (#80).
 - Engine architecture (ADR 0004, `CONTEXT.md`): one `ChangeContext` per change (`Engine.change()`), a pure selection
   policy (`selection.choose()`), a calibration ledger (`risk/ledger.py`), read models for the API (`views.py`) and
   Python described by a language spec like every other language. Decisions and API answers are unchanged; the
@@ -62,6 +83,15 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `codetwin crossrepo` now records the synced `ref` in cached URL copies, so changing `ref` in `.codetwin.toml`
+  without `--sync` marks the cached copy unavailable (`not-synced`) instead of analysing the old ref; copies
+  with a `ref` that were synced before this release need one `codetwin crossrepo --sync` (#138).
+- `codetwin crossrepo --sync` clears Windows read-only flags in cached `.git/objects` when removing old or
+  partial clones instead of failing or leaving `.partial` folders behind.
+- A test file that hits its timeout now makes the recorded run incomplete, so `select` does not use it as a base.
+- `codetwin crossrepo` no longer reads a cached copy that was cloned from a different url, and reports malformed
+  repository urls as invalid.
+- An LLM API key is not sent to a plain `http://` endpoint other than localhost.
 - VS Code impact graph: the webview ignores messages from any origin but its own (CodeQL `js/missing-origin-check`).
 - Co-change evidence was always empty: `git log --format=@@` is not a valid format, and the error was ignored. It now
   works, reads history only up to the recorded base commit (E5), and a shallow clone or missing history is stated in

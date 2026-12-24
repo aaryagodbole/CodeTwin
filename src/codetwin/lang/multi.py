@@ -81,6 +81,10 @@ class Multi(Language):
                 groups.setdefault(self.adapters.index(a), []).append(t)
         return groups
 
+    def sample_edit(self, text: str, function: str, path: str) -> tuple[str, int] | None:
+        a = self.of(path)
+        return a.sample_edit(text, function, path) if a is not None else None
+
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:
         out: dict[str, bool | None] = {t: None for t in tests}
         for i, ts in self._split(tests).items():

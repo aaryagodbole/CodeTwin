@@ -27,6 +27,16 @@ inputs:
   upload-server:
     description: CodeTwin Cloud API URL (https). Required when `upload` is true; without it the upload is skipped with a warning.
     default: ""
+  job:
+    description: >-
+      Name of this job in the uploaded report (default: the job id, GITHUB_JOB). Set it per matrix leg (for example
+      the job id plus `strategy.job-index`, see docs/cloud.md), so every leg's report is stored and not only the first.
+    default: ""
+  learn:
+    description: >-
+      Run `codetwin learn` after the selected tests and upload the outcome (requires `upload` to be true).
+      Runs the full test suite, so it gives up the time saving for that job.
+    default: "false"
   sync-repos:
     description: >-
       Clone or update the connected repositories given by url in .codetwin.toml ([[repos]], docs/crossrepo.md)
@@ -112,6 +122,7 @@ runs:
       shell: bash
       env:
         CODETWIN_SERVER: ${{ inputs.upload-server }}
+        CODETWIN_JOB: ${{ inputs.job }}
       run: |
         if [ -z "$CODETWIN_SERVER" ]; then
           echo "::warning title=CodeTwin upload skipped::upload is true but upload-server is empty; set it to your CodeTwin Cloud URL"
@@ -131,4 +142,26 @@ runs:
         else
           echo "::warning::this CodeTwin version has no 'run --decision'; running the last stored decision"
           codetwin run
+        fi
+
+    - name: Warn if learn is set without upload
+      if: ${{ inputs.learn == 'true' && inputs.upload != 'true' }}
+      shell: bash
+      run: echo "::warning title=CodeTwin learn skipped::learn needs upload 'true'; nothing was learned"
+
+    - name: Learn outcome and upload to cloud
+      if: ${{ !cancelled() && inputs.learn == 'true' && inputs.upload == 'true' && steps.select.outcome == 'success' }}
+      shell: bash
+      env:
+        CODETWIN_SERVER: ${{ inputs.upload-server }}
+        CODETWIN_JOB: ${{ inputs.job }}
+      run: |
+        if [ -z "$CODETWIN_SERVER" ]; then
+          echo "::warning title=CodeTwin learn upload skipped::upload is true but upload-server is empty; set it to your CodeTwin Cloud URL"
+          exit 0
+        fi
+        if codetwin learn; then
+          codetwin push --decision codetwin-decision.json --best-effort
+        else
+          echo "::warning title=CodeTwin learn failed::could not label decision; outcome upload skipped"
         fi

@@ -464,8 +464,6 @@ def test_missing_git_binary_is_not_swallowed(toy_repo: Path, monkeypatch: pytest
 
 def test_other_git_failure_on_verify_is_not_swallowed(toy_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A git failure while looking up the recorded commit (corrupt repository, lock) is not an unknown age."""
-    import codetwin.report.freshness as freshness
-
     real_run = subprocess.run
 
     def run(cmd: list[str], *a: Any, **kw: Any) -> Any:
@@ -473,7 +471,7 @@ def test_other_git_failure_on_verify_is_not_swallowed(toy_repo: Path, monkeypatc
             return subprocess.CompletedProcess(cmd, 128, "", "fatal: bad object database")
         return real_run(cmd, *a, **kw)
 
-    monkeypatch.setattr(freshness.subprocess, "run", run)
+    monkeypatch.setattr("codetwin.report.freshness.subprocess.run", run)
     ctx = Context(cfg=Config(root=toy_repo, raw={}), store=None, base="a" * 40, prev=None, diff={}, rows={},
                   scores={}, decision=None, is_source=lambda _: True)
     with pytest.raises(RuntimeError, match="bad object database"):

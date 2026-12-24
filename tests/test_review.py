@@ -316,3 +316,62 @@ def test_saved_decision_must_match_the_current_change(toy_repo, tmp_path, capsys
     p.write_text(p.read_text() + "\n\ndef more(x):\n    return x\n")
     with pytest.raises(SystemExit, match="does not describe the current change"):
         main(["-C", str(toy_repo), "review", "--decision", str(dec)])
+
+
+def test_forgotten_change_partners_need_support_and_confidence():
+    from codetwin.review.analyzers.forgotten_change import partners
+    commits = [{"a.py", "b.py"}, {"a.py", "b.py"}, {"a.py", "b.py", "c.py"}, {"a.py"}, {"c.py", "d.py"}]
+    found = partners(commits, {"a.py"})
+    assert found == {"a.py": [("b.py", 3, 4)]}                    # c.py: 1 of 4 commits, below both limits
+    assert partners(commits, {"a.py", "b.py"}) == {}               # a partner already in the change is not missing
+
+
+def test_forgotten_change_finds_the_twin_file_in_git_history(tmp_path):
+    import subprocess
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=tmp_path, check=True,
+                       capture_output=True)
+    git("init", "-q")
+    for i in range(4):
+        for f in ("src/a.py", "src/b.py", "NOTES.md"):
+            (tmp_path / f).parent.mkdir(exist_ok=True)
+            (tmp_path / f).write_text(f"v{i}\n")
+        git("add", "-A")
+        git("commit", "-qm", f"c{i}")
+    r = run(ReviewContext(root=tmp_path, decision=_decision(), changed={"src/a.py": [1]}),
+            select_analyzers(enabled=["forgotten_change"]))
+    [f] = r.findings                                               # NOTES.md is another file type: left out
+    assert f.rule == "CT008" and f.path == "src/a.py" and "`src/b.py`" in f.title
+    assert f.severity == Severity.LOW and "4 of 4" in f.evidence[0] and not r.blocking
+
+
+def test_forgotten_change_ignores_the_commits_under_review(tmp_path):
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (tmp_path / "a.py").write_text("0\n")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    for i in range(3):                                             # the pull request's own commits couple a and b
+        for f in ("a.py", "b.py"):
+            (tmp_path / f).write_text(f"{i + 1}\n")
+        git("add", "-A")
+        git("commit", "-qm", f"pr{i}")
+    mods = select_analyzers(enabled=["forgotten_change"])
+    ctx = ReviewContext(root=tmp_path, decision=_decision(), changed={"a.py": [1]}, options={"history_rev": base})
+    assert run(ctx, mods).findings == []
+    ctx.options["history_rev"] = "HEAD"
+    assert [f.rule for f in run(ctx, mods).findings] == ["CT008"]
+
+
+def test_weakcheck_names_skip_keywords(tmp_path):
+    from codetwin.commands.weakcheck import _name
+    (tmp_path / "f.js").write_text("const total = (items) => {\n  if (items.length) {\n    return 1;\n  }\n}\n")
+    (tmp_path / "g.py").write_text("@dec\ndef g(x):\n    return x\n")
+    assert _name(tmp_path, "f.js", 1, 5) is None
+    assert _name(tmp_path, "g.py", 1, 3) == "g"

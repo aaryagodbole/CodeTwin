@@ -75,6 +75,9 @@ def check_decision_base(decision: dict, base: str | None, user: str) -> dict:
 
 def check_decision_files(eng: Engine, saved: dict, diff: dict) -> None:
     """Refuse a decision whose changed source files differ from `diff`, the change against its base now."""
+    if "files" in saved and not isinstance(saved["files"], dict):
+        raise SystemExit("--decision has a malformed `extras.changed_files.files` (expected an object of file to "
+                         "changed-line count); run `codetwin select --json` again")
     if isinstance(saved.get("files"), dict):
         now = {f: len(d.new) for f, d in diff.items() if eng.is_source(f)}
         if now != saved["files"]:
@@ -131,7 +134,8 @@ def commentable(patch: str) -> dict[str, set[int]]:
 
 
 def _pull_request_base(root: Path) -> str | None:
-    """The base commit of the pull request in a GitHub `pull_request` workflow, if it is in the local history."""
+    """Where the branch left the pull request's base in a GitHub `pull_request` workflow (`git merge-base base
+    HEAD`), if the base commit is in the local history and shares it with HEAD."""
     import os
 
     from ..evidence.diff import git
@@ -148,10 +152,9 @@ def _pull_request_base(root: Path) -> str | None:
         return None
     # The commit must be here and share history with HEAD (a shallow checkout may have one without the other).
     try:
-        git(root, "merge-base", sha, "HEAD")
+        return git(root, "merge-base", sha, "HEAD").strip() or None
     except RuntimeError:
         return None
-    return sha
 
 
 def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | None]:
@@ -161,64 +164,67 @@ def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | Non
     base older than the PR's base (a cached store) does not bring in lines the PR did not change, and files a CI
     step changed in the working tree are not commentable lines of the PR. Elsewhere it is the recorded base up to
     the working tree (head None). Covering tests still come from the recorded run."""
-    from ..evidence.diff import git
-
-    pr = _pull_request_base(root)
-    if pr is None:
-        return recorded, None
-    try:
-        return git(root, "merge-base", pr, "HEAD").strip(), "HEAD"
-    except RuntimeError:
-        return recorded, None
+    merge_base = _pull_request_base(root)
+    return (recorded, None) if merge_base is None else (merge_base, "HEAD")
 
 
-def run(args: argparse.Namespace) -> int:
+def review_change(eng: Engine, base: str | None = None, decision: dict | None = None, use_llm: bool = False,
+                  only: list[str] | None = None, skip: list[str] | None = None):
+    """Review the change against `base` (default: latest recorded run). Without `decision`, selects first, which
+    stores a decision like `codetwin select`. Returns (review, context). Used by the CLI and the dashboard API."""
     from ..evidence.diff import git
     from ..kg import from_engine
     from ..review import ReviewContext, select_analyzers
     from ..review import run as run_review
+
+    sec = eng.cfg.section("review")
+    sec = sec if isinstance(sec, dict) else {}
+    given = decision is not None
+    dec: dict = decision if decision is not None else eng.select(base).to_dict()
+    ch = eng.change(base, require_run=False)
+    base = ch.base if (ch.prev is not None or base) else None     # None: nothing recorded yet
+    saved = check_decision_base(dec, base, "the commit this review compares with")
+    diff_base, diff_head = review_base(eng.root, base) if base else (None, None)
+    # The change already holds the diff from the recorded base to the working tree; a pull request diffs its own
+    # merge-base up to HEAD instead (#92).
+    diff = (ch.diff if (diff_base, diff_head) == (base, None) else eng.changed(diff_base, diff_head)) \
+        if diff_base else {}
+    if given:
+        check_decision_files(eng, saved, ch.diff)     # the recorded base's diff, as the decision saw it
+    changed = {f: sorted(d.new) for f, d in diff.items() if d.status != "D"}
+    changed_old = {d.old_path or f: sorted(d.old) for f, d in diff.items()}
+    try:
+        kg = from_engine(eng, base)
+    except RuntimeError:
+        kg = None
+    covering: dict[str, list[str]] = {}
+    if kg is not None:
+        from ..kg.schema import EdgeKind, NodeKind, node_id
+        for f in changed:
+            tests = kg.neighbours(node_id(NodeKind.FILE, f), EdgeKind.COVERS, incoming=True)
+            covering[f] = [kg.g.nodes[t]["key"] for t in tests]
+    llm = None
+    only = only or sec.get("analyzers") or None
+    skip = skip or list(sec.get("skip", []))
+    if use_llm:
+        from ..llm import client_from_config
+        llm = client_from_config(eng.cfg)
+        only = sorted({*(only or [m.NAME for m in select_analyzers()]), "llm_review"})
+    patch = git(eng.root, "diff", "--unified=3", diff_base, *([diff_head] if diff_head else []), "--") \
+        if diff_base else ""
+    ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
+                        options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
+                                 "history_rev": diff_base, "head_rev": diff_head},
+                        commentable=commentable(patch))
+    return run_review(ctx, select_analyzers(only, skip)), ctx
+
+
+def run(args: argparse.Namespace) -> int:
     from ..review.render import github, markdown, sarif
 
     with engine(args) as eng:
-        sec = eng.cfg.section("review")
-        sec = sec if isinstance(sec, dict) else {}
-        given = args.decision is not None
-        decision = load_decision(args.decision) if given else eng.select(args.base).to_dict()
-        ch = eng.change(args.base, require_run=False)
-        base = ch.base if (ch.prev is not None or args.base) else None     # None: nothing recorded yet
-        saved = check_decision_base(decision, base, "the commit this review compares with")
-        diff_base, diff_head = review_base(eng.root, base) if base else (None, None)
-        # The change already holds the diff from the recorded base to the working tree; a pull request diffs its own
-        # merge-base up to HEAD instead (#92).
-        diff = (ch.diff if (diff_base, diff_head) == (base, None) else eng.changed(diff_base, diff_head)) \
-            if diff_base else {}
-        if given:
-            check_decision_files(eng, saved, ch.diff)     # the recorded base's diff, as the decision saw it
-        changed = {f: sorted(d.new) for f, d in diff.items() if d.status != "D"}
-        changed_old = {d.old_path or f: sorted(d.old) for f, d in diff.items()}
-        try:
-            kg = from_engine(eng, base)
-        except RuntimeError:
-            kg = None
-        covering: dict[str, list[str]] = {}
-        if kg is not None:
-            from ..kg.schema import EdgeKind, NodeKind, node_id
-            for f in changed:
-                tests = kg.neighbours(node_id(NodeKind.FILE, f), EdgeKind.COVERS, incoming=True)
-                covering[f] = [kg.g.nodes[t]["key"] for t in tests]
-        llm = None
-        only = _split(args.only) or sec.get("analyzers") or None
-        skip = _split(args.skip) or list(sec.get("skip", []))
-        if args.llm:
-            from ..llm import client_from_config
-            llm = client_from_config(eng.cfg)
-            only = sorted({*(only or [m.NAME for m in select_analyzers()]), "llm_review"})
-        patch = git(eng.root, "diff", "--unified=3", diff_base, *([diff_head] if diff_head else []), "--") \
-            if diff_base else ""
-        ctx = ReviewContext(root=eng.root, decision=decision, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
-                            options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering},
-                            commentable=commentable(patch))
-        review = run_review(ctx, select_analyzers(only, skip))
+        decision = load_decision(args.decision) if args.decision is not None else None
+        review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip))
 
     if args.format == "json":
         out: object = review.to_dict()

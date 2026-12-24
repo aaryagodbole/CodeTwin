@@ -1,8 +1,8 @@
 """Read models: every number the dashboard shows, defined once.
 
 The local API (`codetwin serve`) serialises these; `codetwin push` takes its numbers from here too, so the cloud
-shows the same values as the local API for the same project. A view is a plain dict with JSON-safe values: NaN
-becomes None and list fields are never null.
+shows the same values as the local API for the same project. A view is a plain dict with JSON-safe values: NaN and
+infinity become None and list fields are never null.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ _NAN_KEYS = ("threshold", "residual_risk", "alpha", "alpha_t")
 
 
 def _finite(x: Any) -> Any:
-    return None if isinstance(x, float) and math.isnan(x) else x
+    return None if isinstance(x, float) and not math.isfinite(x) else x
 
 
 def decision_row(d: dict) -> dict:
@@ -39,8 +39,33 @@ def decision_detail(store: Any, decision_id: int) -> dict | None:
 
 
 def run_numbers(run: Any) -> dict:
-    """What the dashboard shows about a recorded run: how many test files it ran and its wall time."""
-    return {"test_files": len(run.durations) if run else 0, "suite_seconds": _finite(run.wall) if run else None}
+    """What the dashboard shows about a recorded run: how many test files it saw and its wall time."""
+    if not run:
+        return {"test_files": 0, "suite_seconds": None}
+    covered = getattr(run, "covered", None) or {}
+    return {"test_files": len(set(run.durations) | set(covered)), "suite_seconds": _finite(run.wall)}
+
+
+def run_summaries(store: Any, limit: int = 100) -> list[dict]:
+    """Recorded runs, newest first, with JSON-safe wall times (`covered_files` counts per-test coverage only)."""
+    return [{**row, "suite_seconds": _finite(row.get("suite_seconds"))} for row in store.run_summaries(limit)]
+
+
+def run_detail(store: Any, sha: str) -> dict | None:
+    """One recorded run with `durations` sorted slowest first (null durations last) and `failing_cases`."""
+    row = store.run_detail(sha)
+    if row is None:
+        return None
+    durations_map: dict[str, float | None] = {t: _finite(s) for t, s in row["durations"].items()}
+    ordered = sorted(
+        durations_map.items(),
+        key=lambda kv: (kv[1] is None, -(kv[1] if kv[1] is not None else 0.0), kv[0]),
+    )
+    return {
+        **row,
+        "suite_seconds": _finite(row.get("suite_seconds")),
+        "durations": dict(ordered),
+    }
 
 
 def summary(eng: Any) -> dict:

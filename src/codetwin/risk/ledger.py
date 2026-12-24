@@ -73,10 +73,6 @@ class CalibrationLedger:
                                 level=AdaptiveLevel(alpha, self.gamma, self.store.alpha_t()),
                                 recalibrator=Recalibrator().fit([p[0] for p in pts], labels), labels=labels)
 
-    def recalibrator(self) -> Recalibrator:
-        pts = self.store.recal_points()
-        return Recalibrator().fit([p[0] for p in pts], [p[1] for p in pts])
-
     def alpha_t(self, alpha: float | None = None) -> float:
         """The adaptive level now (the target until the first calibrated outcome)."""
         level = self.store.alpha_t(self.alpha if alpha is None else alpha)
@@ -89,12 +85,13 @@ class CalibrationLedger:
         return self.store.has_outcome(decision_id)
 
     def label(self, decision_id: int, mode: str, scores: dict[str, float], selected: Iterable[str],
-              affected: set[str], forced: set[str]) -> Label:
+              affected: set[str], forced: set[str], failing: Iterable[str] = ()) -> Label:
         """Store the outcome of a decision and learn from it, in one transaction.
 
         `scores` are the scores stored with the decision, `affected` the tests the full run showed the change
-        reached, and `forced` the tests that always run (added or changed tests): they carry no information about
-        the model, so they are left out of calibration and recalibration."""
+        reached, `forced` the tests that always run (added or changed tests): they carry no information about
+        the model, so they are left out of calibration and recalibration, and `failing` are new failing test cases
+        in missed (affected, unselected) test files."""
         if self.labelled(decision_id):
             raise RuntimeError(f"decision {decision_id} already has an outcome; run `codetwin select` for a new "
                                "change (learning twice from one change would count it twice in the calibration set)")
@@ -107,7 +104,7 @@ class CalibrationLedger:
             level = AdaptiveLevel(self.alpha, self.gamma, self.store.alpha_t())
             if mode == "calibrated":
                 self.store.set_alpha_t(level.update(missed), decision_id)
-            self.store.save_outcome(decision_id, missed)
+            self.store.save_outcome(decision_id, missed, failing=failing if missed else ())
             size = self.size()
         return Label(missed=missed, alpha_t=level.alpha_t, calibration_size=size)
 

@@ -10,10 +10,12 @@ fallback = "file-coverage"       # broader run on abstention: file-coverage | fu
 
 [llm]
 # Explanations in the dashboard and editor. The LLM never makes the proceed/abstain decision.
-# API keys come from the environment (GROQ_API_KEY, GEMINI_API_KEY), never from this file.
-provider = "groq"                # groq | gemini
+# API keys come from the environment (GROQ_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY,
+# OPENROUTER_API_KEY), never from this file. Any OpenAI-compatible model works: see docs/llm.md.
+provider = "groq"                # groq | gemini | openai | anthropic | openrouter | ollama | custom
 fallback = "gemini"              # used when the provider has no key or hits its rate limit; "" for none
 # model = "openai/gpt-oss-120b"  # optional: override the provider's default model
+# base_url = "https://..."       # provider "custom": any OpenAI-compatible endpoint (key in CODETWIN_LLM_API_KEY)
 """
 
 GENERIC_TEMPLATE = """# CodeTwin AI configuration

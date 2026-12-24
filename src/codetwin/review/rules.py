@@ -38,6 +38,13 @@ RULES: dict[str, Rule] = {r.id: r for r in [
     Rule("CT007", "semantic-no-op",
          "The change does not alter behaviour (formatting, comments, annotations).",
          "No test needs to run for these lines."),
+    Rule("CT008", "co-change-partner-unchanged",
+         "A file that usually changed together with a changed file did not change.",
+         "History shows the two files change together. Check whether the partner needs the same update."),
+    Rule("CT009", "suspicious-new-dependency",
+         "An added package is not on the registry, was published days ago, or has a name one typo from a popular one.",
+         "AI tools suggest packages that do not exist, and attackers register those names. Check that the name is the "
+         "package you mean before anyone installs it."),
     Rule("CT100", "llm-review-comment",
          "Advisory comment from a language model.",
          "Not verified by evidence. Treat as a suggestion from a reviewer who has not run the code."),

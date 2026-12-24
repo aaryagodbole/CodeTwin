@@ -157,13 +157,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         p = project_of(c, owner, repo)
         # Same population as the local API (store.labelled("calibrated")): full or fallback runs execute every
         # test, never miss, and would understate the miss rate.
-        rows = c.execute("select r.id, r.alpha, r.payload, o.missed from report r join outcome o on o.report_id = r.id "
-                         "where r.project_id = %s and r.mode = 'calibrated' order by r.id", (p["id"],)).fetchall()
+        # Only the level from the stored report, not the whole payload (per-test rows and sections).
+        rows = c.execute("select r.id, r.alpha, r.payload->'decision'->'alpha_t' as alpha_t, o.missed from report r "
+                         "join outcome o on o.report_id = r.id where r.project_id = %s and r.mode = 'calibrated' "
+                         "order by r.id", (p["id"],)).fetchall()
         points, misses = [], 0
         for i, row in enumerate(rows, 1):
             misses += int(row["missed"])
             points.append({"n": i, "decision_id": row["id"], "alpha": row["alpha"],
-                           "alpha_t": _alpha_t(row["payload"]["decision"], row["alpha"]),
+                           "alpha_t": row["alpha_t"] if row["alpha_t"] is not None else row["alpha"],
                            "observed_miss_rate": misses / i})
         return {"points": points, "labelled": len(rows), "misses": misses}
 
@@ -294,7 +296,8 @@ def _check_repository_id(c: psycopg.Connection[Any], project: Any, caller: auth.
 
 def _existing(c: psycopg.Connection[DictRow], project_id: int, report: Report) -> int | None:
     row = c.execute("select id from report where project_id = %s and run_id = %s and run_attempt = %s "
-                    "and head_sha = %s", (project_id, report.run.id, report.run.attempt, report.commit.head)).fetchone()
+                    "and run_job = %s and head_sha = %s",
+                    (project_id, report.run.id, report.run.attempt, report.run.job, report.commit.head)).fetchone()
     return row["id"] if row else None
 
 
@@ -315,11 +318,11 @@ def _insert(c: psycopg.Connection[DictRow], project_id: int, report: Report) -> 
     payload = report.model_dump(mode="json", by_alias=True)
     row = c.execute(
         "insert into report (project_id, head_sha, base_sha, ref, pull_request, run_source, run_id, run_attempt, "
-        "engine_version, decision, residual_risk, alpha, threshold, mode, selected_count, payload) "
-        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
-        "on conflict (project_id, run_id, run_attempt, head_sha) do nothing returning id",
+        "run_job, engine_version, decision, residual_risk, alpha, threshold, mode, selected_count, payload) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        "on conflict (project_id, run_id, run_attempt, run_job, head_sha) do nothing returning id",
         (project_id, report.commit.head, report.commit.base, report.commit.ref, report.commit.pull_request,
-         report.run.source, report.run.id, report.run.attempt, report.engine.version, d.decision, d.residual_risk,
+         report.run.source, report.run.id, report.run.attempt, report.run.job, report.engine.version, d.decision, d.residual_risk,
          d.alpha, d.threshold, d.mode, len(d.selected), Jsonb(payload))).fetchone()
     if row is None:                # stored by a concurrent request after _existing() looked
         existing = _existing(c, project_id, report)
