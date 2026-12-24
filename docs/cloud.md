@@ -54,7 +54,10 @@ Rules:
   `PUBLISH = True`.
 - Maximum size 256 KB per report. Larger reports are rejected with `413`.
 - `schema` is versioned. The server accepts `v1` and rejects anything else with `422`.
-- Uploads are idempotent on (repository, run id, run attempt, head SHA): a retried job does not duplicate.
+- Uploads are idempotent on (repository, run id, run attempt, job, head SHA): a retried job does not duplicate,
+  while two jobs of one run are two reports. `run.job` is `GITHUB_JOB`, or the Action's `job` input; set that
+  per matrix leg (`job: ${{ github.job }}-${{ strategy.job-index }}`), since the legs share `GITHUB_JOB`.
+  Reports without `run.job` (clients before 0.3) have job `''`.
 - Outside GitHub Actions, `commit.head` is the commit `codetwin select` evaluated (stored with the decision),
   not HEAD at push time, and `commit.dirty: true` is added when the evaluated tree had uncommitted source or
   test changes on top of it. In Actions, `commit.head` is `GITHUB_SHA`.
@@ -119,9 +122,9 @@ Self-hosted servers can also accept a per-project token (stored hashed, shown on
 ```
 project  (id, owner, name, public, uploads_enabled, created_at)        unique (owner, name)
 report   (id, project_id → project, received_at, head_sha, base_sha, ref, pull_request,
-          run_source, run_id, run_attempt, engine_version,
+          run_source, run_id, run_attempt, run_job, engine_version,
           decision, residual_risk, alpha, threshold, mode, selected_count,
-          payload jsonb)                                                unique (project_id, run_id, run_attempt, head_sha)
+          payload jsonb)                                                unique (project_id, run_id, run_attempt, run_job, head_sha)
 outcome  (report_id → report primary key, missed, failing jsonb, received_at)
 ```
 

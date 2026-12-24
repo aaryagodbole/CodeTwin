@@ -126,6 +126,16 @@ def _same_decision(stored: dict, decision: dict) -> bool:
             and sorted(stored.get("selected", [])) == sorted(decision["selected"]))
 
 
+_JOB = re.compile(r"[^A-Za-z0-9_.:/ -]")
+
+
+def _job(env: dict[str, str]) -> str:
+    """The job of the workflow run: CODETWIN_JOB (the Action's `job` input, e.g. with the matrix leg) or GITHUB_JOB.
+    Two jobs of one run that both push are then two reports (the cloud's dedup key includes it, #79)."""
+    job = (env.get("CODETWIN_JOB") or env.get("GITHUB_JOB") or "").strip()
+    return _JOB.sub("-", job)[:100]
+
+
 def stored_decision(store: Any, decision: dict) -> dict | None:
     """The stored decision the JSON file describes, or None.
 
@@ -171,7 +181,8 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     if in_actions and not env.get("GITHUB_RUN_ID"):
         raise PushError("GITHUB_RUN_ID is not set; cannot identify this workflow run")
     run_info = ({"source": "github-actions", "id": env["GITHUB_RUN_ID"],
-                 "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1)} if in_actions else
+                 "attempt": int(env.get("GITHUB_RUN_ATTEMPT", "1") or 1),
+                 **({"job": _job(env)} if _job(env) else {})} if in_actions else
                 {"source": "cli", "id": _cli_run_id(head, decision), "attempt": 1})
     missed = detail.get("missed") if detail else None
     if missed is None:

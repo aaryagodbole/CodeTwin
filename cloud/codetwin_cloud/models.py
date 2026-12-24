@@ -33,6 +33,9 @@ class Run(Strict):
     source: Literal["github-actions", "cli"]
     id: str = Field(min_length=1, max_length=64)
     attempt: int = Field(default=1, ge=1)
+    # The job within the run (GITHUB_JOB, plus the matrix leg when the Action's `job` input names it); '' when the
+    # client does not send it. Part of the dedup key, so two jobs of one run are two reports.
+    job: str = Field(default="", max_length=100, pattern=r"^[A-Za-z0-9_.:/ -]*$")
 
 
 class TestRow(Strict):

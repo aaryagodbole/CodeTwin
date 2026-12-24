@@ -679,6 +679,21 @@ def test_fit_trims_long_outcome_failing_to_byte_budget() -> None:
     assert 0 < len(shrunk["outcome"]["failing"]) < 500
 
 
+def test_each_job_of_a_workflow_run_names_itself(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Two jobs (or matrix legs) of one run send different `run.job`, so the cloud stores both (#79)."""
+    decision = _decide(toy_repo, capsys)
+    env = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": "c" * 40, "GITHUB_RUN_ID": "777", "GITHUB_RUN_ATTEMPT": "1",
+           "GITHUB_REPOSITORY": "acme/shop", "GITHUB_JOB": "test"}
+    with Engine(toy_repo) as eng:
+        plain = push.build_report(eng, decision, env=env)["run"]
+        leg = push.build_report(eng, decision, env={**env, "CODETWIN_JOB": "test-1"})["run"]
+        odd = push.build_report(eng, decision, env={**env, "CODETWIN_JOB": "test (3.12, ubuntu)\n" + "x" * 200})["run"]
+        local = push.build_report(eng, decision, env={"GITHUB_JOB": "test"}, repository="acme/shop")["run"]
+    assert plain["job"] == "test" and leg["job"] == "test-1" and plain["id"] == leg["id"]
+    assert odd["job"].startswith("test -3.12- ubuntu-") and len(odd["job"]) == 100     # the cloud's limit and charset
+    assert "job" not in local                                                        # only in Actions
+
+
 def _commit_all(repo: Path, msg: str) -> str:
     import subprocess
     run = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]

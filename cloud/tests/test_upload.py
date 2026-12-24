@@ -213,6 +213,25 @@ def test_nan_inside_sections_is_refused(client, database):
     assert client.post("/api/v1/reports", content=body, headers=auth_header(oidc())).status_code == 422
 
 
+def test_two_jobs_of_one_run_are_two_reports(client, database):
+    """Matrix legs share run id, attempt and commit; `run.job` keeps them apart, and a retry is still one (#79)."""
+    register(database)
+    base = report()
+    a = {**base, "run": {**base["run"], "job": "test-0"}}
+    b = {**base, "run": {**base["run"], "job": "test-1"}}
+    ra = client.post("/api/v1/reports", json=a, headers=auth_header(oidc()))
+    rb = client.post("/api/v1/reports", json=b, headers=auth_header(oidc()))
+    assert ra.status_code == 201 and rb.status_code == 201 and ra.json()["id"] != rb.json()["id"]
+    again = client.post("/api/v1/reports", json=b, headers=auth_header(oidc()))
+    assert again.status_code == 200 and again.json() == {"id": rb.json()["id"], "created": False}
+    old = client.post("/api/v1/reports", json=base, headers=auth_header(oidc()))       # no job: a client before 0.3
+    assert old.status_code == 201
+    bad = {**base, "run": {**base["run"], "job": "x\ny"}}
+    assert client.post("/api/v1/reports", json=bad, headers=auth_header(oidc())).status_code == 422
+    with db.connect(database) as c:
+        assert c.execute("select count(*) as n from report").fetchone()["n"] == 3
+
+
 def test_a_dirty_cli_report_is_accepted_and_kept_in_the_payload(client, database):
     """`commit.dirty` (#81): the evaluated tree had uncommitted changes on top of `commit.head`."""
     pid = register(database)
