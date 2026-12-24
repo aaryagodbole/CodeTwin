@@ -87,7 +87,7 @@ def sample_state(eng: Engine) -> dict | None:
 def _targets(eng: Engine) -> list[tuple[int, str, str]]:
     """Functions some recorded test runs, those that few tests run first (so the selection is small):
     (tests that run it, file, function)."""
-    base = eng.store.latest_run_sha()
+    base = eng.recorded_base()
     run = eng.store.get_run(base) if base else None
     if run is None:
         return []
@@ -205,7 +205,7 @@ def select_for_change(eng: Engine) -> dict:
     out["id"] = last["id"] if stored else None
     candidates = eng.change().tests                      # every test the decision could choose, whatever was stored
     out["total"] = len(candidates)
-    run = eng.store.get_run(eng.store.latest_run_sha() or "")
+    run = eng.store.get_run(eng.recorded_base() or "")
     dur = run.durations if run else {}
     out["seconds_selected"] = round(sum(dur.get(t, 0.0) for t in d.selected), 3)
     out["seconds_all"] = round(sum(dur.get(t, 0.0) for t in candidates), 3)
@@ -231,7 +231,7 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
     options, as `codetwin run` does (one file at a time through `run_all`; the mutation helper `run_tests` clears the
     options). Each file has a status (passed, failed, timeout, not_run); files left when RUN_DEADLINE is used up are
     not run, and `complete` says whether every file was reached."""
-    base = eng.store.latest_run_sha()
+    base = eng.recorded_base()
     run = eng.store.get_run(base) if base else None
     known = {k: k for k in set(eng.tests_now()) | (set(run.durations) if run else set())}
     unknown = [t for t in tests if t not in known]
