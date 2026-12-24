@@ -39,6 +39,7 @@ class Context:
     extra: dict = field(default_factory=dict)
     change: Any = None            # codetwin.change.ChangeContext: the same facts, cached (prefer it in new sections)
     sections: dict | None = None  # results of the other sections, for a section with READS_SECTIONS = True
+    recal: Any = None             # Recalibrator the decision used (None: a section fits its own from the store)
 
     @classmethod
     def of(cls, change: Any, decision: Any, rows: dict, scores: dict) -> Context:

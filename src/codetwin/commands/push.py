@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-from ..push import PushError, build_report, check_server, fit, github_oidc_token, send
+from ..push import PushError, build_report, check_server, fit, github_oidc_token, send_compatible
 from ._util import engine, print_json
 
 NAME, HELP, ORDER = "push", "upload the decision report to CodeTwin Cloud (opt-in; --dry-run shows what is sent)", 34
@@ -43,9 +43,12 @@ def run(args: argparse.Namespace) -> int:
             raise PushError("no server: pass --server or set CODETWIN_SERVER")
         check_server(args.server)          # before asking GitHub for a token: a bad URL costs nothing
         token = args.token or github_oidc_token(dict(os.environ))
-        res = send(args.server, body, token)
+        res, dropped = send_compatible(args.server, body, token)
         what = "stored" if res.get("created") else "already stored"
         print(f"report {what} as #{res.get('id')} on {args.server}")
+        if dropped:   # an older cloud: the report is stored without these details
+            print(f"warning: codetwin push: the server does not know {', '.join(dropped)}; sent without them "
+                  "(update the cloud to keep them)", file=sys.stderr)
         return 0
     except (PushError, OSError, ValueError, KeyError) as e:
         print(f"{'warning' if args.best_effort else 'error'}: codetwin push: {e}", file=sys.stderr)

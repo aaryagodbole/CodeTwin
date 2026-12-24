@@ -43,6 +43,7 @@ def run(ctx: ReviewContext, mods: list[ModuleType] | None = None) -> Review:
     for name, sec in sorted((ctx.decision.get("extras") or {}).items()):
         if isinstance(sec, dict) and "error" in sec:
             notes.append(f"report section {name} failed, so findings that depend on it are missing: {sec['error']}")
+    notes += ctx.notes
     seen: set[str] = set()
     unique = []
     for f in findings:

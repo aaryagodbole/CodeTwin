@@ -73,10 +73,6 @@ class CalibrationLedger:
                                 level=AdaptiveLevel(alpha, self.gamma, self.store.alpha_t()),
                                 recalibrator=Recalibrator().fit([p[0] for p in pts], labels), labels=labels)
 
-    def recalibrator(self) -> Recalibrator:
-        pts = self.store.recal_points()
-        return Recalibrator().fit([p[0] for p in pts], [p[1] for p in pts])
-
     def alpha_t(self, alpha: float | None = None) -> float:
         """The adaptive level now (the target until the first calibrated outcome)."""
         level = self.store.alpha_t(self.alpha if alpha is None else alpha)
