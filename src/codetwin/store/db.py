@@ -519,7 +519,8 @@ class Store:
     def save_decision(self, **d: Any) -> int:
         """Store a decision: base, head, mode, alpha, alpha_t, threshold, residual_risk, decision ('proceed' or
         'abstain'), selected tests, reasons and, optionally, the model's score of every candidate test, risk_before
-        (risk of the first selection) and extras (report sections, a JSON object)."""
+        (risk of the first selection), extras (report sections, a JSON object) and head_dirty (the working tree had
+        changes on top of `head`, the commit that was evaluated)."""
         with self._tx():
             when = d.get("recorded") or time.time()
             cur = self.con.execute(
@@ -534,6 +535,8 @@ class Store:
             if d.get("risk_before") is not None or d.get("extras"):
                 self.con.execute("update decision set risk_before=?, extras=? where id=?",
                                  (_num(d.get("risk_before")), _json_or_none(d.get("extras")), did))
+            if d.get("head_dirty") is not None:          # after 0008; the legacy import never passes it
+                self.con.execute("update decision set head_dirty=? where id=?", (int(bool(d["head_dirty"])), did))
             self.con.executemany("insert into decision_selection values (?,?)",
                                  [(did, self._entity(t)) for t in sorted(d["selected"])])
             self.con.executemany("insert into decision_reason values (?,?,?)",
@@ -571,7 +574,8 @@ class Store:
         """Newest first (`limit=None` returns all). `extras` is read only when asked for: listings do not need it."""
         extras_col = "d.extras" if extras else "null"   # one of two constant column expressions
         q = ("select d.id, d.recorded, r.sha, d.mode, d.alpha, d.alpha_t, d.threshold, d.residual_risk, d.verdict, "  # noqa: S608 (constant SQL; values bound)
-             f"o.missed, d.risk_before, {extras_col} from decision d join revision r on r.id = d.base_revision_id "
+             f"o.missed, d.risk_before, {extras_col}, d.head, d.head_dirty from decision d "
+             "join revision r on r.id = d.base_revision_id "
              "left join decision_outcome o on o.decision_id = d.id ")
         if ids:
             rows = self.con.execute(q + f"where d.id in ({','.join('?' * len(ids))}) order by d.id desc", ids)  # noqa: S608 (constant SQL; values bound)
@@ -580,11 +584,12 @@ class Store:
         else:
             rows = self.con.execute(q + "order by d.id desc limit ?", (limit,))
         keys = ["id", "recorded", "base", "mode", "alpha", "alpha_t", "threshold", "residual_risk", "decision", "missed",
-                "risk_before", "extras"]
+                "risk_before", "extras", "head", "head_dirty"]
         out = []
         for r in rows.fetchall():
             d = dict(zip(keys, r, strict=True))
             d["missed"] = None if d["missed"] is None else bool(d["missed"])
+            d["head_dirty"] = None if d["head_dirty"] is None else bool(d["head_dirty"])
             try:
                 d["extras"] = json.loads(d["extras"]) if d["extras"] else {}
             except ValueError:                    # a damaged value must not hide the verdict and reasons

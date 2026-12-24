@@ -211,3 +211,19 @@ def test_nan_inside_sections_is_refused(client, database):
     register(database)
     body = json.dumps(report()).replace('"files": ["src/shop/calc.py"]', '"files": ["src/shop/calc.py"], "x": NaN')
     assert client.post("/api/v1/reports", content=body, headers=auth_header(oidc())).status_code == 422
+
+
+def test_a_dirty_cli_report_is_accepted_and_kept_in_the_payload(client, database):
+    """`commit.dirty` (#81): the evaluated tree had uncommitted changes on top of `commit.head`."""
+    pid = register(database)
+    token, digest = auth.new_project_token()
+    with db.connect(database) as c:
+        c.execute("insert into project_token (project_id, token_hash) values (%s, %s)", (pid, digest))
+    body = report(run={"source": "cli", "id": "local-dirty", "attempt": 1})
+    body["commit"] = {**body["commit"], "dirty": True}
+    assert client.post("/api/v1/reports", json=body, headers=auth_header(token)).status_code == 201
+    with db.connect(database) as c:
+        row = c.execute("select payload->'commit'->'dirty' as dirty from report").fetchone()
+    assert row["dirty"] is True
+    body["commit"]["dirty"] = "yes"
+    assert client.post("/api/v1/reports", json=body, headers=auth_header(token)).status_code == 422

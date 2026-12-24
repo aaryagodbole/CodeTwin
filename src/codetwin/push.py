@@ -80,6 +80,7 @@ def _finite(x: Any) -> float | None:
     return f if math.isfinite(f) else None
 
 
+_SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")   # SHA-1 or SHA-256
 MAX_UNSELECTED_TESTS = 500   # keeps a report of a large suite under the cloud's 256 KB limit
 MAX_REPORT_BYTES = 250 * 1024  # the cloud refuses more than 256 KB (docs/cloud.md); keep a margin
 MAX_REASONS = 200              # the cloud's limit (codetwin.report/v1)
@@ -159,7 +160,12 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     tests = sorted(selected | set(unselected[:MAX_UNSELECTED_TESTS]))
     published = report.publishable()
     in_actions = env.get("GITHUB_ACTIONS") == "true"
-    head = env.get("GITHUB_SHA") if in_actions else _git(root, "rev-parse", "HEAD")
+    # Outside CI, the commit `select` evaluated (stored with the decision), not HEAD now: a later commit, or one
+    # without the uncommitted edits that were evaluated, would get the decision. In Actions the checkout is the
+    # commit that was evaluated.
+    evaluated = detail.get("head") if detail else None
+    evaluated = evaluated if isinstance(evaluated, str) and _SHA.fullmatch(evaluated) else None
+    head = env.get("GITHUB_SHA") if in_actions else (evaluated or _git(root, "rev-parse", "HEAD"))
     if not head:
         raise PushError("cannot tell the head commit (not a git repository?)")
     if in_actions and not env.get("GITHUB_RUN_ID"):
@@ -180,7 +186,9 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
         "repository": repository or repository_name(root, env),
         "commit": {"head": head, "base": detail["base"] if detail else None,
                    "ref": env.get("GITHUB_REF") or _git(root, "rev-parse", "--abbrev-ref", "HEAD") or None,
-                   "pull_request": _pull_request(env)},
+                   "pull_request": _pull_request(env),
+                   # Only when true, so a report of a clean tree is still accepted by a cloud before 0.3.
+                   **({"dirty": True} if not in_actions and detail and detail.get("head_dirty") else {})},
         "run": run_info,
         "decision": {
             "decision": decision["decision"],
