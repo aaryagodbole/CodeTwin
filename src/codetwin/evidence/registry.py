@@ -136,7 +136,7 @@ class Registry:
             tmp.write_text(json.dumps({"schema": 1, "entries": keep}), encoding="utf-8")
             tmp.replace(self._path)
         except OSError:
-            pass
+            pass       # the cache only saves lookups; without it the next review asks the registry again
 
     # ------------------------------------------------------------------ internals
     @staticmethod
