@@ -38,6 +38,7 @@ class Context:
     lang: Any = None              # codetwin.lang.base.Language of the project
     extra: dict = field(default_factory=dict)
     change: Any = None            # codetwin.change.ChangeContext: the same facts, cached (prefer it in new sections)
+    recal: Any = None             # Recalibrator the decision used (None: a section fits its own from the store)
 
     @classmethod
     def of(cls, change: Any, decision: Any, rows: dict, scores: dict) -> Context:
