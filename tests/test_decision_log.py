@@ -57,7 +57,7 @@ def test_blind_override_stores_the_risk_of_every_test(toy_repo: Path, monkeypatc
         d = eng.select()
         stored = eng.store.decision(eng.store.last_decision()["id"])
         assert stored["decision"] == "abstain" and set(stored["selected"]) == set(eng.store.scores(stored["id"]))
-        recal = eng.ledger.recalibrator()
+        recal = eng.ledger.state(eng.cfg.alpha).recalibrator
         assert stored["residual_risk"] == pytest.approx(residual_risk(eng.store.scores(stored["id"]),
                                                                       set(stored["selected"]), recal))
         assert stored["residual_risk"] == pytest.approx(d.residual_risk)

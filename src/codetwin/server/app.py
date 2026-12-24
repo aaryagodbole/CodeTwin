@@ -102,7 +102,7 @@ def _symbol_tests(symbols: list, base_symbols: list, covered: dict, path: str) -
 def _source_files(eng: Engine) -> list[dict]:
     """Per source file (test code left out): lines, functions, functions a recorded test runs, tests, importers."""
     facts = eng.facts_now()
-    base = eng.store.latest_run_sha()
+    base = eng.recorded_base()
     run = eng.store.get_run(base) if base else None
     tests = set(eng.tests_now()) | (set(run.durations) if run else set())
     covered = run.covered if run else {}
@@ -231,7 +231,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
     @app.get("/api/kg")
     def knowledge_graph(request: Request, eng: Eng, symbols: bool = Query(True)) -> dict:
         """Code knowledge graph: repositories, files, symbols and tests, with typed evidence edges."""
-        sha = eng.store.latest_run_sha()
+        sha = eng.recorded_base()
         if not sha:
             raise HTTPException(404, "no recorded run yet; run `codetwin record` first")
 
@@ -309,7 +309,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
     def heatmap(eng: Eng) -> dict:
         """Per source file: size, functions, how many of them a recorded test runs, tests and importers.
         Drives the code health map (a treemap sized by lines, coloured by the share of functions tests run)."""
-        base = eng.store.latest_run_sha()
+        base = eng.recorded_base()
         return {"files": _source_files(eng), "recorded_commit": base, "has_coverage": base is not None}
 
     @app.get("/api/hotspots")
@@ -321,7 +321,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
         churn = Counter(p for c in commits for p in c)
         files = [{**f, "changes": churn.get(f["path"], 0)} for f in _source_files(eng)]
         return {"files": files, "commits": len(commits), "history_limit": HISTORY, "bulk_limit": MAX_COMMIT_FILES,
-                "coupled": _coupled({f["path"] for f in files}, commits), "recorded_commit": eng.store.latest_run_sha()}
+                "coupled": _coupled({f["path"] for f in files}, commits), "recorded_commit": eng.recorded_base()}
 
     @app.get("/api/replay")
     def history_replay(eng: Eng) -> dict:
@@ -336,7 +336,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
         """One file for the explorer: its text, its functions with the tests that run each, what it uses and what
         uses it (typed by evidence). Only files CodeTwin analysed are served, never an arbitrary path."""
         facts = eng.facts_now()
-        base = eng.store.latest_run_sha()
+        base = eng.recorded_base()
         run = eng.store.get_run(base) if base else None
         tests = set(eng.tests_now()) | (set(run.durations) if run else set())
         # The file is looked up in CodeTwin's own list of analysed files; the request's text never becomes a path.
@@ -462,7 +462,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
 
         from ..llm import LLMError, LLMNotConfigured, LLMRateLimited, client_from_config
         summary = {"packages": eng.cfg.packages, "target_miss_rate": eng.cfg.alpha,
-                   "labelled_changes": len(eng.store.calibration()), "recorded_commit": eng.store.latest_run_sha()}
+                   "labelled_changes": len(eng.store.calibration()), "recorded_commit": eng.recorded_base()}
         evidence = _json.dumps(req.context, default=str)[:24000] if req.context is not None else "none"
         messages = [{"role": "system", "content": ASK_SYSTEM},
                     {"role": "user", "content": f"Project: {_json.dumps(summary)}\nPage: {req.page or 'unknown'}\n"

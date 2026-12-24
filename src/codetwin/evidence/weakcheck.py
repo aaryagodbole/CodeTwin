@@ -59,12 +59,9 @@ def changed_functions(diff, prev_run, prev_static, now_static, is_source) -> lis
     return list(out.values())
 
 
-def run_checks(root: str | Path, src_root: str, checks: list[FunctionCheck], now_static, timeout: int = 300,
-               lang=None) -> list[FunctionCheck]:
+def run_checks(checks: list[FunctionCheck], now_static, lang, timeout: int = 300) -> list[FunctionCheck]:
     """Mutate each changed function in a scratch copy and run the test files that executed it.
     `lang` is the project's language adapter (it builds the mutants and runs the tests)."""
-    if lang is None:
-        raise ValueError("run_checks needs the project's language adapter (Engine.lang)")
     with tempfile.TemporaryDirectory(prefix="codetwin-weak-") as tmp:
         work = Path(tmp) / "repo"
         lang.make_copy(work)

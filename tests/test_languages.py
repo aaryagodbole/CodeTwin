@@ -144,7 +144,7 @@ def test_javascript_end_to_end_with_node_test(tmp_path, monkeypatch):
     with Engine(tmp_path) as eng:
         ch = eng.change()
         checks = changed_functions(ch.diff, ch.prev, ch.static_base, ch.facts_now, ch.is_source)
-        run_checks(eng.root, ".", checks, ch.facts_now, 120, eng.lang)
+        run_checks(checks, ch.facts_now, eng.lang, 120)
     assert [(c.file, c.status) for c in checks] == [("src/math.js", "unchecked")]   # util.test asserts nothing
     assert main(["run", "test/math.test.js"]) == 0
 
