@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from fnmatch import fnmatchcase
 
 from ...evidence import dependencies as deps
-from ...evidence.registry import MISSING, UNVERIFIED, Package, Registry, parse_time, similar_popular
+from ...evidence.registry import MISSING, PRESENT, UNVERIFIED, Package, Registry, parse_time, published, similar_popular
 from ..context import ReviewContext
 from ..model import Finding, Severity
 
@@ -32,7 +32,10 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
     base, head = ctx.options.get("history_rev"), ctx.options.get("head_rev")
     if not base:
         return []
-    added = deps.added(*deps.changed_manifests(ctx.root, base, head))
+    before, after = deps.changed_manifests(ctx.root, base, head)
+    if broken := [p for p, text in after.items() if deps.parse_or_none(p, text) is None]:
+        ctx.notes.append(f"added dependencies were not checked in manifests that do not parse: {', '.join(broken)}")
+    added = deps.added(before, after)
     if not added:
         return []
     cfg = _settings(ctx)
@@ -60,6 +63,8 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
     out = []
     for dep, pkg in zip(added, packages, strict=True):
         locked = deps.exact_version(dep) or deps.locked_version(dep, lambda p: deps.read_at(ctx.root, head, p))
+        if locked and pkg.state == PRESENT and published(pkg, locked)[1] is None:
+            ctx.notes.append(f"the registry lists no publish time for {dep.name} {locked}: its age was not checked")
         if f := _judge(dep, pkg, locked, now, min_age):
             out.append(f)
     return out
@@ -104,8 +109,8 @@ def _judge(dep: deps.Dep, pkg: Package, locked: str | None, now: datetime, min_a
             + "Fix the name, or add a private package to `ignore` in [review.dependencies].")
 
     age = _days(pkg.created, now)
-    version = locked or pkg.latest
-    version_age = _days(pkg.versions.get(version or ""), now)
+    version, version_time = published(pkg, locked or pkg.latest or "")
+    version_age = _days(version_time, now)
     evidence = []
     if age is not None:
         evidence.append(f"first published {age:.0f} days ago")

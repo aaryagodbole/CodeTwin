@@ -54,14 +54,20 @@ def pypi_name(name: str) -> str:
 
 def parse(path: str, text: str) -> list[Dep]:
     """Registry dependencies declared in one manifest. A manifest that does not parse yields none."""
+    return parse_or_none(path, text) or []
+
+
+def parse_or_none(path: str, text: str) -> list[Dep] | None:
+    """Like `parse`, but None for a manifest that does not parse, so the caller can say it was not checked."""
     kind = ecosystem_of(path)
+    text = text.removeprefix("\ufeff")                             # a byte order mark, common on Windows
     try:
         if kind == NPM:
             return _package_json(path, text)
         if kind == PYPI:
             return _pyproject(path, text) if path.lower().endswith(".toml") else _requirements(path, text)
     except (ValueError, TypeError, AttributeError):
-        pass       # a half-written manifest: report nothing rather than guess (tomllib/json errors are ValueErrors)
+        return None       # a half-written manifest: do not guess (tomllib and json errors are ValueErrors)
     return []
 
 
@@ -141,8 +147,8 @@ def _pep508(path: str, requirement: str, line: int) -> Dep | None:
     if not requirement or "@" in requirement or "://" in requirement:
         return None                                                # `name @ url`: not the registry
     m = _REQ_NAME.match(requirement)
-    if m is None:
-        return None
+    if m is None or "/" in requirement or requirement.lower().endswith((".whl", ".zip", ".tar.gz")):
+        return None                                                # a local path or archive
     spec = m[3].strip().strip("()").replace(" ", "")
     return Dep(PYPI, m[1], spec, path, line)
 
@@ -162,21 +168,25 @@ def _pyproject(path: str, text: str) -> list[Dep]:
     data = tomllib.loads(text)
     lines = text.splitlines()
     out: list[Dep] = []
+    # uv: these names come from a workspace, path, git or private index, whatever the requirement says
+    sources = ((data.get("tool") or {}).get("uv") or {}).get("sources") or {}
+    private = {pypi_name(n) for n in sources}
 
-    def requirement_list(items: object) -> None:
+    def requirement_list(items: object, header: str) -> None:
+        start = max(_find_line(lines, header) - 1, 0)
         for item in items if isinstance(items, list) else []:
             if isinstance(item, str):
                 name = _REQ_NAME.match(item.split(";", 1)[0].strip())
-                line = _find_line(lines, rf'["\']{re.escape(name[1])}\b') if name else 0
-                if d := _pep508(path, item, line):
+                line = _find_line(lines, rf'["\']{re.escape(name[1])}(?![\w.-])', start) if name else 0
+                if (d := _pep508(path, item, line)) and pypi_name(d.name) not in private:
                     out.append(d)
 
     project = data.get("project") or {}
-    requirement_list(project.get("dependencies"))
+    requirement_list(project.get("dependencies"), r"^\s*dependencies\s*=")
     for group in (project.get("optional-dependencies") or {}).values():
-        requirement_list(group)
+        requirement_list(group, r"optional-dependencies")
     for group in (data.get("dependency-groups") or {}).values():
-        requirement_list(group)
+        requirement_list(group, r"dependency-groups")
 
     poetry = (data.get("tool") or {}).get("poetry")
     tables = []
@@ -190,11 +200,14 @@ def _pyproject(path: str, text: str) -> list[Dep]:
             if name.lower() == "python":
                 continue
             if isinstance(spec, dict):
-                if any(k in spec for k in ("git", "path", "url")):
+                if any(k in spec for k in ("git", "path", "url", "file", "source")):
                     continue
                 spec = spec.get("version", "")
-            line = _find_line(lines, rf"^\s*{re.escape(name)}\s*=")
-            out.append(Dep(PYPI, name, spec.strip() if isinstance(spec, str) else "", path, line))
+            spec = spec.strip() if isinstance(spec, str) else ""
+            if re.fullmatch(r"\d[\w.!+-]*", spec):
+                spec = f"=={spec}"                                 # Poetry: a bare version is an exact pin
+            line = _find_line(lines, rf"^\s*[\"']?{re.escape(name)}[\"']?\s*=")
+            out.append(Dep(PYPI, name, spec, path, line))
     return out
 
 
@@ -213,7 +226,7 @@ def locked_version(dep: Dep, read: Callable[[str], str | None]) -> str | None:
     for path in dict.fromkeys(str(d / n) for d in (folder, PurePosixPath(".")) for n in names):
         text = read(path)
         try:
-            version = _locked(dep, text) if text else None
+            version = _locked(dep, text, folder.relative_to(PurePosixPath(path).parent)) if text else None
         except (ValueError, TypeError, AttributeError):
             version = None
         if version:
@@ -221,10 +234,13 @@ def locked_version(dep: Dep, read: Callable[[str], str | None]) -> str | None:
     return None
 
 
-def _locked(dep: Dep, text: str) -> str | None:
+def _locked(dep: Dep, text: str, folder: PurePosixPath) -> str | None:
+    """`folder` is the manifest's folder as seen from the lockfile ("." when they are side by side)."""
     if dep.ecosystem == NPM:
         data = json.loads(text)
-        pkg = (data.get("packages") or {}).get(f"node_modules/{dep.name}") \
+        packages = data.get("packages") or {}
+        # A workspace whose version differs from the hoisted one has its own node_modules entry.
+        pkg = packages.get(str(folder / "node_modules" / dep.name)) or packages.get(f"node_modules/{dep.name}") \
             or (data.get("dependencies") or {}).get(dep.name) or {}                       # lockfile v1
         return pkg.get("version")
     for pkg in tomllib.loads(text).get("package", []):

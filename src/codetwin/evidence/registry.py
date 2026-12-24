@@ -12,6 +12,7 @@ from a pull request, so they are checked against the registry's own naming rules
 """
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -71,6 +72,8 @@ def http_get(url: str, timeout: float = 10.0) -> tuple[int, bytes]:
             return r.status, body
     except urllib.error.HTTPError as e:
         return e.code, b""
+    except http.client.HTTPException as e:                       # a truncated or garbled answer; not an OSError
+        raise OSError(f"{type(e).__name__}: {e}") from e
 
 
 def parse_time(value: object) -> datetime | None:
@@ -79,6 +82,15 @@ def parse_time(value: object) -> datetime | None:
     except ValueError:
         return None
     return t if t.tzinfo else None
+
+
+def published(pkg: Package, version: str) -> tuple[str, str | None]:
+    """(the registry's spelling of `version`, when it was published). PyPI treats 2.3 and 2.3.0 as one version."""
+    if version not in pkg.versions and pkg.ecosystem == PYPI:
+        def norm(v: str) -> str:
+            return re.sub(r"(\.0)+$", "", v.lower().removeprefix("v"))
+        version = next((v for v in pkg.versions if norm(v) == norm(version)), version)
+    return version, pkg.versions.get(version)
 
 
 class Registry:

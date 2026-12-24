@@ -1,7 +1,9 @@
 """The dependency guard (#156). No network: `fixtures/registry/recorded.json` holds real npm, PyPI and download
 answers of 23 December 2026, trimmed to the fields the code reads, with maintainer names replaced. Ages are made
 deterministic by moving the clock, not by editing the answers."""
+import http.client
 import json
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -201,3 +203,41 @@ def test_versions() -> None:
     v1 = {"web/package-lock.json": '{"dependencies": {"pkg": {"version": "1.5.0"}}}', **v3}
     assert locked_version(dep("npm", "^1"), v1.get) == "1.5.0"
     assert locked_version(dep("npm", "^1"), {"package-lock.json": "{"}.get) is None
+
+
+def test_private_sources_and_local_files_are_not_registry_packages() -> None:
+    toml = ('[project]\nname = "requests-foo"\ndependencies = ["acme_core", "pytest-cov",\n "pytest"]\n'
+            '[tool.uv.sources]\nacme-core = {workspace = true}\n'
+            '[tool.poetry.dependencies]\nsecret = {version = "1", source = "corp"}\npinned = "1.2.3"\n')
+    got = parse("pyproject.toml", toml)
+    assert [(d.name, d.line) for d in got] == [("pytest-cov", 3), ("pytest", 4), ("pinned", 9)]
+    assert exact_version(got[-1]) == "1.2.3"
+    assert [d.name for d in parse("requirements.txt", "\ufeffa\nlibs/acme\nacme-1.0-py3-none-any.whl\nb\n")] == ["a", "b"]
+    assert parse("package.json", '\ufeff{"dependencies": {"a": "1"}}') != []
+
+
+def test_a_workspace_uses_its_own_locked_version() -> None:
+    lock = {"package-lock.json": json.dumps({"packages": {
+        "node_modules/pkg": {"version": "1.0.0"}, "web/node_modules/pkg": {"version": "2.0.0"}}})}
+    assert locked_version(Dep("npm", "pkg", "^2", "web/package.json", 1), lock.get) == "2.0.0"
+    assert locked_version(Dep("npm", "pkg", "^1", "api/package.json", 1), lock.get) == "1.0.0"
+
+
+def test_a_short_pin_matches_the_release_and_an_unknown_one_is_a_note(toy_repo: Path) -> None:
+    now = "2023-01-09T12:00:00+00:00"                            # iniconfig 2.0.0: 2023-01-07
+    [f] = _review(toy_repo, {"requirements.txt": "iniconfig==2.0\n"}, now).findings
+    assert "2.0.0 was published less than 7 days ago" in f.title
+    review = _review(toy_repo, {"requirements.txt": "iniconfig==9.9\n"})
+    assert review.findings == [] and "iniconfig 9.9" in review.notes[0]
+
+
+def test_a_manifest_that_does_not_parse_is_a_note(toy_repo: Path) -> None:
+    assert "do not parse: package.json" in _review(toy_repo, {"package.json": "{"}).notes[0]
+
+
+def test_a_truncated_answer_is_unverified(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*args, **kwargs):
+        raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", broken)
+    assert Registry().lookup("npm", "express").state == UNVERIFIED
