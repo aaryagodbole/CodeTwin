@@ -52,7 +52,8 @@ def test_the_base_run_is_read_only_when_a_caller_needs_it(toy_repo: Path, monkey
         monkeypatch.setattr(eng.store, "get_run", lambda sha: loads.append(sha) or real(sha))
         ch = eng.change()
         assert ch.base == eng.recorded_base() and loads == []
-        assert ch.prev is not None and ch.prev is ch.prev and loads == [ch.base]
+        first = ch.prev
+        assert first is not None and ch.prev is first and loads == [ch.base]     # the second use loads nothing
         with pytest.raises(RuntimeError, match="no recorded run for"):
             eng.change("0" * 40)
         assert eng.change("0" * 40, require_run=False).prev is None
