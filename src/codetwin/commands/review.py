@@ -221,7 +221,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         if diff_base else ""
     ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
                         options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
-                                 "history_rev": diff_base},
+                                 "history_rev": diff_base, "head_rev": diff_head},
                         commentable=commentable(patch))
     return run_review(ctx, select_analyzers(only, skip)), ctx
 
