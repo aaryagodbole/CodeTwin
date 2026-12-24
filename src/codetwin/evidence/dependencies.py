@@ -168,9 +168,8 @@ def _pyproject(path: str, text: str) -> list[Dep]:
     data = tomllib.loads(text)
     lines = text.splitlines()
     out: list[Dep] = []
-    # uv: these names come from a workspace, path, git or private index, whatever the requirement says
-    sources = ((data.get("tool") or {}).get("uv") or {}).get("sources") or {}
-    private = {pypi_name(n) for n in sources}
+    # Names with a workspace, path, git or private-index source (uv, Poetry), whichever table also lists them
+    private = {pypi_name(n) for n in ((data.get("tool") or {}).get("uv") or {}).get("sources") or {}}
 
     def requirement_list(items: object, header: str) -> None:
         start = max(_find_line(lines, header) - 1, 0)
@@ -178,7 +177,7 @@ def _pyproject(path: str, text: str) -> list[Dep]:
             if isinstance(item, str):
                 name = _REQ_NAME.match(item.split(";", 1)[0].strip())
                 line = _find_line(lines, rf'["\']{re.escape(name[1])}(?![\w.-])', start) if name else 0
-                if (d := _pep508(path, item, line)) and pypi_name(d.name) not in private:
+                if d := _pep508(path, item, line):
                     out.append(d)
 
     project = data.get("project") or {}
@@ -201,6 +200,7 @@ def _pyproject(path: str, text: str) -> list[Dep]:
                 continue
             if isinstance(spec, dict):
                 if any(k in spec for k in ("git", "path", "url", "file", "source")):
+                    private.add(pypi_name(name))
                     continue
                 spec = spec.get("version", "")
             spec = spec.strip() if isinstance(spec, str) else ""
@@ -208,7 +208,7 @@ def _pyproject(path: str, text: str) -> list[Dep]:
                 spec = f"=={spec}"                                 # Poetry: a bare version is an exact pin
             line = _find_line(lines, rf"^\s*[\"']?{re.escape(name)}[\"']?\s*=")
             out.append(Dep(PYPI, name, spec, path, line))
-    return out
+    return [d for d in out if pypi_name(d.name) not in private]
 
 
 def exact_version(dep: Dep) -> str | None:
@@ -218,23 +218,25 @@ def exact_version(dep: Dep) -> str | None:
     return m[1] if m else None
 
 
-def locked_version(dep: Dep, read: Callable[[str], str | None]) -> str | None:
-    """The version a lockfile resolves `dep` to: package-lock.json, poetry.lock or uv.lock, next to the manifest
-    or in the repository root (workspaces). `read` returns the text of a repository path, or None."""
+def locked_versions(dep: Dep, read: Callable[[str], str | None]) -> list[str]:
+    """The versions a lockfile resolves `dep` to: package-lock.json, poetry.lock or uv.lock, next to the manifest
+    or in the nearest parent folder (workspaces). Several when a Python lockfile holds one per environment.
+    `read` returns the text of a repository path, or None."""
     names = ("package-lock.json",) if dep.ecosystem == NPM else ("poetry.lock", "uv.lock")
     folder = PurePosixPath(dep.path).parent
-    for path in dict.fromkeys(str(d / n) for d in (folder, PurePosixPath(".")) for n in names):
-        text = read(path)
-        try:
-            version = _locked(dep, text, folder.relative_to(PurePosixPath(path).parent)) if text else None
-        except (ValueError, TypeError, AttributeError):
-            version = None
-        if version:
-            return version
-    return None
+    for parent in (folder, *folder.parents):
+        for name in names:
+            text = read(str(parent / name))
+            try:
+                found = _locked(dep, text, folder.relative_to(parent)) if text else []
+            except (ValueError, TypeError, AttributeError):
+                found = []                                         # a damaged lockfile resolves nothing
+            if versions := [v for v in found if isinstance(v, str) and v]:
+                return list(dict.fromkeys(versions))
+    return []
 
 
-def _locked(dep: Dep, text: str, folder: PurePosixPath) -> str | None:
+def _locked(dep: Dep, text: str, folder: PurePosixPath) -> list[object]:
     """`folder` is the manifest's folder as seen from the lockfile ("." when they are side by side)."""
     if dep.ecosystem == NPM:
         data = json.loads(text)
@@ -242,8 +244,6 @@ def _locked(dep: Dep, text: str, folder: PurePosixPath) -> str | None:
         # A workspace whose version differs from the hoisted one has its own node_modules entry.
         pkg = packages.get(str(folder / "node_modules" / dep.name)) or packages.get(f"node_modules/{dep.name}") \
             or (data.get("dependencies") or {}).get(dep.name) or {}                       # lockfile v1
-        return pkg.get("version")
-    for pkg in tomllib.loads(text).get("package", []):
-        if pypi_name(pkg.get("name", "")) == pypi_name(dep.name):
-            return pkg.get("version")
-    return None
+        return [pkg.get("version")]
+    return [pkg.get("version") for pkg in tomllib.loads(text).get("package", [])
+            if pypi_name(pkg.get("name", "")) == pypi_name(dep.name)]

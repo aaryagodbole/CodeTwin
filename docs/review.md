@@ -121,11 +121,13 @@ ignore = ["@acme/*", "acme-*"]    # private packages: never sent to a public reg
 
 With `registry = true`, the names of **added** packages (nothing else) go to registry.npmjs.org, api.npmjs.org,
 pypi.org and pypistats.org. Put private package names in `ignore` first. `CODETWIN_OFFLINE=1` switches lookups off.
-Answers are cached in `.codetwin/registry-cache.json` for a day, "not found" for an hour.
+In a pull request the settings are read from the base commit, so a pull request cannot switch lookups on or add to
+`ignore` itself. Answers are cached in `~/.cache/codetwin/registry.json` (or under `$XDG_CACHE_HOME`) for a day, "not
+found" for an hour.
 
-- Only a 404 from the registry counts as missing. A timeout, 429 or 5xx is a line in the review's notes.
+- Only a 404 from the registry, or npm listing the package as unpublished, counts as missing. A timeout, 429 or 5xx is a line in the review's notes.
 - The version that is age-checked is the exact one in the manifest, else the lockfile's (`package-lock.json`,
-  `poetry.lock`, `uv.lock`), else the latest; the finding says which.
+  `poetry.lock`, `uv.lock`; the newest if it locks several), else the latest; the finding says which.
 - A look-alike is reported only when the package is under 90 days old or has under 1,000 downloads a week. Names are
   compared with a short built-in list (`src/codetwin/evidence/popular_packages.py`), so look-alikes of other packages
   are not found.

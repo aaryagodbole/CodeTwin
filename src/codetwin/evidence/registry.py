@@ -3,8 +3,8 @@
 A lookup ends in one of three states, because "the registry did not say" must never read as "does not exist":
 
 - ``present``: the registry answered with the package;
-- ``missing``: the registry itself answered 404 (never published, or removed by its publisher);
-- ``unverified``: anything else (no network, timeout, 429, 5xx, a redirect, an answer that does not parse).
+- ``missing``: the registry itself says so: a 404, or npm's record of a package that was unpublished;
+- ``unverified``: anything else (no network, timeout, 429, 5xx, a redirect, a malformed answer).
 
 Only the package name leaves the machine. Lookups happen only when the caller asks for them (off by default, see
 `review/analyzers/dependency_guard.py`), go to a fixed list of hosts over HTTPS and follow no redirects. Names come
@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import re
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -50,7 +52,7 @@ class Package:
     deprecated: list[str] = field(default_factory=list)          # versions deprecated (npm) or yanked (PyPI)
     maintainers: int | None = None                               # npm only; PyPI's JSON has no such list
     downloads: int | None = None                                 # last week; None = not known
-    note: str = ""                                               # why it is unverified
+    note: str = ""                                               # why it is unverified, or how the registry said "missing"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -93,10 +95,19 @@ def published(pkg: Package, version: str) -> tuple[str, str | None]:
     return version, pkg.versions.get(version)
 
 
+def default_cache() -> Path | None:
+    """The cache lives in the user's own cache folder, never in the checkout: a pull request could commit a cache
+    file that answers for the registry, or a symlink that sends the write somewhere else."""
+    try:
+        return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "codetwin" / "registry.json"
+    except RuntimeError:                                         # no home folder: work without a cache
+        return None
+
+
 class Registry:
     """Lookups with a small on-disk cache. `fetch` and `clock` are replaceable, so tests need no network."""
 
-    def __init__(self, cache: Path | None = None, fetch: Fetch = http_get, clock: Callable[[], float] = time.time):
+    def __init__(self, cache: Path | None = None, fetch: Fetch = http_get, clock: Callable[[], float] = time.time) -> None:
         self._path, self._fetch, self._clock = cache, fetch, clock
         self._entries: dict[str, dict] = {}
         self._dirty = False
@@ -119,22 +130,23 @@ class Registry:
             pkg = self._npm(name) if ecosystem == NPM else self._pypi(name)
         except (OSError, ValueError, TypeError, AttributeError) as e:
             return Package(ecosystem, name, UNVERIFIED, note=f"{type(e).__name__}: {e}"[:200])
-        if pkg.state != UNVERIFIED:
+        # Without download numbers the answer is incomplete: ask again next time instead of keeping it for a day.
+        if pkg.state == MISSING or (pkg.state == PRESENT and pkg.downloads is not None):
             self._entries[key] = {"at": self._clock(), "package": asdict(pkg)}
             self._dirty = True
         return pkg
 
     def save(self) -> None:
-        """Write the cache if a lookup added to it. A read-only checkout is not an error."""
+        """Write the cache if a lookup added to it. A read-only folder is not an error."""
         if self._path is None or not self._dirty:
             return
         now = self._clock()
         keep = {k: e for k, e in self._entries.items() if self._fresh(e, now)}
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self._path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"schema": 1, "entries": keep}), encoding="utf-8")
-            tmp.replace(self._path)
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=self._path.parent, delete=False) as tmp:
+                json.dump({"schema": 1, "entries": keep}, tmp)   # an own file: two reviews can save at once
+            os.replace(tmp.name, self._path)
         except OSError:
             pass       # the cache only saves lookups; without it the next review asks the registry again
 
@@ -168,11 +180,14 @@ class Registry:
         if status != 200 or not isinstance(doc, dict):
             return Package(NPM, name, UNVERIFIED, note=f"registry answered HTTP {status}")
         times = doc.get("time") or {}
-        if "unpublished" in times:                               # npm keeps a stub for a package that was removed
-            return Package(NPM, name, MISSING)
+        if "unpublished" in times:
+            return Package(NPM, name, MISSING, note="npm lists it as unpublished")
+        latest = (doc.get("dist-tags") or {}).get("latest")
+        if not isinstance(latest, str):
+            return Package(NPM, name, UNVERIFIED, note="the registry's answer has no latest version")
         versions = doc.get("versions") or {}
         return Package(
-            NPM, name, PRESENT, created=times.get("created"), latest=(doc.get("dist-tags") or {}).get("latest"),
+            NPM, name, PRESENT, created=times.get("created"), latest=latest,
             versions={v: t for v, t in times.items() if v not in ("created", "modified") and isinstance(t, str)},
             deprecated=[v for v, d in versions.items() if isinstance(d, dict) and d.get("deprecated")],
             maintainers=len(doc["maintainers"]) if isinstance(doc.get("maintainers"), list) else None,
@@ -184,6 +199,9 @@ class Registry:
             return Package(PYPI, name, MISSING)
         if status != 200 or not isinstance(doc, dict):
             return Package(PYPI, name, UNVERIFIED, note=f"registry answered HTTP {status}")
+        latest = (doc.get("info") or {}).get("version")
+        if not isinstance(latest, str):
+            return Package(PYPI, name, UNVERIFIED, note="the registry's answer has no latest version")
         versions: dict[str, str] = {}
         yanked = []
         for version, files in (doc.get("releases") or {}).items():
@@ -194,7 +212,7 @@ class Registry:
                     yanked.append(version)
         return Package(                                          # PyPI has no "created": the first upload is it
             PYPI, name, PRESENT, created=min(versions.values(), default=None),
-            latest=(doc.get("info") or {}).get("version"), versions=versions, deprecated=yanked,
+            latest=latest, versions=versions, deprecated=yanked,
             downloads=self._downloads(f"https://pypistats.org/api/packages/{name}/recent", ("data", "last_week")))
 
     def _downloads(self, url: str, keys: tuple[str, ...]) -> int | None:

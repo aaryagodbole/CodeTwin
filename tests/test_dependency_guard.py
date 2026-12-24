@@ -11,8 +11,17 @@ from types import SimpleNamespace
 import pytest
 from conftest import sh
 
-from codetwin.evidence.dependencies import Dep, added, exact_version, locked_version, parse
-from codetwin.evidence.registry import MISSING, PRESENT, UNVERIFIED, Registry, http_get, one_edit_apart, similar_popular
+from codetwin.evidence.dependencies import Dep, added, exact_version, locked_versions, parse
+from codetwin.evidence.registry import (
+    MISSING,
+    PRESENT,
+    UNVERIFIED,
+    Registry,
+    default_cache,
+    http_get,
+    one_edit_apart,
+    similar_popular,
+)
 from codetwin.review import ReviewContext, run, select_analyzers
 
 RECORDED = json.loads((Path(__file__).parent / "fixtures" / "registry" / "recorded.json").read_text())
@@ -42,6 +51,16 @@ class Net:
 
 def _at(iso: str) -> float:
     return datetime.fromisoformat(iso).timestamp()
+
+
+@pytest.fixture(autouse=True)
+def _online(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CODETWIN_OFFLINE", raising=False)        # the developer's shell must not decide
+
+
+def _clean(review) -> bool:
+    """No finding, and no note either: a crashed analyzer has no findings but leaves a note."""
+    return review.findings == [] and review.notes == []
 
 
 def _review(repo: Path, files: dict[str, str], now: str = RECORDED_AT, net: Net | None = None, **settings):
@@ -79,15 +98,15 @@ def test_a_version_published_three_days_ago(toy_repo: Path) -> None:
     [f] = _review(toy_repo, {"requirements.txt": "iniconfig>=2\n"}, now).findings
     assert f.severity == "low" and f.title == "`iniconfig` 2.3.1 was published less than 7 days ago"
     assert "version 2.3.1 (the latest; the manifest gives no exact version) published 3 days ago" in f.evidence
-    assert _review(toy_repo, {"requirements.txt": "iniconfig==2.0.0\n"}, now).findings == []       # an old version
-    assert _review(toy_repo, {"requirements.txt": "iniconfig>=2\n"}, now, min_age_days=2).findings == []
+    assert _clean(_review(toy_repo, {"requirements.txt": "iniconfig==2.0.0\n"}, now))       # an old version
+    assert _clean(_review(toy_repo, {"requirements.txt": "iniconfig>=2\n"}, now, min_age_days=2))
 
 
 def test_a_range_is_resolved_with_the_lockfile(toy_repo: Path) -> None:
     now = "2026-10-09T23:00:00+00:00"
     files = {"pyproject.toml": '[project]\nname = "x"\ndependencies = [\n  "iniconfig>=2",\n]\n',
              "uv.lock": '[[package]]\nname = "iniconfig"\nversion = "2.0.0"\n'}
-    assert _review(toy_repo, files, now).findings == []
+    assert _clean(_review(toy_repo, files, now))
 
 
 def test_a_package_first_published_three_days_ago(toy_repo: Path) -> None:
@@ -98,7 +117,7 @@ def test_a_package_first_published_three_days_ago(toy_repo: Path) -> None:
 def test_a_look_alike_is_reported_only_while_young_or_rarely_used(toy_repo: Path) -> None:
     [f] = _review(toy_repo, _npm(expres="0.0.1"), "2012-10-20T04:00:00+00:00").findings
     assert f.title == "`expres` looks like `express`"
-    assert _review(toy_repo, _npm(expres="0.0.5")).findings == []             # 14 years old, 5,404 downloads a week
+    assert _clean(_review(toy_repo, _npm(expres="0.0.5")))             # 14 years old, 5,404 downloads a week
 
 
 def test_a_name_npm_seized_is_reported(toy_repo: Path) -> None:
@@ -115,8 +134,8 @@ def test_a_failed_lookup_is_a_note_never_missing(toy_repo: Path, status: int) ->
 def test_nothing_is_sent_when_off_offline_or_ignored(toy_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     files, net = {"requirements.txt": "reqeusts\n"}, Net()
     assert "lookups are off" in _review(toy_repo, files, net=net, registry=False).notes[0]
-    assert _review(toy_repo, files, net=net, ignore=["req*"]).findings == []
-    assert _review(toy_repo, {"requirements.txt": "Acme_utils\n"}, net=net, ignore="acme-*").findings == []
+    assert _clean(_review(toy_repo, files, net=net, ignore=["req*"]))
+    assert _clean(_review(toy_repo, {"requirements.txt": "Acme_utils\n"}, net=net, ignore="acme-*"))
     monkeypatch.setenv("CODETWIN_OFFLINE", "1")
     assert "lookups are off" in _review(toy_repo, files, net=net).notes[0]
     assert net.urls == []
@@ -128,7 +147,7 @@ def test_only_added_names_are_looked_up(toy_repo: Path) -> None:
     sh(toy_repo, "git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "deps")
     net = Net()
     moved = {"requirements.txt": "", "pyproject.toml": '[project]\ndependencies = ["Reqeusts==2"]\n'}
-    assert _review(toy_repo, moved, net=net).findings == [] and net.urls == []
+    assert _clean(_review(toy_repo, moved, net=net)) and net.urls == []
 
 
 def test_the_cache_answers_again_and_expires(tmp_path: Path) -> None:
@@ -199,10 +218,10 @@ def test_versions() -> None:
     assert exact_version(dep("npm", "1.2.3")) == "1.2.3" and exact_version(dep("npm", "^1.2.3")) is None
     assert exact_version(dep("pypi", "==1.2")) == "1.2" and exact_version(dep("pypi", "==1.*")) is None
     v3 = {"package-lock.json": '{"packages": {"node_modules/pkg": {"version": "1.4.0"}}}'}
-    assert locked_version(dep("npm", "^1"), v3.get) == "1.4.0"                # the workspace root's lockfile
+    assert locked_versions(dep("npm", "^1"), v3.get) == ["1.4.0"]                # the workspace root's lockfile
     v1 = {"web/package-lock.json": '{"dependencies": {"pkg": {"version": "1.5.0"}}}', **v3}
-    assert locked_version(dep("npm", "^1"), v1.get) == "1.5.0"
-    assert locked_version(dep("npm", "^1"), {"package-lock.json": "{"}.get) is None
+    assert locked_versions(dep("npm", "^1"), v1.get) == ["1.5.0"]
+    assert locked_versions(dep("npm", "^1"), {"package-lock.json": "{"}.get) == []
 
 
 def test_private_sources_and_local_files_are_not_registry_packages() -> None:
@@ -219,8 +238,8 @@ def test_private_sources_and_local_files_are_not_registry_packages() -> None:
 def test_a_workspace_uses_its_own_locked_version() -> None:
     lock = {"package-lock.json": json.dumps({"packages": {
         "node_modules/pkg": {"version": "1.0.0"}, "web/node_modules/pkg": {"version": "2.0.0"}}})}
-    assert locked_version(Dep("npm", "pkg", "^2", "web/package.json", 1), lock.get) == "2.0.0"
-    assert locked_version(Dep("npm", "pkg", "^1", "api/package.json", 1), lock.get) == "1.0.0"
+    assert locked_versions(Dep("npm", "pkg", "^2", "web/package.json", 1), lock.get) == ["2.0.0"]
+    assert locked_versions(Dep("npm", "pkg", "^1", "api/package.json", 1), lock.get) == ["1.0.0"]
 
 
 def test_a_short_pin_matches_the_release_and_an_unknown_one_is_a_note(toy_repo: Path) -> None:
@@ -241,3 +260,95 @@ def test_a_truncated_answer_is_unverified(monkeypatch: pytest.MonkeyPatch) -> No
 
     monkeypatch.setattr(urllib.request.OpenerDirector, "open", broken)
     assert Registry().lookup("npm", "express").state == UNVERIFIED
+
+
+def _doc(eco: str, **changes) -> Net:
+    """The recorded normal package with some fields of the answer replaced."""
+    name = {"npm": "express", "pypi": "iniconfig"}[eco]
+    net, recorded = Net(), RECORDED[f"{eco}:{name}"]["package"][1]
+
+    def fetch(url: str) -> tuple[int, bytes]:
+        if "/last-week/" in url or "pypistats" in url:
+            return net(url)
+        return 200, json.dumps({**recorded, **changes}).encode()
+
+    return fetch                                                  # type: ignore[return-value]
+
+
+def test_a_poetry_source_covers_the_pep_621_entry() -> None:
+    toml = ('[project]\ndependencies = ["acme-core>=1", "b"]\n'
+            '[tool.poetry.dependencies]\nAcme_Core = {source = "corp"}\n')
+    assert [d.name for d in parse("pyproject.toml", toml)] == ["b"]
+
+
+def test_lockfiles_in_parent_folders_and_malformed_versions() -> None:
+    dep = Dep("npm", "pkg", "^1", "web/packages/ui/package.json", 1)
+    lock = {"web/package-lock.json": '{"packages": {"packages/ui/node_modules/pkg": {"version": "1.5.0"}}}',
+            "package-lock.json": '{"packages": {"node_modules/pkg": {"version": "1.0.0"}}}'}
+    assert locked_versions(dep, lock.get) == ["1.5.0"]
+    bad = {"package-lock.json": '{"packages": {"node_modules/pkg": {"version": ["1.2.3"]}}}',
+           "uv.lock": '[[package]]\nname = "pkg"\nversion = 3\n'}
+    assert locked_versions(dep, bad.get) == [] and locked_versions(Dep("pypi", "pkg", "", "p.toml", 1), bad.get) == []
+
+
+def test_the_newest_of_several_locked_versions_counts(toy_repo: Path) -> None:
+    lock = "".join(f'[[package]]\nname = "iniconfig"\nversion = "{v}"\n' for v in ("2.0.0", "2.3.1"))
+    review = _review(toy_repo, {"requirements.txt": "iniconfig>=2\n", "uv.lock": lock}, "2026-10-09T23:00:00+00:00")
+    assert [f.title for f in review.findings] == ["`iniconfig` 2.3.1 was published less than 7 days ago"]
+
+
+def test_malformed_and_unpublished_answers(toy_repo: Path) -> None:
+    for eco, bad in (("npm", {"dist-tags": {"latest": 5}}), ("pypi", {"info": {"version": ["1"]}})):
+        name = "express" if eco == "npm" else "iniconfig"
+        assert Registry(fetch=_doc(eco, **bad)).lookup(eco, name).state == UNVERIFIED
+    [f] = _review(toy_repo, _npm(express="^4"), net=_doc("npm", time={"unpublished": {}})).findings
+    assert f.evidence == ["npm lists it as unpublished"]
+
+
+def test_a_latest_version_without_a_publish_time_is_a_note(toy_repo: Path) -> None:
+    review = _review(toy_repo, {"requirements.txt": "iniconfig\n"}, net=_doc("pypi", info={"version": "99.0"}))
+    assert review.findings == [] and "no publish time for iniconfig 99.0" in review.notes[0]
+
+
+def test_missing_download_numbers_are_a_note_and_not_cached(toy_repo: Path, tmp_path: Path) -> None:
+    net = Net()
+
+    def no_stats(url: str) -> tuple[int, bytes]:
+        return (503, b"") if "/last-week/" in url else net(url)
+
+    review = _review(toy_repo, _npm(expres="0.0.5"), net=no_stats)              # type: ignore[arg-type]
+    assert review.findings == [] and "expres is one typo away from express" in review.notes[0]
+    cache = tmp_path / "cache.json"
+    reg = Registry(cache, no_stats)
+    assert reg.lookup("npm", "expres").downloads is None
+    reg.save()
+    assert Registry(cache, net).lookup("npm", "expres").downloads == 5404
+
+
+def test_a_pull_request_cannot_change_its_own_settings(toy_repo: Path) -> None:
+    """With a head commit (a pull request) the settings come from the base commit."""
+    def commit(files: dict[str, str]) -> None:
+        for name, text in files.items():
+            (toy_repo / name).write_text(text)
+        sh(toy_repo, "git", "add", "-A")
+        sh(toy_repo, "git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "c")
+
+    def review(net: Net):
+        cfg = SimpleNamespace(section=lambda _: {"dependencies": {"registry": True, "ignore": ["*"]}}, alpha=0.1)
+        ctx = ReviewContext(root=toy_repo, decision={}, changed={}, cfg=cfg, options={
+            "history_rev": "HEAD~1", "head_rev": "HEAD", "registry": Registry(fetch=net)})
+        return run(ctx, select_analyzers(["dependency_guard"]))
+
+    commit({"requirements.txt": "reqeusts\n", ".codetwin.toml": "[review.dependencies]\nregistry = true\n"})
+    net = Net()
+    assert "lookups are off" in review(net).notes[0] and net.urls == []         # switched on only by the change
+    commit({"requirements.txt": "", "dev-requirements.txt": "",
+            ".codetwin.toml": "[review.dependencies]\nregistry = true\n"})
+    commit({"requirements.txt": "reqeusts\n",
+            ".codetwin.toml": '[review.dependencies]\nregistry = true\nignore = ["*"]\n'})
+    assert [f.rule for f in review(Net()).findings] == ["CT009"]                # hidden only by the change
+
+
+def test_the_cache_is_outside_the_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    assert default_cache() == tmp_path / "codetwin" / "registry.json"

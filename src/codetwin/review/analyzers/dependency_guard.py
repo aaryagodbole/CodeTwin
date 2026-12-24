@@ -2,20 +2,33 @@
 
 Off until `[review.dependencies] registry = true`, because a lookup sends the package name to npm or PyPI and
 CodeTwin sends nothing anywhere by default. `CODETWIN_OFFLINE=1` switches it off again without editing the file.
-Names matching `ignore` (private packages) are never sent. Findings are at most medium: this check never blocks.
+In a pull request these settings are read from the base commit, so the pull request cannot switch lookups on or
+hide a package itself. Names matching `ignore` (private packages) are never sent. Findings are at most medium: this check never blocks.
 A package the registry gave no clear answer for is named in the review's notes, never reported as missing.
 """
 from __future__ import annotations
 
 import os
 import time
+import tomllib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from fnmatch import fnmatchcase
 
+from ...config import CONFIG_FILE
 from ...evidence import dependencies as deps
-from ...evidence.registry import MISSING, PRESENT, UNVERIFIED, Package, Registry, parse_time, published, similar_popular
+from ...evidence.registry import (
+    MISSING,
+    PRESENT,
+    UNVERIFIED,
+    Package,
+    Registry,
+    default_cache,
+    parse_time,
+    published,
+    similar_popular,
+)
 from ..context import ReviewContext
 from ..model import Finding, Severity
 
@@ -38,7 +51,7 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
     added = deps.added(before, after)
     if not added:
         return []
-    cfg = _settings(ctx)
+    cfg = _settings(ctx, base if head else None)
     if cfg.get("registry") is not True or os.environ.get("CODETWIN_OFFLINE", "").lower() in ("1", "true", "yes"):
         ctx.notes.append(f"{len(added)} added dependencies were not checked: registry lookups are off "
                          "([review.dependencies] registry)")
@@ -48,7 +61,7 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
         ctx.notes.append(f"only the first {MAX_LOOKUPS} of {len(added)} added dependencies were checked")
         added = added[:MAX_LOOKUPS]
 
-    registry = ctx.options.get("registry") or Registry(ctx.root / ".codetwin" / "registry-cache.json")
+    registry = ctx.options.get("registry") or Registry(default_cache())
     clock: Callable[[], float] = ctx.options.get("clock", time.time)
     now = datetime.fromtimestamp(clock(), UTC)
     min_age = float(cfg.get("min_age_days", NEW_DAYS))
@@ -62,16 +75,30 @@ def analyze(ctx: ReviewContext) -> list[Finding]:
                          f"not checked: {', '.join(unverified[:10])}")
     out = []
     for dep, pkg in zip(added, packages, strict=True):
-        locked = deps.exact_version(dep) or deps.locked_version(dep, lambda p: deps.read_at(ctx.root, head, p))
-        if locked and pkg.state == PRESENT and published(pkg, locked)[1] is None:
-            ctx.notes.append(f"the registry lists no publish time for {dep.name} {locked}: its age was not checked")
-        if f := _judge(dep, pkg, locked, now, min_age):
+        exact = deps.exact_version(dep)
+        locked = [exact] if exact else deps.locked_versions(dep, lambda p: deps.read_at(ctx.root, head, p))
+        if pkg.state == PRESENT:
+            for v in locked or [str(pkg.latest)]:
+                if _days(published(pkg, v)[1], now) is None:
+                    ctx.notes.append(f"the registry lists no publish time for {dep.name} {v}: its age was not checked")
+        f = _judge(dep, pkg, locked, now, min_age)
+        if f:
             out.append(f)
+        elif pkg.state == PRESENT and pkg.downloads is None and (alike := similar_popular(dep.ecosystem, dep.name)):
+            ctx.notes.append(f"{dep.name} is one typo away from {alike[0]}, and its download count is not available: "
+                             "check the name")
     return out
 
 
-def _settings(ctx: ReviewContext) -> dict:
-    review = ctx.cfg.section("review") if ctx.cfg is not None else {}
+def _settings(ctx: ReviewContext, base: str | None) -> dict:
+    """`[review.dependencies]`, from the commit `base` if given, else from the configuration in use."""
+    if base:
+        try:
+            review = tomllib.loads(deps.read_at(ctx.root, base, CONFIG_FILE) or "").get("review")
+        except tomllib.TOMLDecodeError:
+            review = None
+    else:
+        review = ctx.cfg.section("review") if ctx.cfg is not None else None
     cfg = review.get("dependencies") if isinstance(review, dict) else None
     return cfg if isinstance(cfg, dict) else {}
 
@@ -87,8 +114,9 @@ def _days(published: str | None, now: datetime) -> float | None:
     return (now - t).total_seconds() / 86400 if t else None
 
 
-def _judge(dep: deps.Dep, pkg: Package, locked: str | None, now: datetime, min_age: float) -> Finding | None:
-    """The one finding for an added package, worst problem first, or None."""
+def _judge(dep: deps.Dep, pkg: Package, locked: list[str], now: datetime, min_age: float) -> Finding | None:
+    """The one finding for an added package, worst problem first, or None. Of several locked versions (one per
+    environment) the most recently published counts."""
     where = "npm" if dep.ecosystem == deps.NPM else "PyPI"
     similar = similar_popular(dep.ecosystem, dep.name)
     alike = f"the name is one typo away from {', '.join(f'`{s}`' for s in similar)}"
@@ -104,12 +132,13 @@ def _judge(dep: deps.Dep, pkg: Package, locked: str | None, now: datetime, min_a
             Severity.MEDIUM, f"`{dep.name}` is not on {where}",
             "The registry has no package with this name. It may be an invented name, a typo, a package its publisher "
             "removed, or a private package. Anyone can register a free name and have it installed here.",
-            [f"{where} answered 404 for `{dep.name}`"] + ([alike] if similar else []),
+            [pkg.note or f"{where} answered 404 for `{dep.name}`"] + ([alike] if similar else []),
             (f"Did you mean `{similar[0]}`? " if similar else "")
             + "Fix the name, or add a private package to `ignore` in [review.dependencies].")
 
     age = _days(pkg.created, now)
-    version, version_time = published(pkg, locked or pkg.latest or "")
+    candidates = [published(pkg, v) for v in locked or [str(pkg.latest)]]
+    version, version_time = min(candidates, key=lambda c: a if (a := _days(c[1], now)) is not None else float("inf"))
     version_age = _days(version_time, now)
     evidence = []
     if age is not None:
