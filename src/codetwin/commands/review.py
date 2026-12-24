@@ -75,6 +75,9 @@ def check_decision_base(decision: dict, base: str | None, user: str) -> dict:
 
 def check_decision_files(eng: Engine, saved: dict, diff: dict) -> None:
     """Refuse a decision whose changed source files differ from `diff`, the change against its base now."""
+    if "files" in saved and not isinstance(saved["files"], dict):
+        raise SystemExit("--decision has a malformed `extras.changed_files.files` (expected an object of file to "
+                         "changed-line count); run `codetwin select --json` again")
     if isinstance(saved.get("files"), dict):
         now = {f: len(d.new) for f, d in diff.items() if eng.is_source(f)}
         if now != saved["files"]:
@@ -131,7 +134,8 @@ def commentable(patch: str) -> dict[str, set[int]]:
 
 
 def _pull_request_base(root: Path) -> str | None:
-    """The base commit of the pull request in a GitHub `pull_request` workflow, if it is in the local history."""
+    """Where the branch left the pull request's base in a GitHub `pull_request` workflow (`git merge-base base
+    HEAD`), if the base commit is in the local history and shares it with HEAD."""
     import os
 
     from ..evidence.diff import git
@@ -148,10 +152,9 @@ def _pull_request_base(root: Path) -> str | None:
         return None
     # The commit must be here and share history with HEAD (a shallow checkout may have one without the other).
     try:
-        git(root, "merge-base", sha, "HEAD")
+        return git(root, "merge-base", sha, "HEAD").strip() or None
     except RuntimeError:
         return None
-    return sha
 
 
 def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | None]:
@@ -161,15 +164,8 @@ def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | Non
     base older than the PR's base (a cached store) does not bring in lines the PR did not change, and files a CI
     step changed in the working tree are not commentable lines of the PR. Elsewhere it is the recorded base up to
     the working tree (head None). Covering tests still come from the recorded run."""
-    from ..evidence.diff import git
-
-    pr = _pull_request_base(root)
-    if pr is None:
-        return recorded, None
-    try:
-        return git(root, "merge-base", pr, "HEAD").strip(), "HEAD"
-    except RuntimeError:
-        return recorded, None
+    merge_base = _pull_request_base(root)
+    return (recorded, None) if merge_base is None else (merge_base, "HEAD")
 
 
 def review_change(eng: Engine, base: str | None = None, decision: dict | None = None, use_llm: bool = False,
@@ -218,7 +214,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         if diff_base else ""
     ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
                         options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
-                                 "history_rev": diff_base},
+                                 "history_rev": diff_base, "head_rev": diff_head},
                         commentable=commentable(patch))
     return run_review(ctx, select_analyzers(only, skip)), ctx
 
