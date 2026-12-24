@@ -7,6 +7,7 @@ export interface Decision {
   schema: number;
   decision: "proceed" | "abstain";
   residual_risk: number;
+  risk_before?: number | null; // risk of the first selection (0.3+); null in decisions stored before it
   threshold: number | null;
   mode: string;
   selected: string[];

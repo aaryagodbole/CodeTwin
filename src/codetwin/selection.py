@@ -115,10 +115,13 @@ def choose(rows: dict[str, dict], scores: dict[str, float], state: CalibrationSt
     if blind:
         # Unknown is not "no dependency": without coverage for these files' tests, the risk of skipping a test
         # cannot be estimated. Run everything and say why.
+        already_all = d.selected == set(rows)       # decide() abstained to every test (fallback = "full")
         d.decision, d.selected = "abstain", set(rows)
         d.residual_risk = residual_risk(scores, d.selected, recal)   # the risk of what now runs (E2)
-        # decide()'s sentence describes a selection that does not run: keep it and add the risk of what runs.
-        d.reasons[risk_at] += f"; running every test instead (estimated residual risk {d.residual_risk:.1%})"
+        # decide()'s sentence describes a selection that does not run: keep it and add the risk of what runs. When
+        # decide() already chose every test, its sentence describes what runs, and repeating it would name it twice.
+        if not already_all:
+            d.reasons[risk_at] += f"; running every test instead (estimated residual risk {d.residual_risk:.1%})"
         for why in sorted(set(blind.values())):
             fs = sorted(f for f, w in blind.items() if w == why)
             d.reasons.append(f"{why} for {', '.join(fs[:5])}{' and others' if len(fs) > 5 else ''}: "
