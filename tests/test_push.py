@@ -734,3 +734,132 @@ def test_a_body_prefixed_location_is_understood_too(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(push, "send", fake_send)
     assert push.send_compatible("https://cloud.example", {"decision": {"alpha_t": 0.1}}, "tok")[1] == \
         ["decision.alpha_t"]
+
+
+def test_each_job_of_a_workflow_run_names_itself(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Two jobs (or matrix legs) of one run send different `run.job`, so the cloud stores both (#79)."""
+    decision = _decide(toy_repo, capsys)
+    env = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": "c" * 40, "GITHUB_RUN_ID": "777", "GITHUB_RUN_ATTEMPT": "1",
+           "GITHUB_REPOSITORY": "acme/shop", "GITHUB_JOB": "test"}
+    with Engine(toy_repo) as eng:
+        plain = push.build_report(eng, decision, env=env)["run"]
+        leg = push.build_report(eng, decision, env={**env, "CODETWIN_JOB": "test-1"})["run"]
+        odd = push.build_report(eng, decision, env={**env, "CODETWIN_JOB": "test (3.12, ubuntu)\n" + "x" * 200})["run"]
+        local = push.build_report(eng, decision, env={"GITHUB_JOB": "test"}, repository="acme/shop")["run"]
+    assert plain["job"] == "test" and leg["job"] == "test-1" and plain["id"] == leg["id"]
+    assert odd["job"].startswith("test -3.12- ubuntu-") and len(odd["job"]) == 100     # the cloud's limit and charset
+    assert "job" not in local                                                        # only in Actions
+
+
+def _commit_all(repo: Path, msg: str) -> str:
+    import subprocess
+    run = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run([*run, "add", "-A"], check=True, capture_output=True)
+    subprocess.run([*run, "commit", "-qm", msg], check=True, capture_output=True)
+    return subprocess.run([*run, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_push_names_the_commit_select_evaluated_and_marks_a_dirty_tree(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A commit made after `select` does not get the decision; uncommitted edits are marked dirty (#81)."""
+    decision = _decide(toy_repo, capsys)                      # uncommitted edit of price.py
+    with Engine(toy_repo) as eng:
+        evaluated = eng.head()
+        stored = eng.store.decision(eng.store.decisions(limit=1)[0]["id"])
+        assert stored is not None and stored["head"] == evaluated and stored["head_dirty"] is True
+    later = _commit_all(toy_repo, "commit the change after select")
+    assert later != evaluated
+    with Engine(toy_repo) as eng:
+        body = push.build_report(eng, decision, env={}, repository="acme/shop")
+    assert body["commit"]["head"] == evaluated and body["commit"]["dirty"] is True
+
+    # Select on the committed change (clean tree): the head is the new commit and no `dirty` key is sent.
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "select", "--json"])
+    clean = json.loads(capsys.readouterr().out)
+    (toy_repo / "NOTES.txt").write_text("later\n")
+    _commit_all(toy_repo, "another commit after select")
+    with Engine(toy_repo) as eng:
+        body = push.build_report(eng, clean, env={}, repository="acme/shop")
+    assert body["commit"]["head"] == later and "dirty" not in body["commit"]
+
+
+def test_a_change_to_tests_only_is_reported_with_its_base(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`no-source-change` decisions are stored, so their report names the base (#81)."""
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    t = toy_repo / "tests/test_price.py"
+    t.write_text(t.read_text() + "\n\ndef test_extra():\n    assert True\n")
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "select", "--json"])
+    decision = json.loads(capsys.readouterr().out)
+    assert decision["mode"] == "no-source-change"
+    with Engine(toy_repo) as eng:
+        base = eng.store.latest_run_sha()
+        body = push.build_report(eng, decision, env={}, repository="acme/shop")
+    assert base is not None and body["commit"]["base"] == base
+
+
+def test_sections_are_cleaned_with_the_store_s_helper() -> None:
+    """One helper for the store and push (#98): non-finite numbers become null, sets become sorted lists."""
+    from codetwin.store.db import finite_json
+
+    assert finite_json({"a": float("nan"), "b": {3, 1}, "c": [float("inf"), 2.5], 1: (1,)}) == \
+        {"a": None, "b": [1, 3], "c": [None, 2.5], "1": [1]}
+
+
+def test_an_older_decision_file_uploads_its_own_stored_decision(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two selects of the same change store two decisions with the same values: each file names its own (#80)."""
+    first = _decide(toy_repo, capsys)
+    main(["-C", str(toy_repo), "select", "--json"])
+    second = json.loads(capsys.readouterr().out)
+    assert isinstance(first["decision_id"], int) and second["decision_id"] == first["decision_id"] + 1
+    with Engine(toy_repo) as eng:
+        eng.store.save_outcome(second["decision_id"], True)       # only the newer decision is labelled
+        old = push.build_report(eng, first, env={}, repository="acme/shop")
+        new = push.build_report(eng, second, env={}, repository="acme/shop")
+        assert old["outcome"] is None and new["outcome"] == {"missed": True, "failing": []}
+        assert any(t["score"] is not None for t in old["decision"]["tests"])     # its own scores
+        # A file from before 0.3 (no decision_id) can only match the newest stored decision, as before.
+        legacy = {k: v for k, v in first.items() if k != "decision_id"}
+        assert push.build_report(eng, legacy, env={}, repository="acme/shop")["outcome"] == new["outcome"]
+        # An id the store does not have, or a stored decision that no longer matches the file: none.
+        for gone in ({**first, "decision_id": 999}, {**first, "decision_id": None},
+                     {**first, "decision_id": second["decision_id"], "mode": "fallback"}):
+            body = push.build_report(eng, gone, env={}, repository="acme/shop")
+            assert body["outcome"] is None and body["decision"]["alpha"] is None
+
+
+def test_decision_id_must_be_an_integer_or_null(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    decision = _decide(toy_repo, capsys)
+    with Engine(toy_repo) as eng:
+        for bad in ("1", True, 1.5):
+            with pytest.raises(push.PushError, match="decision_id"):
+                push.build_report(eng, {**decision, "decision_id": bad}, env={}, repository="acme/shop")
+
+
+def test_decision_ids_out_of_sqlite_range_match_nothing(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    decision = _decide(toy_repo, capsys)
+    with Engine(toy_repo) as eng:
+        for did in (2 ** 63, -1, 0):
+            body = push.build_report(eng, {**decision, "decision_id": did}, env={}, repository="acme/shop")
+            assert body["decision"]["alpha"] is None and body["outcome"] is None
+
+
+def test_two_stored_decisions_with_the_same_values_get_two_cli_run_ids(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The cloud deduplicates on the run id: the second decision must not count as a retry of the first."""
+    first = _decide(toy_repo, capsys)
+    main(["-C", str(toy_repo), "select", "--json"])
+    second = json.loads(capsys.readouterr().out)
+    legacy = {k: v for k, v in first.items() if k != "decision_id"}
+    with Engine(toy_repo) as eng:
+        ids = [push.build_report(eng, d, env={}, repository="acme/shop")["run"]["id"] for d in (first, second, first)]
+        old = push.build_report(eng, legacy, env={}, repository="acme/shop")["run"]["id"]
+        unstored = push.build_report(eng, {**legacy, "decision_id": None}, env={}, repository="acme/shop")["run"]["id"]
+    assert ids[0] != ids[1] and ids[0] == ids[2]          # retries of one file stay one report
+    assert old == unstored                                # no id: the hash of the values, as before

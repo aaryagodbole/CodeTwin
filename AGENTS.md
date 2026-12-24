@@ -363,7 +363,9 @@ replace it.
   they are discovered automatically. Do not edit `cli.py`, `mcp_server.py`, `engine.py` or `extension.ts` to add
   a feature. Feature settings: `cfg.section("<name>")`. Table: `docs/architecture.md`.
 - **Output contract.** `Decision.to_dict()` is read by VS Code, the Action and agents (`docs/output.md`). Add data
-  as a report section under `extras`; changing top-level keys needs an `OUTPUT_SCHEMA` bump.
+  as a report section under `extras`. A new top-level key is allowed but not breaking (consumers ignore unknown
+  keys); renaming or removing one needs an `OUTPUT_SCHEMA` bump. Add new keys to `Decision` in
+  `extensions/vscode/src/cli.ts` too.
 - **LLM explains, never decides.** Code in `llm/` and anything calling it may phrase or summarise evidence, but
   must not change a selection, a decision, a risk number or the evidence store. API keys come only from the
   environment; never log or return them.

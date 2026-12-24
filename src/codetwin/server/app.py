@@ -25,6 +25,7 @@ from ..graph.impact import build_graph
 from ..graph.view import label
 from ..risk import replay
 from ..savings import savings
+from ..store.db import group_flaky
 
 
 def _engine(request: Request) -> Iterator[Engine]:
@@ -225,18 +226,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
     @app.get("/api/flaky")
     def flaky(eng: Eng) -> list[dict]:
         """Flaky tests (passed and failed on the same commit), grouped by test and sorted by total failures."""
-        grouped: dict[str, dict] = {}
-        for row in eng.store.flaky_tests():
-            t = row["test"]
-            if t not in grouped:
-                grouped[t] = {"test": t, "passes": 0, "failures": 0, "commits": 0, "last_sha": row["sha"]}
-            grouped[t]["passes"] += row["passes"]
-            grouped[t]["failures"] += row["failures"]
-            grouped[t]["commits"] += 1
-            grouped[t]["last_sha"] = row["sha"]
-        res = list(grouped.values())
-        res.sort(key=lambda x: x["failures"], reverse=True)
-        return res
+        return group_flaky(eng.store.flaky_tests())
 
     @app.get("/api/kg")
     def knowledge_graph(request: Request, eng: Eng, symbols: bool = Query(True)) -> dict:

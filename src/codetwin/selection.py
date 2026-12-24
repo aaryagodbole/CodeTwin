@@ -36,13 +36,16 @@ class Decision:
     # Estimated residual risk of the first selection. residual_risk is always the risk of `selected`, the tests
     # that run; the two differ when the decision abstains to a broader selection or to every test.
     risk_before: float | None = None
+    # The stored decision's id (`Store.save_decision`), so `push` uploads this decision and not a newer one with the
+    # same values; None when the decision was not stored (a clean tree).
+    id: int | None = None
 
     def to_dict(self) -> dict:
         """The output contract of `select --json`, MCP and the VS Code extension (docs/output.md)."""
         before = None if self.risk_before is None else round(self.risk_before, 4)
         return {"schema": OUTPUT_SCHEMA, "decision": self.decision, "residual_risk": round(self.residual_risk, 4),
                 "risk_before": before, "threshold": self.threshold, "mode": self.mode, "selected": sorted(self.selected),
-                "reasons": self.reasons, "extras": self.extras}
+                "reasons": self.reasons, "extras": self.extras, "decision_id": self.id}
 
 
 def budget_select(rows: dict[str, dict], scores: dict[str, float], times: dict[str, float], budget_s: float) -> set[str]:
@@ -112,10 +115,13 @@ def choose(rows: dict[str, dict], scores: dict[str, float], state: CalibrationSt
     if blind:
         # Unknown is not "no dependency": without coverage for these files' tests, the risk of skipping a test
         # cannot be estimated. Run everything and say why.
+        already_all = d.selected == set(rows)       # decide() abstained to every test (fallback = "full")
         d.decision, d.selected = "abstain", set(rows)
         d.residual_risk = residual_risk(scores, d.selected, recal)   # the risk of what now runs (E2)
-        # decide()'s sentence describes a selection that does not run: keep it and add the risk of what runs.
-        d.reasons[risk_at] += f"; running every test instead (estimated residual risk {d.residual_risk:.1%})"
+        # decide()'s sentence describes a selection that does not run: keep it and add the risk of what runs. When
+        # decide() already chose every test, its sentence describes what runs, and repeating it would name it twice.
+        if not already_all:
+            d.reasons[risk_at] += f"; running every test instead (estimated residual risk {d.residual_risk:.1%})"
         for why in sorted(set(blind.values())):
             fs = sorted(f for f, w in blind.items() if w == why)
             d.reasons.append(f"{why} for {', '.join(fs[:5])}{' and others' if len(fs) > 5 else ''}: "
