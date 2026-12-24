@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 import time
 from collections import Counter
@@ -24,6 +25,7 @@ MIGRATIONS = "codetwin.store.migrations"
 SYMBOL_KINDS = ("class", "function", "method")
 CALIBRATION_WINDOW, RECAL_WINDOW, CHANGE_WINDOW = 200, 5000, 2000
 SELF = 1                                   # repository.id of the repository this database belongs to
+WORKING_TREE = "working-tree"              # pseudo-revision for uncommitted working-tree runs
 
 
 def _migrations() -> list[tuple[str, str]]:
@@ -55,7 +57,7 @@ def _json_or_none(extras: Any) -> str | None:
         return None
     if not isinstance(extras, dict):
         raise TypeError("extras must be a dict of report sections")
-    return json.dumps(_finite_json(extras), sort_keys=True, default=_json_value)
+    return json.dumps(finite_json(extras), sort_keys=True, default=_json_value)
 
 
 def _json_value(x: Any) -> Any:
@@ -77,13 +79,15 @@ def _json_value(x: Any) -> Any:
     return f if math.isfinite(f) else None
 
 
-def _finite_json(x: Any) -> Any:
+def finite_json(x: Any) -> Any:
+    """`x` with NaN and Infinity replaced by null and sets as sorted lists, so it is valid JSON. One helper for
+    the store (decision extras) and `codetwin push` (report sections), which used to differ on sets (#98)."""
     if isinstance(x, float):
         return x if math.isfinite(x) else None
     if isinstance(x, dict):
-        return {str(k): _finite_json(v) for k, v in x.items()}
+        return {str(k): finite_json(v) for k, v in x.items()}
     if isinstance(x, (list, tuple, set, frozenset)):
-        return [_finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
+        return [finite_json(v) for v in (_sorted(x) if isinstance(x, (set, frozenset)) else x)]
     return x
 
 
@@ -158,18 +162,20 @@ class Store:
             # effect inside a transaction, so it is set before `begin` and restored after commit or rollback.
             fk_off = sql.lstrip("\ufeff \t\r\n").startswith("-- requires: foreign_keys off")
             known: Counter[tuple] = Counter()
+            tables: set[str] = set()
             self._depth = 1
             try:
                 if fk_off:
                     self.con.execute("pragma foreign_keys = off")
                     # Fail only on violations this migration adds, so an orphan row from before cannot lock the store.
                     # A multiset: `without rowid` tables report every violation with rowid null, so count them.
-                    known = Counter(tuple(r) for r in self.con.execute("pragma foreign_key_check"))
+                    tables = self._fk_scope(sql)
+                    known = self._fk_violations(tables)
                 # Inside the try: if the script itself fails part way, its open transaction is rolled back too.
                 self.con.executescript("begin;\n" + sql)   # leaves the transaction open (no implicit commit)
                 if name in STEPS:
                     STEPS[name](self)
-                if fk_off and (bad := Counter(tuple(r) for r in self.con.execute("pragma foreign_key_check")) - known):
+                if fk_off and (bad := self._fk_violations(self._fk_scope(sql) | tables) - known):
                     raise sqlite3.IntegrityError(f"migration {name} broke {bad.total()} foreign key(s): "
                                                  f"{list(bad)[:3]}")
                 self.con.execute("insert into migrations values (?,?)", (name, time.time()))
@@ -185,6 +191,25 @@ class Store:
                     self.con.execute("pragma foreign_keys = on")
             new.append(name)
         return new
+
+    def _fk_scope(self, sql: str) -> set[str]:
+        """The tables a foreign-keys-off migration can break: the ones it creates, drops or alters (a `_new` copy
+        counts as the table it replaces) and every table with a foreign key to one of them. Checking only these
+        keeps the check off large tables the rebuild does not touch (coverage_line, ...)."""
+        named = {m.lower().removesuffix("_new")
+                 for m in re.findall(r"\b(?:create|drop|alter)\s+table\s+(?:if\s+(?:not\s+)?exists\s+)?(\w+)", sql, re.I)}
+        existing = [r[0] for r in self.con.execute("select name from sqlite_master where type = 'table'")]
+        refs = {t for t in existing
+                if any(str(fk[2]).lower() in named for fk in self.con.execute(f"pragma foreign_key_list({_ident(t)})"))}
+        return {t for t in existing if t.lower() in named} | refs
+
+    def _fk_violations(self, tables: set[str]) -> Counter[tuple]:
+        """Foreign-key violations in `tables` that exist, as a multiset (`without rowid` tables give rowid null)."""
+        existing = {r[0] for r in self.con.execute("select name from sqlite_master where type = 'table'")}
+        out: Counter[tuple] = Counter()
+        for t in sorted(tables & existing):
+            out.update(tuple(r) for r in self.con.execute(f"pragma foreign_key_check({_ident(t)})"))
+        return out
 
     def close(self) -> None:
         self.con.close()
@@ -416,7 +441,8 @@ class Store:
     def flaky_tests(self) -> list[dict]:
         return [{"sha": r[0], "test": r[1], "passes": r[2], "failures": r[3]} for r in self.con.execute(
             "select r.sha, f.test, f.passes, f.failures from flaky_test f join revision r on r.id = f.revision_id "
-            "where r.repository_id = 1 order by f.test, r.recorded, r.id")]
+            "where r.repository_id = ? and r.sha != ? order by f.test, r.recorded, r.id",
+            (SELF, WORKING_TREE))]
 
     # ------------------------------------------------------------- static facts (static evidence)
     def save_static(self, sha: str, facts: dict[str, FileFacts], when: float | None = None) -> None:
@@ -709,3 +735,31 @@ class Store:
     def set_state(self, key: str, value) -> None:
         with self._tx():
             self.con.execute("insert or replace into setting values (?,?)", (key, json.dumps(value)))
+
+
+def _ident(name: str) -> str:
+    """A table name from sqlite_master, quoted for a pragma argument."""
+    return '"' + name.replace('"', '""') + '"'
+
+
+def group_flaky(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group per-(commit, test) flaky rows into one summary dict per test, sorted by failures."""
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        test = row["test"]
+        if test not in grouped:
+            grouped[test] = {
+                "test": test,
+                "passes": 0,
+                "failures": 0,
+                "commits": 0,
+            }
+        grouped[test]["passes"] += row["passes"]
+        grouped[test]["failures"] += row["failures"]
+        grouped[test]["commits"] += 1
+        # Store.flaky_tests() orders by (test, revision.recorded, revision.id) ascending,
+        # so the last row seen for a test is its most recent flaky commit.
+        grouped[test]["last_sha"] = row["sha"]
+    res = list(grouped.values())
+    res.sort(key=lambda x: x["failures"], reverse=True)
+    return res

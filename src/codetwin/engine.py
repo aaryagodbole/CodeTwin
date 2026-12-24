@@ -160,7 +160,7 @@ class Engine:
             if ch.diff:
                 # Stored too, so run, learn and explain see this change (E3). Without scores: nothing learns from
                 # them. A clean tree (empty diff) is not a change and replaces no decision.
-                self._save(d, ch.base, alpha, {})
+                d.id = self._save(d, ch.base, alpha, {})
             return d
         state = self.ledger.state(alpha)
         times = {t: ch.prev.durations.get(t, 1.0) for t in ch.rows} if ch.prev else {}
@@ -168,7 +168,7 @@ class Engine:
                    blind=ch.without_runtime_evidence,
                    notes=[*ch.impact().unknowns, *ch.evidence_notes, *state.notes])
         self._with_report(d, ch, scores)
-        self._save(d, ch.base, alpha, scores)
+        d.id = self._save(d, ch.base, alpha, scores)
         return d
 
     def evaluated_head(self) -> tuple[str, bool | None]:
