@@ -16,6 +16,7 @@ class ReviewContext:
     llm: Any = None                         # codetwin.llm.LLMClient, only when the user switched it on
     options: dict = field(default_factory=dict)
     commentable: dict[str, set[int]] | None = None   # new-file lines inside diff hunks (None: use `changed`)
+    notes: list[str] = field(default_factory=list)   # what an analyzer could not check; copied to Review.notes
 
     def section(self, name: str) -> dict:
         """One report section of the decision (`extras.<name>`), or {} if absent or failed."""

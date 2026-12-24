@@ -13,6 +13,7 @@ export interface Decision {
   selected: string[];
   reasons: string[];
   extras: Record<string, { summary?: string; [key: string]: unknown }>;
+  decision_id?: number | null; // stored decision id (0.3+); null when not stored
 }
 
 export function runCli(args: string[], cwd: string): Promise<string> {

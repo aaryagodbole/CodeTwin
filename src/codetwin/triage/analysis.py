@@ -6,8 +6,7 @@ from pathlib import Path
 
 from ..evidence import diff as diffmod
 from ..graph.impact import file_deps
-
-WORKING_TREE = "working-tree"
+from ..store.db import WORKING_TREE
 
 
 def _git(root: Path, *args: str) -> str:
