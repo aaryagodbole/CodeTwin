@@ -44,6 +44,7 @@ Every finding names a rule. Ids are stable: never renumber or reuse one (`src/co
 | CT005 | `cross_repo` | medium (low if only unknowns) | a connected repository uses a symbol the change modifies |
 | CT006 | `blind_spots` | medium | a changed file has no recorded evidence (new or unparsed) |
 | CT008 | `forgotten_change` | low | a file that changed in at least half (and at least 3) of the commits that changed a changed file is not in this change |
+| CT009 | `dependency_guard` (needs `registry = true`) | medium (low if only the version is new) | an added npm or Python package is not on the registry, was published days ago, or is one typo from a popular name |
 | CT100 | `llm_review` (off by default) | at most medium | a language model's comment on a line in the diff |
 
 A review is **blocking** when CodeTwin abstained or an evidence finding is high or critical. LLM findings
@@ -109,9 +110,25 @@ Analyzers only read the context; they must not change the selection, the decisio
 
 ```toml
 [review]
-analyzers = ["residual_risk", "untested_change", "blind_spots", "contracts", "cross_repo", "forgotten_change"]   # default: all evidence analyzers
+analyzers = ["residual_risk", "untested_change", "blind_spots", "contracts", "cross_repo", "forgotten_change", "dependency_guard"]   # default: all evidence analyzers
 skip = ["blind_spots"]
+
+[review.dependencies]             # CT009: packages this change adds (package.json, requirements*.txt, pyproject.toml)
+registry = true                   # default false: look added names up on npm / PyPI
+min_age_days = 7                  # report packages and versions younger than this
+ignore = ["@acme/*", "acme-*"]    # private packages: never sent to a public registry, never reported
 ```
+
+With `registry = true`, the names of **added** packages (nothing else) go to registry.npmjs.org, api.npmjs.org,
+pypi.org and pypistats.org. Put private package names in `ignore` first. `CODETWIN_OFFLINE=1` switches lookups off.
+Answers are cached in `.codetwin/registry-cache.json` for a day, "not found" for an hour.
+
+- Only a 404 from the registry counts as missing. A timeout, 429 or 5xx is a line in the review's notes.
+- The version that is age-checked is the exact one in the manifest, else the lockfile's (`package-lock.json`,
+  `poetry.lock`, `uv.lock`), else the latest; the finding says which.
+- A look-alike is reported only when the package is under 90 days old or has under 1,000 downloads a week. Names are
+  compared with a short built-in list (`src/codetwin/evidence/popular_packages.py`), so look-alikes of other packages
+  are not found.
 
 ## Output schema (`--format json`)
 
