@@ -25,7 +25,7 @@ in code, not in comments or strings, so `uses-changed-symbol` means "names it", 
 """
 from __future__ import annotations
 
-from .analysis import RepoImpact, analyse, declared
+from .analysis import RepoImpact, analyse
 from .sources import Source, connected, sync
 
-__all__ = ["RepoImpact", "Source", "analyse", "connected", "declared", "sync"]
+__all__ = ["RepoImpact", "Source", "analyse", "connected", "sync"]

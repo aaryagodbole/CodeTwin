@@ -70,3 +70,15 @@ def test_the_base_run_is_read_only_when_a_caller_needs_it(toy_repo: Path, monkey
         with pytest.raises(RuntimeError, match="no recorded run for"):
             eng.change("0" * 40)
         assert eng.change("0" * 40, require_run=False).prev is None
+
+def test_a_recorded_commit_that_is_gone_asks_for_a_new_recording(toy_repo: Path, monkeypatch) -> None:
+    """A squashed and garbage-collected base used to end in a raw `git diff ... failed` (#107)."""
+    from codetwin.evidence import diff
+
+    _recorded(toy_repo)
+    with Engine(toy_repo) as eng:
+        monkeypatch.setattr(diff, "commit_exists", lambda *_: False)
+        with pytest.raises(RuntimeError, match="run `codetwin record` again"):
+            eng.change()
+        assert eng.change(require_run=False).base
+

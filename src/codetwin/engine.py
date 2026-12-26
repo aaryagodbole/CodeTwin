@@ -141,6 +141,9 @@ class Engine:
             raise RuntimeError("no recorded run yet; run `codetwin record` on a clean checkout first")
         if require_run and not self.store.has_run(base):
             raise RuntimeError(f"no recorded run for {base[:10]}; run `codetwin record` there first")
+        if require_run and not diffmod.commit_exists(Path(self.root), base):
+            raise RuntimeError(f"the recorded commit {base[:10]} is not in this repository (rewritten, deleted or not "
+                               "fetched); fetch the full history, or run `codetwin record` again")
         return ChangeContext(self, base, LAZY, chosen=chosen)     # the run is read only if a caller needs it
 
     def recorded_base(self) -> str | None:

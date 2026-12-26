@@ -83,6 +83,9 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- A test runner that hits its time limit now takes its child processes with it, not only the direct child, and a configured `[runner] timeout` no longer extends a run past the dashboard's 30-minute request deadline (#133).
+- `codetwin select` says "run `codetwin record` again" when the recorded commit is no longer in the repository, instead of failing on a raw `git diff` error; the freshness section reports a recorded commit that was amended or rebased away as stale, and walks a shallow clone's history once (#107).
+- One status rule for connected repositories that are not available (`Source.status`); removed the `crossrepo.declared()` wrapper (#112).
 - `codetwin crossrepo` now records the synced `ref` in cached URL copies, so changing `ref` in `.codetwin.toml`
   without `--sync` marks the cached copy unavailable (`not-synced`) instead of analysing the old ref; copies
   with a `ref` that were synced before this release need one `codetwin crossrepo --sync` (#138).

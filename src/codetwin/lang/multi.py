@@ -99,8 +99,11 @@ class Multi(Language):
         a = self.of(path)
         return a.evidence_group(path) if a is not None else "?"
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
-        return all([self.adapters[i].run_all(work, ts, timeout) for i, ts in self._split(tests).items()])
+    def time_limit(self, timeout: int) -> int:
+        return max((a.time_limit(timeout) for a in self.adapters), default=timeout)
+
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
+        return all([self.adapters[i].run_all(work, ts, timeout, cap) for i, ts in self._split(tests).items()])
 
     def build_ok(self, work: Path, timeout: int) -> bool:
         return all(a.build_ok(work, timeout) for a in self.adapters)

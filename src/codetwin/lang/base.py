@@ -167,9 +167,15 @@ class Language:
         a runner configured (e.g. its coverage tool is not installed)."""
         return self.name
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
-        """Run `tests` and say whether all passed (output goes to the terminal where the runner prints it)."""
-        return all(v is True for v in self.run_tests(work, tests, timeout).values())
+    def time_limit(self, timeout: int) -> int:
+        """Seconds one test file may run when the caller asks for `timeout`."""
+        return timeout
+
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
+        """Run `tests` and say whether all passed (output goes to the terminal where the runner prints it).
+        `cap` is a hard limit per file that no configured timeout may extend."""
+        limit = timeout if cap is None else min(timeout, cap)
+        return all(v is True for v in self.run_tests(work, tests, limit).values())
 
     def build_ok(self, work: Path, timeout: int) -> bool:
         """Does the (possibly mutated) copy still compile? Interpreted languages: always True."""

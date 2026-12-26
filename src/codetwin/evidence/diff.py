@@ -17,6 +17,22 @@ def git(repo: Path, *args: str) -> str:
     return r.stdout
 
 
+def commit_exists(repo: Path, rev: str) -> bool:
+    """True if `rev` names a commit here. Any git failure other than "no such commit" raises.
+
+    `rev-parse --verify --quiet` exits 1 for an unknown revision (git may still print a warning,
+    for example about a broken ref); a corrupt object database, a lock or permission problem
+    exits otherwise (usually 128).
+    """
+    r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"],
+                       cwd=repo, capture_output=True, text=True, check=False)
+    if r.returncode == 0:
+        return True
+    if r.returncode == 1:
+        return False
+    raise RuntimeError(f"git rev-parse --verify {rev} failed: {r.stderr.strip()}")
+
+
 def changed_lines(repo: str | Path, base: str, head: str | None = None,
                   extensions: tuple[str, ...] = (".py",)) -> dict[str, FileDiff]:
     """Files with one of `extensions` changed between `base` and `head` (the working tree if head is None)."""

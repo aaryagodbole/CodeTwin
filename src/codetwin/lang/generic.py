@@ -40,6 +40,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET  # noqa: S405
 
 from ..evidence.model import FileFacts, TestRun
+from ..proc import kill_all, run_tree
 from . import coverage_formats as covfmt
 from .auto import IMPORT as AUTO_IMPORT
 from .auto import is_function as auto_is_function
@@ -402,8 +403,7 @@ class Generic(Language):
 
     def _setup(self, cwd: Path, r: Runner, timeout: int) -> None:
         if r.setup_command:
-            subprocess.run(self._argv(r.setup_command, {}), cwd=cwd, capture_output=True, text=True,
-                           timeout=timeout, check=False)
+            run_tree(self._argv(r.setup_command, {}), cwd=cwd, capture_output=True, text=True, timeout=timeout)
 
     @staticmethod
     def _junit_failed(paths: list[Path]) -> bool | None:
@@ -444,8 +444,8 @@ class Generic(Language):
             t0 = time.time()
             output, rc = "", "timeout"
             try:
-                proc = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False,
-                                      stdin=subprocess.DEVNULL, env=env)
+                proc = run_tree(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                                stdin=subprocess.DEVNULL, env=env)
                 ok: bool | None = proc.returncode == 0
                 output, rc = proc.stdout + proc.stderr, str(proc.returncode)
             except subprocess.TimeoutExpired as e:
@@ -521,8 +521,13 @@ class Generic(Language):
         workers = max(1, int(self.opts.get("workers", 1)))
         self._missing = {}
         with ThreadPoolExecutor(workers) as ex:
-            done = list(ex.map(lambda batch: [self._run_one(t, self.root, per, True) for t in batch],
-                               self.batches(runnable)))
+            try:
+                done = list(ex.map(lambda batch: [self._run_one(t, self.root, per, True) for t in batch],
+                                   self.batches(runnable)))
+            except BaseException:          # Ctrl-C reaches this thread only: stop the runners the workers wait for
+                ex.shutdown(wait=False, cancel_futures=True)
+                kill_all()
+                raise
         by_test = {r[0]: r for batch in done for r in batch}
         results = [by_test[t] for t in runnable]
         for test, dt, ok, lines in results:
@@ -548,14 +553,20 @@ class Generic(Language):
         run.wall = time.time() - t0
         return run
 
+    def time_limit(self, timeout: int) -> int:
+        return self._timeout(timeout)      # a configured [runner] timeout wins over the caller's default
+
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:
+        return self._run_files(work, tests, self._timeout(timeout))
+
+    def _run_files(self, work: Path, tests: list[str], limit: int) -> dict[str, bool | None]:
         out: dict[str, bool | None] = {}
         for t in tests:
             if self.runner_for(t, is_dir=False) is None:
                 out[t] = None
                 continue
             self._missing.pop(t, None)     # a marker from an earlier run of this test must not outlive its recovery
-            ok = self._run_one(t, work, self._timeout(timeout), False)[2]
+            ok = self._run_one(t, work, limit, False)[2]
             # A runner that is not installed did not run the test: that is "could not run" (None), not a failure.
             out[t] = None if ok is not True and t in self._missing else ok
         return out
@@ -566,10 +577,11 @@ class Generic(Language):
     def evidence_group(self, path: str) -> str:
         return f"{self.name}:{self.project_dir(path)}"
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
         for t in tests:
             self._require_runner(t)
-        return super().run_all(work, tests, timeout)
+        limit = self.time_limit(timeout) if cap is None else min(self.time_limit(timeout), cap)
+        return all(v is True for v in self._run_files(work, tests, limit).values())
 
     def build_ok(self, work: Path, timeout: int) -> bool:
         for pdir in sorted({self.project_dir(t) for t in self.list_tests()}):
@@ -577,8 +589,8 @@ class Generic(Language):
             if r is None or not r.build_command:
                 continue
             try:
-                p = subprocess.run(self._argv(r.build_command, {}), cwd=work / pdir, capture_output=True, text=True,
-                                   timeout=timeout, check=False)
+                p = run_tree(self._argv(r.build_command, {}), cwd=work / pdir, capture_output=True, text=True,
+                             timeout=timeout)
             except subprocess.TimeoutExpired:
                 return False
             if p.returncode != 0:
