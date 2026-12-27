@@ -126,14 +126,14 @@ selected 2 test files:
 | `codetwin push --decision d.json [--dry-run]` | upload the decision report to CodeTwin Cloud (opt-in; never code, see `docs/data-policy.md`) |
 | `codetwin llm [--test]` | LLM settings for explanations (Groq, Gemini) and a connection test |
 | `codetwin learn` | run the full suite, record whether the last selection missed a test, update calibration |
-| `codetwin explain` | the numbers and reasons behind the last decision |
+| `codetwin explain [--new-tests]` | the numbers and reasons behind the last decision; with `--new-tests` also what `codetwin newtests` reports |
 | `codetwin decisions [--limit N] [--json\|--csv]` | list stored decisions, newest first (table, JSON, or CSV) |
 | `codetwin savings [--json]` | test time saved by selection across stored decisions, and how often it missed |
 | `codetwin run [TEST...]` | run the last selection (or the given test files) with the project's own test runner |
 | `codetwin weakcheck` | changed functions that tests execute but do not check (extreme mutation) |
 | `codetwin newtests [--json]` | runs the change's new or edited test files on the base commit: a test that passes there too checks nothing the change did |
 | `codetwin gaps [--json]` | changed lines no recorded test ran (no decision stored); see `docs/output.md` `test_gaps` |
-| `codetwin review [--format markdown\|json\|sarif\|github] [--llm] [--post-github]` | review the change like a reviewer: findings at file and line (untested changed functions, abstention, blind spots, breaking contracts, affected repositories), as a PR comment, inline comments or SARIF; see `docs/review.md` |
+| `codetwin review [--format markdown\|json\|sarif\|github] [--llm] [--new-tests] [--post-github]` | review the change like a reviewer: findings at file and line (untested changed functions, abstention, blind spots, breaking contracts, affected repositories), as a PR comment, inline comments or SARIF; see `docs/review.md` |
 | `codetwin kg stats\|blast\|export` | code knowledge graph of files, symbols and tests with typed evidence edges; blast radius of a change; GraphML/JSON export; see `docs/knowledge-graph.md` |
 
 All commands accept `-C PATH` to run on another repository.

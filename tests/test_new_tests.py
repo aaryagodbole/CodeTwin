@@ -161,3 +161,46 @@ def test_a_missing_tool_marker_does_not_outlive_the_recovery(tmp_path: Path, mon
     monkeypatch.setattr(Generic, "_run_one", run_one)
     got = [lang.run_tests(tmp_path, ["a_test.go"], 10)["a_test.go"] for _ in range(3)]
     assert got == [None, True, False]
+
+
+def test_review_and_explain_show_new_tests_only_when_asked(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _recorded(toy_repo)
+    root = ["-C", str(toy_repo)]
+    capsys.readouterr()
+    assert main([*root, "explain", "--new-tests"]) == 0                       # no decision yet: nothing to run
+    assert "new_tests" not in json.loads(capsys.readouterr().out)
+    price = toy_repo / "src/shop/price.py"
+    price.write_text("def total(items):\n    return sum(i['price'] * i.get('qty', 1) for i in items)\n")
+    (toy_repo / "tests/test_qty.py").write_text(
+        "from shop.price import total\n\ndef test_qty():\n    assert total([{'price': 2, 'qty': 3}]) == 6\n")
+    (toy_repo / "tests/test_again.py").write_text(
+        "from shop.price import total\n\ndef test_plain():\n    assert total([{'price': 2}]) == 2\n")
+    assert main([*root, "review", "--format", "json"]) == 0
+    assert "new_tests" not in json.loads(capsys.readouterr().out)
+    assert main([*root, "review", "--new-tests", "--format", "json"]) == 0
+    res = json.loads(capsys.readouterr().out)["new_tests"]
+    assert (res["fail_on_base"], res["pass_on_base"]) == (["tests/test_qty.py"], ["tests/test_again.py"])
+    assert main([*root, "review", "--new-tests"]) == 0
+    text = capsys.readouterr().out
+    assert "### New and edited tests on the base commit" in text
+    assert "- `tests/test_again.py` passes on the base too" in text
+    assert main([*root, "explain"]) == 0
+    assert "new_tests" not in json.loads(capsys.readouterr().out)
+    assert main([*root, "explain", "--new-tests"]) == 0
+    assert json.loads(capsys.readouterr().out)["new_tests"]["pass_on_base"] == ["tests/test_again.py"]
+
+
+def test_a_failed_new_tests_run_is_a_note_not_a_failed_review(
+    toy_repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from codetwin.evidence import new_tests
+
+    def broken(change: object, timeout: int = 300) -> dict:
+        raise RuntimeError("no copy")
+
+    _recorded(toy_repo)
+    monkeypatch.setattr(new_tests, "check_new_tests", broken)
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "review", "--new-tests", "--format", "json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert "new_tests" not in out and any("no copy" in n for n in out["notes"])

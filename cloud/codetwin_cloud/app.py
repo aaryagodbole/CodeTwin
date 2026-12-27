@@ -117,11 +117,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/projects/{owner}/{repo}/summary")
     def summary(owner: str, repo: str, c: Conn) -> dict:
         p = project_of(c, owner, repo)
-        latest = c.execute("select base_sha, alpha, payload from report where project_id = %s "
+        latest = c.execute("select base_sha, alpha, payload->'decision' as decision from report where project_id = %s "
                            "order by received_at desc, id desc limit 1", (p["id"],)).fetchone()
         counts = c.execute("select count(r.id) as decisions, count(o.report_id) as labelled from report r "
                            "left join outcome o on o.report_id = r.id where r.project_id = %s", (p["id"],)).fetchone()
-        d = latest["payload"]["decision"] if latest else {}
+        d = latest["decision"] if latest else {}
         tests = d.get("tests", [])
         seconds = [t["seconds"] for t in tests if t.get("seconds") is not None]
         # Reports from clients before 0.3 carry no test_files, suite_seconds or alpha_t: estimate them from the

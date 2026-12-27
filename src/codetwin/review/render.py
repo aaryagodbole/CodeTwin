@@ -36,6 +36,16 @@ def _finding_md(f: Finding) -> str:
     return "\n".join(out)
 
 
+def _new_tests_md(res: dict[str, Any]) -> list[str]:
+    """What the change's new or edited tests did on the base commit (evidence/new_tests.py, #124)."""
+    out = ["### New and edited tests on the base commit", "", f"{res['summary']}.", ""]
+    for key, label in (("pass_on_base", "passes on the base too: it checks behaviour that already existed, not this change"),
+                       ("not_loaded", "could not be run on the base, so whether it checks this change is not known"),
+                       ("fail_on_base", "fails on the base: it checks this change")):
+        out += [f"- `{t}` {label}" for t in res[key]]
+    return [*out, ""] if any(res[k] for k in ("pass_on_base", "not_loaded", "fail_on_base")) else out
+
+
 def markdown(review: Review) -> str:
     c = review.counts()
     verdict = "⛔ Run more tests before merging" if review.decision == "abstain" else (
@@ -51,7 +61,8 @@ def markdown(review: Review) -> str:
     if review.files:
         lines += ["<details><summary>Changed files</summary>", "", "| File | Changed lines | Selected tests covering it | Findings |",
                   "|---|---|---|---|"]
-        lines += [f"| `{f.path}` | {f.changed_lines} | {', '.join(f'`{t}`' for t in f.tests[:3]) or '–'}"
+        lines += [f"| `{f.path}` | {f.changed_lines} | "
+                  f"{', '.join(f'`{t}`' for t in f.tests[:3]) or ('–' if f.in_decision else 'already in the recorded run')}"
                   f"{' …' if len(f.tests) > 3 else ''} | {f.findings} |" for f in review.files]
         lines += ["", "</details>", ""]
     if review.findings:
@@ -60,6 +71,8 @@ def markdown(review: Review) -> str:
             lines += [_finding_md(f), "", "---", ""]
     else:
         lines += ["No findings.", ""]
+    if review.new_tests is not None:
+        lines += _new_tests_md(review.new_tests)
     if review.selected:
         lines += ["<details><summary>Selected tests</summary>", ""] + [f"- `{t}`" for t in review.selected] + ["", "</details>", ""]
     if review.notes:

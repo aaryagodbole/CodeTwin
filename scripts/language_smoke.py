@@ -5,7 +5,8 @@ Usage: python scripts/language_smoke.py examples/<language>
 The sample is copied to a temporary git repository; then:
   init (language detected) -> record (every test file has coverage, none fails) -> a behaviour change:
   select (changed file reported, covering test selected), impact, graph, weakcheck, run, explain, learn ->
-  a comment-only change: select reports a semantic no-op.
+  a comment-only change: select reports a semantic no-op -> new tests (samples with `new_tests`): newtests tells the
+  one that fails on the base commit from the one that passes there too.
 `example.json` in the sample says which file to edit and which test covers it; `setup` lists commands that
 prepare the sample (install dependencies), run before the first commit.
 Exits non-zero with a message on the first failed check. Used by the `languages` CI job.
@@ -147,6 +148,16 @@ def main(sample: Path) -> None:
             d = json.loads(codetwin(repo, "select", "--json").stdout)
             expect(d["extras"]["semantic_noop"]["kind"] == "annotation", "type-only change is annotation-only",
                    d["extras"]["semantic_noop"])
+        if "new_tests" in spec:                        # new tests run on the base commit (#124)
+            new = spec["new_tests"]
+            sh(["git", "checkout", "-q", "--", spec["file"]], repo)
+            edit(repo, spec["file"], *new["edit"])
+            for file, text in {**new["fail"], **new["pass"]}.items():
+                (repo / file).write_text(text)
+            n = json.loads(codetwin(repo, "newtests", "--json").stdout)
+            expect(n["fail_on_base"] == sorted(new["fail"]), "a new test of new behaviour fails on the base", n)
+            expect(n["pass_on_base"] == sorted(new["pass"]), "a new test of old behaviour passes on the base", n)
+            expect(not n["not_loaded"], "every new test could be run on the base", n)
     print(f"== {sample.name}: all checks passed")
 
 

@@ -7,7 +7,9 @@ per project: **which test file executed which lines** (and how long it took and 
 adapter produces those two.
 
 CodeTwin works on **any repository**: one language, several languages at once (a Python service with a
-TypeScript front end and a Go tool), or a language it has never seen.
+TypeScript front end and a Go tool), or a language it has never seen. "Works" is not "evaluated": the study measured
+nine languages (Python, JavaScript with TypeScript, Go, Java, Kotlin, Rust, C#, Ruby and PHP) and repositories that
+mix them. For any other language, C and C++ included, no miss rate was measured.
 
 | Language | Static facts | Test runner presets (detected per project folder) | Coverage | Weakcheck mutants |
 |---|---|---|---|---|
@@ -148,9 +150,11 @@ workers = 2
 
 ## Limits
 
-- Coverage is per test **file** (per test class for JUnit and .NET), as in the Python study. Projects whose test
+- Coverage is per test **file** (per test class for JUnit and .NET), as in the study. Projects whose test
   files cannot run on their own need a `test_command` that can.
 - Running every test file separately is slower than one suite run; use `workers` for parallel runs.
 - Calls between languages (a TypeScript client calling a Python API over HTTP) are invisible to every parser;
   coverage and co-change history still link them when the same tests exercise both.
-- The paper's numbers come from the Python study; numbers for other languages come from separate runs.
+- The [results in the README](../README.md#research-results) are averages over ten groups: the nine evaluated languages
+  and mixed-language repositories. The miss rate and the time saved differ between them; the tables of each group are
+  on branch [`study-v5`](https://github.com/aaryagodbole/CodeTwin/tree/study-v5/paper/sncs).

@@ -1,8 +1,11 @@
 """Report section `trust` (#123): one signal per piece of evidence, no single score."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from codetwin.cli import main
 from codetwin.engine import Engine
@@ -65,3 +68,25 @@ def test_malformed_sections_give_unknown_not_a_failed_section() -> None:
     assert _status(out)["change_risk"] == "unknown" and _status(out)["test_gaps"] == "warning"
     gaps = next(s for s in out["signals"] if s["signal"] == "test_gaps")
     assert gaps["evidence"] == {"src/b.py": [7]}
+
+
+def test_trust_reaches_explain_and_the_dashboard_api(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`explain` and `GET /api/decisions/{id}` show the stored section; it is not uploaded (it names repositories)."""
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from codetwin import report
+    from codetwin.server.app import create_app
+
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+    with Engine(toy_repo) as eng:
+        d = eng.select()
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "explain"])
+    shown = json.loads(capsys.readouterr().out)["extras"]["trust"]
+    detail = TestClient(create_app(toy_repo)).get(f"/api/decisions/{d.id}").json()
+    assert detail["sections"]["trust"] == shown and len(shown["signals"]) == 7
+    assert "trust" not in report.publishable()

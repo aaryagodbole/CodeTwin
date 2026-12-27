@@ -11,6 +11,7 @@ codetwin review                               # Markdown summary on standard out
 codetwin review --format json                 # the Review as JSON (schema below)
 codetwin review --format sarif -o r.sarif     # SARIF 2.1.0, for GitHub code scanning and other tools
 codetwin review --decision d.json             # reuse `codetwin select --json` output instead of selecting again
+codetwin review --new-tests                   # also run the new or edited tests on the base commit (runs tests)
 codetwin review --llm                         # add advisory comments from Groq/Gemini ([llm], docs/llm.md)
 codetwin review --only untested_change,contracts --skip blind_spots
 codetwin review --fail-on-blocking            # exit 1 on abstention or a high/critical evidence finding
@@ -54,6 +55,15 @@ A decision passed with `--decision` is checked first: it must be a `select --jso
 been computed against the same recorded commit the review compares with. In GitHub Actions, a failed post
 (for example a read-only token on a fork or Dependabot pull request) prints a warning; the SARIF file is
 already written and the selected tests still run.
+
+**What the decision covers.** A pull request is reviewed from its merge-base, but its tests were selected for the
+changes since the recorded commit. When the two differ (an earlier commit of the same pull request was recorded, or
+the recording is older than the pull request), the Notes say which files that concerns, and a file changed before the
+recorded commit is shown as *already in the recorded run*, not as a file without tests.
+
+**New tests on the base commit.** `--new-tests` (Action input `new-tests: "true"`) adds a section that lists the new or
+edited test files by how they ran on the base commit. One that passes there too checks behaviour that already
+existed, not this change. It is information, not a finding, and never makes a review blocking.
 
 ## In GitHub Actions
 

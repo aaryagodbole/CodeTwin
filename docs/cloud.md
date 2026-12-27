@@ -83,7 +83,7 @@ Read endpoints keep the shape of the local API (`src/codetwin/server/app.py`), s
 | `GET /api/v1/projects` | session (public projects without one) | projects the caller can see |
 | `GET /api/v1/projects/{owner}/{repo}/summary` | same | as `/api/summary` |
 | `GET /api/v1/projects/{owner}/{repo}/decisions?limit=` | same | as `/api/decisions` |
-| `GET /api/v1/projects/{owner}/{repo}/decisions/{id}` | same | as `/api/decisions/{id}`, plus the report sections |
+| `GET /api/v1/projects/{owner}/{repo}/decisions/{id}` | same | as `/api/decisions/{id}`; `sections` holds only the uploaded report sections |
 | `GET /api/v1/projects/{owner}/{repo}/calibration` | same | as `/api/calibration` |
 | `GET /api/v1/projects/{owner}/{repo}/savings` | same | as `/api/savings` (after the local endpoint, #55, is merged) |
 
