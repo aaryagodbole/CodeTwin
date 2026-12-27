@@ -14,21 +14,69 @@ config file outside them stays in the copy.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
+KINDS = ("fail_on_base", "pass_on_base", "not_loaded")
+
+
+def changed_tests(change: Any) -> list[str]:
+    """The new or edited test files of `change` that still exist."""
+    return sorted(f for f, d in change.diff.items() if d.status != "D" and change.lang.is_test(f))
+
+
+def _head(root: Path) -> str:
+    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=False)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def _result(change: Any, res: dict[str, bool | None]) -> dict:
+    """The result for `res` (changed test file -> passed on the base, or None), with the commits it is about."""
+    out: dict = {"base": change.base, "head": _head(Path(change.root)),
+                 "fail_on_base": sorted(t for t, ok in res.items() if ok is False),
+                 "pass_on_base": sorted(t for t, ok in res.items() if ok is True),
+                 "not_loaded": sorted(t for t, ok in res.items() if ok is None)}
+    if not res:
+        return {**out, "summary": "no changed test files"}
+    parts = [f"{len(out['fail_on_base'])} fail on the base", f"{len(out['pass_on_base'])} pass there too"]
+    if out["not_loaded"]:
+        parts.append(f"{len(out['not_loaded'])} could not be run there")
+    return {**out, "summary": f"{len(res)} changed test files: " + ", ".join(parts)}
+
+
+def read_new_tests(path: str, change: Any) -> dict:
+    """The result of `check_new_tests` that another job wrote to `path`, for the same `change`; ValueError if it is
+    not that. The other job ran the pull request's code, so nothing but the outcome per known test file is taken."""
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"cannot read {path} as JSON ({e})") from None
+    lists = [d.get(k) for k in KINDS] if isinstance(d, dict) else []
+    if not lists or not all(isinstance(v, list) and all(isinstance(t, str) for t in v) for v in lists):
+        raise ValueError(f"{path} is not the output of `codetwin newtests --json`")
+    here = (change.base, _head(Path(change.root)))
+    if (d.get("base"), d.get("head")) != here:
+        raise ValueError(f"{path} was made for another change; this one is {here[0][:10]}..{here[1][:10]}")
+    ok = {"fail_on_base": False, "pass_on_base": True, "not_loaded": None}
+    if sorted(t for k in KINDS for t in d[k]) != changed_tests(change):
+        raise ValueError(f"{path} does not list the changed test files of this change")
+    return _result(change, {t: ok[k] for k in KINDS for t in d[k]})
+
 
 def check_new_tests(change: Any, timeout: int = 300) -> dict:
-    """{fail_on_base, pass_on_base, not_loaded, summary} for the changed test files of `change` (a ChangeContext).
+    """{base, head, fail_on_base, pass_on_base, not_loaded, summary} for the changed test files of `change` (a
+    ChangeContext whose diff goes up to the working tree, which is what the scratch copy starts from).
 
-    `not_loaded`: the test file could not be run or collected on the base (for example it imports something the
-    change adds, it timed out, or no runner is configured), so whether it fails there is not known."""
+    `not_loaded`: the test file could not be run or collected on the base (for example it, or in a compiled language
+    another file of its package, uses something the change adds, it timed out, or no runner is configured), so whether
+    it fails there is not known."""
     lang, root, base = change.lang, Path(change.root), change.base
-    tests = sorted(f for f, d in change.diff.items() if d.status != "D" and lang.is_test(f))
+    tests = changed_tests(change)
     if not tests:
-        return {"fail_on_base": [], "pass_on_base": [], "not_loaded": [], "summary": "no changed test files"}
+        return _result(change, {})
     with tempfile.TemporaryDirectory(prefix="codetwin-base-") as tmp:
         work = Path(tmp) / "repo"
         lang.make_copy(work)
@@ -42,14 +90,10 @@ def check_new_tests(change: Any, timeout: int = 300) -> dict:
             if d.status != "A":
                 _restore(root, work, base, d.old_path or f)
         res = lang.run_tests(work, tests, timeout)
-    fail = [t for t in tests if res.get(t) is False]
-    passed = [t for t in tests if res.get(t) is True]
-    unknown = [t for t in tests if res.get(t) is None]
-    parts = [f"{len(fail)} fail on the base", f"{len(passed)} pass there too"]
-    if unknown:
-        parts.append(f"{len(unknown)} could not be run there")
-    return {"fail_on_base": fail, "pass_on_base": passed, "not_loaded": unknown,
-            "summary": f"{len(tests)} changed test files: " + ", ".join(parts)}
+        for t in lang.not_built():         # it did not compile there, so no assertion of it failed
+            if res.get(t) is False:
+                res[t] = None
+    return _result(change, {t: res.get(t) for t in tests})
 
 
 def _inside(work: Path, path: str) -> Path:

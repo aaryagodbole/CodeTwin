@@ -9,11 +9,13 @@
     suggested: { "line-color": "#b180d7", "line-style": "dashed" },
     unresolved: { "line-color": "#6e6e6e", "line-style": "dotted" },
   };
+  const token = document.body.dataset.token;
   let cy;
   window.addEventListener("message", (event) => {
-    // Only the extension host posts to this webview, and VS Code relays it from the webview's own origin
-    // (vscode-webview://...). Ignore anything else, e.g. a page that opened this frame (CVE-2021-41038 class).
-    if (event.origin !== window.origin) return;
+    // Only the extension host may draw here. VS Code relays its messages from the webview's own origin on desktop;
+    // where a host relays them from another one, the token that only this page and the extension know proves it.
+    // Ignore anything else, e.g. a page that opened this frame (CVE-2021-41038 class).
+    if (event.origin !== window.origin && !(token && event.data && event.data.token === token)) return;
     const view = event.data && event.data.view;
     if (!view) return;
     document.getElementById("title").textContent = view.target.id;

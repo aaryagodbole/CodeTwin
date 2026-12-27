@@ -30,7 +30,8 @@ Rules:
   `freshness` (`commits_behind`: commits since the recorded commit or `null` when unknown, `stale`, `stale_after`;
   see `src/codetwin/report/freshness.py`) and
   `trust` (`signals`: one entry per signal with `signal`, `status` ok | warning | unknown, `text` and `evidence`;
-  `warnings` and `unknown` list the signal names; no single score; see `src/codetwin/report/trust.py`).
+  `warnings` and `unknown` list the signal names; no single score; see `src/codetwin/report/trust.py`, and
+  `docs/evaluation.md` for whether more warnings meant more misses in the study).
 - A section with `READS_SECTIONS = True` (`trust`) runs after the others and reads their results; the others
   never see each other.
 - `extras` holds one object per report section (`src/codetwin/report/<name>.py`). Each has a one-line `summary`;
@@ -38,10 +39,11 @@ Rules:
 - Adding a section or a key is **not** a breaking change. Renaming or removing a top-level key is: bump
   `OUTPUT_SCHEMA` in `selection.py` and update `extensions/vscode/src/cli.ts` in the same pull request.
 - Consumers (VS Code, GitHub Action, dashboard) must ignore sections they do not know.
-- MCP `verify_change(check_new_tests=true)` adds a top-level `new_tests` (also `codetwin newtests --json`):
-  `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
+- MCP `verify_change(check_new_tests=true)`, `codetwin explain --new-tests` and `codetwin review --new-tests --format json`
+  add a top-level `new_tests` (`codetwin newtests --json` prints it alone):
+  `base` and `head` are the base commit and the checked-out commit; `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
   base commit with the change's source files put back; `not_loaded` could not be run there (an import of a
-  module the change adds, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
+  module the change adds, a build that fails there, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
 - `decision_id` (added in 0.3, not a breaking change) names the stored decision: `codetwin push --decision`
   uploads that decision's base, scores and outcome, and none when the store no longer has a matching decision.
   A file without the key (older versions) is matched against the newest stored decision only.

@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Dashboard decision page: card *How far to trust a green run* with the signals of report section `trust`; `GET /api/decisions/{id}` returns the report sections as `sections`, as the cloud API does (#123).
+- `codetwin review --new-tests [FILE]` (Action input `new-tests`, a file made in a separate job) and `codetwin explain --new-tests`: which new or edited tests pass on the base commit too, in the review comment, the review JSON and `explain` (#124). The Python, Go and TypeScript samples check it in CI.
+- `docs/evaluation.md` and `scripts/trust_eval.py`: whether changes with more `trust` warnings were missed more often in the study data (exploratory, #123), and what is known about tests written by AI assistants (#124).
 - Report section `trust` (#123): how far a green run of the selected tests can be trusted for this change, one signal per piece of evidence (test gaps, changed symbols no test ran, weakcheck not run, freshness, unknowns and files without runtime evidence, connected repositories, change-level risk), each ok, warning or unknown with a sentence and its evidence; no single score. Sections can set `READS_SECTIONS = True` to run after the others and read their results.
 - Dependency guard in `codetwin review` (CT009, #156): npm and Python packages a change adds that are not on the registry, were published under 7 days ago, or are one typo from a popular name. Off until `[review.dependencies] registry = true`, because it sends the added names to npm and PyPI; `CODETWIN_OFFLINE=1` switches it off, `ignore` keeps private names out. Never blocks.
 - `codetwin newtests [--json]` and MCP `verify_change(check_new_tests=true)` (#124): run the change's new or edited test files on the base commit (source files put back in a scratch copy) and report which fail there (`fail_on_base`), which pass there too (`pass_on_base`: they check behaviour that already existed) and which could not be run (`not_loaded`).
@@ -38,6 +41,8 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- CI pins the Rust toolchain together with cargo-llvm-cov, and `dtolnay/rust-toolchain` to its `v1` tag so Dependabot can update it (#108).
+- `docs/languages.md` says which nine languages were evaluated, next to "any language" (#121).
 - `select` fits the isotonic recalibration once: the `change_risk` report section now uses the recalibrator the decision used (`report.Context.recal`) instead of reading `recal_points()` and fitting it again (#102).
 - Engine follow-ups (#111): `Engine.change()` checks that the base run exists (`Store.has_run`) and loads it only when a caller reads `ChangeContext.prev`, so contracts, cross-repo and `run --decision` no longer read every coverage line; the default base has one rule, `Engine.recorded_base()`, used by `change()`, the API and the knowledge graph; removed the unused `ChangeContext.changed_since` and `CalibrationLedger.recalibrator`, and `run_checks` takes the language adapter as a required argument.
 - `codetwin push` works with an older cloud (#110): when the cloud refuses the report with 422 only because it does not know fields added in this release (`decision.alpha_t`, `decision.test_files`, `decision.suite_seconds`, `commit.dirty`, `run.job`), push sends it once more without them and warns. Any other refusal is reported as before.
@@ -83,6 +88,10 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, and how many recorded tests ran them (#110).
+- `codetwin newtests` lists a new test that did not compile or load on the base as `not_loaded`, not as failing there, and in a GitHub pull request compares with where the pull request left its base (#124).
+- VS Code impact graph: also accepts the extension's messages on hosts that relay them from another origin, by a token only the extension and the page know (#110).
+- Cloud `/summary` reads only the decision of the newest report, not the whole payload (#110).
 - A test runner that hits its time limit now takes its child processes with it, not only the direct child (also on Ctrl-C, SIGTERM and SIGHUP, after a few seconds to clean up), and a configured `[runner] timeout` no longer extends a run past the dashboard's 30-minute request deadline (#133).
 - `codetwin select` says "run `codetwin record` again" when the recorded commit is no longer in the repository, instead of failing on a raw `git diff` error; the freshness section reports a recorded commit that was amended or rebased away as stale, and walks a shallow clone's history once (#107).
 - One status rule for connected repositories that are not available (`Source.status`); removed the `crossrepo.declared()` wrapper (#112).

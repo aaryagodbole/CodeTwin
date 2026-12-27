@@ -11,6 +11,7 @@ codetwin review                               # Markdown summary on standard out
 codetwin review --format json                 # the Review as JSON (schema below)
 codetwin review --format sarif -o r.sarif     # SARIF 2.1.0, for GitHub code scanning and other tools
 codetwin review --decision d.json             # reuse `codetwin select --json` output instead of selecting again
+codetwin review --new-tests                   # also run the new or edited tests on the base commit (runs tests)
 codetwin review --llm                         # add advisory comments from Groq/Gemini ([llm], docs/llm.md)
 codetwin review --only untested_change,contracts --skip blind_spots
 codetwin review --fail-on-blocking            # exit 1 on abstention or a high/critical evidence finding
@@ -55,6 +56,20 @@ been computed against the same recorded commit the review compares with. In GitH
 (for example a read-only token on a fork or Dependabot pull request) prints a warning; the SARIF file is
 already written and the selected tests still run.
 
+**What the decision covers.** A pull request is reviewed from its merge-base, but its tests were selected for the
+changes since the recorded commit. When the two differ (an earlier commit of the same pull request was recorded, or
+the recording is older than the pull request), the Notes say which files that concerns, and for a file changed before
+the recorded commit the table says how many tests ran it when that commit was recorded.
+
+**New tests on the base commit.** `--new-tests` adds a section that lists the new or
+edited test files by how they ran on the base commit. One that passes there too checks behaviour that already
+existed, not this change. One that did not compile or load there is listed as not run, because no assertion of it
+failed. It is information, not a finding, and never makes a review blocking. These tests are the pull request's own
+code, so they must not run in the job that posts the review: with `--post-github`, run
+`codetwin newtests --json > new-tests.json` in another job and pass `--new-tests new-tests.json` (Action input
+`new-tests: new-tests.json`, [example below](#new-tests-in-github-actions)). The file must be about the same base
+commit, checked-out commit and test files as the review; otherwise the Notes say why the section is missing.
+
 ## In GitHub Actions
 
 ```yaml
@@ -85,6 +100,44 @@ jobs:
 
 The summary comment carries a hidden marker and is edited in place on every push. Inline comments carry the
 finding's fingerprint, so a finding already on the pull request is not posted again.
+
+### New tests in GitHub Actions
+
+The first job runs the pull request's tests with a read-only token that is not kept in the checkout. It needs no
+recorded run. The second one reads its result. Add to the workflow above:
+
+```yaml
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[test]" codetwin
+      - run: "[ -f .codetwin.toml ] || codetwin init"
+      - run: codetwin newtests --json > new-tests.json
+      - uses: actions/upload-artifact@v7
+        with: { name: new-tests, path: new-tests.json }
+  codetwin:
+    needs: new-tests
+    if: ${{ !cancelled() }}                   # a failed check only leaves the section out
+    # runs-on and the steps before the action as above, then:
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: new-tests }
+      - id: codetwin
+        uses: aaryagodbole/CodeTwin/action@main
+        with:
+          review: "true"
+          new-tests: new-tests.json
+```
+
+The other steps of the `codetwin` job run code of the pull request too: installing the project, and the selected tests
+after the review. Fork and Dependabot pull requests get a read-only token there. The author of any other pull request
+can already push to the repository.
 
 ## Adding an analyzer
 

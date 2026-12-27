@@ -1,3 +1,4 @@
 {"language": "javascript", "file": "src/calc.ts", "edit": ["return a * b;", "return a * b * 1;"],
  "noop": ["return a * b;", "return a * b; // product"], "covering_test": "test/cart.test.ts",
- "setup": ["npm", "install", "--no-audit", "--no-fund"], "annotation": ["a: number, b: number): number {\n  return a * b", "a: any, b: any): number {\n  return a * b"]}
+ "setup": ["npm", "install", "--no-audit", "--no-fund"], "annotation": ["a: number, b: number): number {\n  return a * b", "a: any, b: any): number {\n  return a * b"],
+ "new_tests": {"edit": ["return a * b;", "return a * b * 2;"], "fail": {"test/newmul.test.ts": "import { expect, test } from 'vitest';\nimport { mul } from '../src/calc';\n\ntest('mul', () => expect(mul(2, 3)).toBe(12));\n"}, "pass": {"test/newadd.test.ts": "import { expect, test } from 'vitest';\nimport { add } from '../src/calc';\n\ntest('add', () => expect(add(2, 2)).toBe(4));\n"}}}

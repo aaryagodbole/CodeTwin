@@ -79,3 +79,77 @@ def test_a_decision_with_malformed_changed_files_is_refused() -> None:
     with pytest.raises(SystemExit, match="malformed"):
         check_decision_files(None, {"files": []}, {})    # type: ignore[arg-type]
     check_decision_files(None, {}, {})                   # type: ignore[arg-type]  # no saved files: nothing to compare
+
+
+def test_files_recorded_earlier_in_the_pull_request_are_not_files_without_tests(
+    toy_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The store was recorded at an earlier commit of the same pull request: its review covers the whole pull
+    request, the decision only what came after the recording (#110)."""
+    from codetwin.cli import main
+
+    root = ["-C", str(toy_repo)]
+    main([*root, "init"])
+    pr_base = _git(toy_repo, "rev-parse", "HEAD")
+    (toy_repo / "src/shop/early.py").write_text("def early():\n    return 1\n")         # its test arrives with it
+    (toy_repo / "tests/test_early.py").write_text(
+        "from shop.early import early\n\n\ndef test_early():\n    assert early() == 1\n")
+    (toy_repo / "src/shop/bare.py").write_text("def bare():\n    return 1\n")            # no test runs it
+    _git(toy_repo, "add", "-A")
+    _git(toy_repo, "commit", "-qm", "first commit of the pull request")
+    main([*root, "record"])
+    price = toy_repo / "src/shop/price.py"
+    price.write_text(price.read_text().replace('i["price"]', 'i["price"] * 1'))
+    _git(toy_repo, "commit", "-qam", "second commit")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"number": 1, "base": {"sha": pr_base}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    capsys.readouterr()
+    assert main([*root, "review", "--format", "json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    files = {f["path"]: (f["in_decision"], f["recorded_tests"]) for f in out["files"]}
+    assert files["src/shop/early.py"] == (False, 1) and files["src/shop/bare.py"] == (False, 0)
+    assert files["src/shop/price.py"][0] is True
+    assert any("src/shop/early.py" in n and "so not for" in n for n in out["notes"])
+    main([*root, "review"])
+    rows = {ln.split("`")[1]: ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("| `src/shop/")}
+    assert "1 test ran it when recorded" in rows["src/shop/early.py"]
+    assert "| – |" in rows["src/shop/bare.py"]                    # recorded, but no test ever ran it
+    # the pull request's own new test is checked, although it was recorded already
+    assert main([*root, "newtests", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["not_loaded"] == ["tests/test_early.py"] and not res["fail_on_base"] and not res["pass_on_base"]
+    main([*root, "review", "--new-tests", "--format", "json"])
+    assert json.loads(capsys.readouterr().out)["new_tests"] == res
+
+
+def test_new_tests_of_a_pull_request_need_no_recording_and_put_back_uncommitted_edits(
+    toy_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The check starts from a copy of the working tree, so an edit that is not committed must be undone in it too."""
+    from codetwin.cli import main
+
+    main(["-C", str(toy_repo), "init"])
+    pr_base = _git(toy_repo, "rev-parse", "HEAD")
+    (toy_repo / "tests/test_qty.py").write_text(
+        "from shop.price import total\n\n\ndef test_qty():\n    assert total([{'price': 2}]) == 4\n")
+    _git(toy_repo, "add", "-A")
+    _git(toy_repo, "commit", "-qm", "a test for the pull request")
+    price = toy_repo / "src/shop/price.py"
+    price.write_text(price.read_text().replace('i["price"]', 'i["price"] * 2'))          # not committed
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"number": 1, "base": {"sha": pr_base}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "newtests", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["fail_on_base"] == ["tests/test_qty.py"] and res["base"] == pr_base
+
+
+def test_decision_scope_names_both_kinds_of_difference() -> None:
+    from codetwin.commands.review import decision_scope
+
+    assert decision_scope(["a.py"], ["a.py"], "f" * 40) == (set(), [])
+    outside, notes = decision_scope(["a.py", "b.py"], ["b.py", "c.py"], "f" * 40)
+    assert outside == {"a.py"} and len(notes) == 2
+    assert "a.py" in notes[0] and "c.py" in notes[1] and "b.py" not in "".join(notes)
