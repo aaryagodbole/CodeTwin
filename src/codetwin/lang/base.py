@@ -167,7 +167,7 @@ class Language:
         a runner configured (e.g. its coverage tool is not installed)."""
         return self.name
 
-    def time_limit(self, timeout: int) -> int:
+    def time_limit(self, timeout: int, test: str | None = None) -> int:
         """Seconds one test file may run when the caller asks for `timeout`."""
         return timeout
 

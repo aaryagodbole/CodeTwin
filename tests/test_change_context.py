@@ -81,4 +81,7 @@ def test_a_recorded_commit_that_is_gone_asks_for_a_new_recording(toy_repo: Path,
         with pytest.raises(RuntimeError, match="run `codetwin record` again"):
             eng.change()
         assert eng.change(require_run=False).base
+        monkeypatch.undo()
+        with pytest.raises(RuntimeError, match="is not in this repository"):
+            _ = eng.change("0" * 40, require_run=False).diff
 

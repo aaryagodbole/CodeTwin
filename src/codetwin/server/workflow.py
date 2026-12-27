@@ -252,7 +252,7 @@ def _run_tests(eng: Engine, tests: list[str], timeout: int) -> dict:
             results.append({"test": t, "status": "not_run", "passed": None})
             continue
         cap = max(1, int(left))
-        limit = min(eng.lang.time_limit(timeout), cap)
+        limit = min(eng.lang.time_limit(timeout, t), cap)
         began = time.monotonic()
         try:
             ok = eng.lang.run_all(Path(eng.root), [t], timeout, cap)

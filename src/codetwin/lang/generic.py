@@ -40,7 +40,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET  # noqa: S405
 
 from ..evidence.model import FileFacts, TestRun
-from ..proc import kill_all, run_tree
+from ..proc import kill_all, resume, run_tree
 from . import coverage_formats as covfmt
 from .auto import IMPORT as AUTO_IMPORT
 from .auto import is_function as auto_is_function
@@ -520,6 +520,7 @@ class Generic(Language):
                 return run
         workers = max(1, int(self.opts.get("workers", 1)))
         self._missing = {}
+        resume()
         with ThreadPoolExecutor(workers) as ex:
             try:
                 done = list(ex.map(lambda batch: [self._run_one(t, self.root, per, True) for t in batch],
@@ -553,7 +554,7 @@ class Generic(Language):
         run.wall = time.time() - t0
         return run
 
-    def time_limit(self, timeout: int) -> int:
+    def time_limit(self, timeout: int, test: str | None = None) -> int:
         return self._timeout(timeout)      # a configured [runner] timeout wins over the caller's default
 
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:

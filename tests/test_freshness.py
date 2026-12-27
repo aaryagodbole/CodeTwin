@@ -463,9 +463,11 @@ def test_other_git_failure_on_verify_is_not_swallowed(toy_repo: Path, monkeypatc
 def test_amended_recorded_commit_is_reported_as_rewritten(toy_repo: Path) -> None:
     """After `commit --amend` the old commit is still in the object database, but on no branch or tag."""
     old = subprocess.run(["git", "rev-parse", "HEAD"], cwd=toy_repo, capture_output=True, text=True, check=True).stdout.strip()
-    subprocess.run(["git", "commit", "--amend", "-q", "-m", "reworded"], cwd=toy_repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "--amend", "-q", "-m", "reworded"], cwd=toy_repo, check=True)
     ctx = Context(cfg=Config(root=toy_repo, raw={}), store=None, base=old, prev=None, diff={}, rows={},
                   scores={}, decision=None, is_source=lambda _: True)
     res = contribute(ctx)
     assert res["stale"] is True and res["commits_behind"] is None
     assert "amended or rebased" in res["summary"]
+    from codetwin.report.trust import _freshness
+    assert _freshness(res)["status"] == "warning"       # stale although its age is not countable

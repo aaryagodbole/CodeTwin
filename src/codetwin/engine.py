@@ -61,7 +61,13 @@ class Engine:
         return self.lang.list_tests()
 
     def changed(self, base: str, head: str | None = None):
-        return diffmod.changed_lines(self.root, base, head, self.lang.extensions)
+        try:
+            return diffmod.changed_lines(self.root, base, head, self.lang.extensions)
+        except RuntimeError as e:        # commands that need no recorded run reach a gone commit only here (#107)
+            if diffmod.commit_exists(Path(self.root), base):
+                raise
+            raise RuntimeError(f"the commit {base[:10]} is not in this repository (rewritten, deleted or not "
+                               "fetched); fetch the full history, or run `codetwin record` again") from e
 
     def history(self, base: str | None = None) -> list[list[str]]:
         """Files of the last 300 first-parent commits up to `base` (default HEAD), oldest first, for co-change.

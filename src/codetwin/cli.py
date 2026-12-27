@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import __version__
+from . import __version__, proc
 from .plugins import discover
 
 
@@ -22,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    proc.forward_signals()          # test runners have their own process groups
     try:
         return int(args._run(args) or 0)
     except (RuntimeError, FileNotFoundError) as e:

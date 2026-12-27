@@ -109,12 +109,12 @@ def contribute(ctx: Context) -> dict[str, Any]:
         return _result(None, True, stale_after,
                        f"recorded commit is no longer in this history (rewritten or deleted); {_RECORD}")
 
+    newer: set[str] = set()
     if shallow:          # one walk: the commits of HEAD's side are needed again for the shallow roots below
         sides = git(repo, "rev-list", "--left-right", f"{ctx.base}...HEAD").split()
         newer = {c[1:] for c in sides if c.startswith(">")}
         left, right = len(sides) - len(newer), len(newer)
     else:
-        newer = set()
         left, right = (int(x) for x in git(repo, "rev-list", "--left-right", "--count", f"{ctx.base}...HEAD").split())
 
     if left > 0:
@@ -123,9 +123,10 @@ def contribute(ctx: Context) -> dict[str, Any]:
         if shallow:
             return _result(None, False, stale_after, incomplete)
         # amend and rebase leave the old commit in the object database until gc, but on no ref
-        if not git(repo, "for-each-ref", "--count=1", "--contains", ctx.base, "--format=%(refname)").strip():
+        if not git(repo, "for-each-ref", "--count=1", "--contains", ctx.base, "--format=%(refname)",
+                   "refs/heads", "refs/tags", "refs/remotes").strip():          # not refs/stash
             return _result(None, True, stale_after,
-                           f"recorded commit is on no branch or tag any more (amended or rebased); {_RECORD}")
+                           f"recorded commit is on no branch or tag any more (amended or rebased, or recorded on a detached HEAD); {_RECORD}")
         # `right` still counts the commits on HEAD's side since the two histories split.
         if right > stale_after:
             return _result(None, True, stale_after,

@@ -589,7 +589,8 @@ def test_a_failed_source_write_leaves_the_file_whole(tmp_path: Path, monkeypatch
         _write_atomic(f, b"x = 2\n")
     assert f.read_text() == "x = 1\n" and list(tmp_path.iterdir()) == [f]
 
-def test_a_configured_timeout_does_not_outlast_the_request_deadline(toy_repo: Path, monkeypatch) -> None:
+def test_a_configured_timeout_does_not_outlast_the_request_deadline(toy_repo: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
     """`[runner] timeout` may shorten or lengthen one file's limit, never past the caller's cap (#133)."""
     from codetwin.lang.generic import Generic
 
