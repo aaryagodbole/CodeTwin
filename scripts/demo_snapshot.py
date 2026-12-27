@@ -103,7 +103,8 @@ def graph_files(graph: dict) -> list[str]:
 
 
 def normalise(answers: dict[str, object]) -> None:
-    """Make run-dependent values stable: timestamps keep their order but start at EPOCH, one minute apart."""
+    """Make run-dependent values stable: timestamps keep their order but start at EPOCH, one minute apart,
+    and the run time of the suite is always 1 second."""
     stamps: set[float] = set()
 
     def walk(x: object, fn) -> object:
@@ -126,7 +127,7 @@ def normalise(answers: dict[str, object]) -> None:
         if k == "recorded" and isinstance(v, (int, float)):
             return order[v]
         if k == "suite_seconds" and isinstance(v, (int, float)):
-            return max(1.0, float(round(v)))
+            return 1.0        # not rounded: a slow machine would round to 2 and make the snapshot look stale
         return v
 
     for name in answers:
