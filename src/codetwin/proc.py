@@ -16,6 +16,8 @@ _DRAIN = 5.0       # seconds to collect the output of a killed runner
 _live: set[subprocess.Popen] = set()
 _lock = threading.RLock()      # reentrant: a signal handler may call kill_all() while its thread holds it
 _stopped = threading.Event()
+_starting = False              # the main thread is between starting a runner and registering it
+_deferred: list[int] = []      # stop signals that arrived meanwhile
 
 
 class Stopped(RuntimeError):
@@ -39,15 +41,17 @@ def _kill_tree(p: subprocess.Popen) -> None:
 
 def _interrupt(running: list[subprocess.Popen]) -> None:
     """Like Ctrl-C in a terminal first, so that the runners can clean up; then kill whatever is left."""
-    if sys.platform != "win32":
+    try:
+        if sys.platform != "win32":
+            for p in running:
+                _signal_group(p, signal.SIGINT)
+            end = time.monotonic() + _GRACE
+            for p in running:
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    p.wait(max(0.0, end - time.monotonic()))
+    finally:                               # a second Ctrl-C ends the wait, not the kill
         for p in running:
-            _signal_group(p, signal.SIGINT)
-        end = time.monotonic() + _GRACE
-        for p in running:
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                p.wait(max(0.0, end - time.monotonic()))
-    for p in running:
-        _kill_tree(p)
+            _kill_tree(p)
 
 
 def kill_all() -> None:
@@ -71,6 +75,9 @@ def forward_signals() -> None:
         return
 
     def stop(signum: int, _frame: Any) -> None:
+        if _starting:                      # kill_all() would miss the runner: deliver again once it is registered
+            _deferred.append(signum)
+            return
         kill_all()
         signal.signal(signum, signal.SIG_DFL)
         signal.raise_signal(signum)
@@ -84,13 +91,22 @@ def forward_signals() -> None:
 def run_tree(argv: list[str], *, timeout: float | None = None, capture_output: bool = False,
              **kwargs: Any) -> subprocess.CompletedProcess:
     """`subprocess.run(..., check=False)`, except that a timeout or an interrupt ends the whole process tree."""
+    global _starting
+    main = threading.current_thread() is threading.main_thread()      # where signal handlers run
     if capture_output:
         kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     with _lock:                    # checked and registered in one step: no runner slips past kill_all()
         if _stopped.is_set():
             raise Stopped("test runners are being stopped")
-        p = subprocess.Popen(argv, start_new_session=True, **kwargs)
-        _live.add(p)
+        _starting = main or _starting
+        try:
+            p = subprocess.Popen(argv, start_new_session=True, **kwargs)
+            _live.add(p)
+        finally:
+            if main:
+                _starting = False
+                while _deferred:
+                    signal.raise_signal(_deferred.pop())
     with p:
         try:
             out, err = p.communicate(timeout=timeout)

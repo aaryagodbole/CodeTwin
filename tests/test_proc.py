@@ -73,3 +73,29 @@ def test_sigterm_ends_the_runner_after_its_cleanup(tmp_path: Path) -> None:
         p.terminate()
         assert p.wait(20) == -signal.SIGTERM
     assert cleaned.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses POSIX signals")
+def test_sigterm_while_a_runner_is_starting_still_ends_it(tmp_path: Path) -> None:
+    pidfile = tmp_path / "pid"
+    supervisor = (
+        "import os, pathlib, signal, subprocess, sys\n"
+        "from codetwin import proc\n"
+        "proc.forward_signals()\n"
+        "class Popen(subprocess.Popen):\n"
+        "    def __init__(self, *a, **k):\n"
+        "        super().__init__(*a, **k)\n"
+        "        pathlib.Path(sys.argv[1]).write_text(str(self.pid))\n"
+        "        os.kill(os.getpid(), signal.SIGTERM)\n"       # started, not yet registered
+        "subprocess.Popen = Popen\n"
+        "proc.run_tree([sys.executable, '-c', 'import time; time.sleep(30)'])\n")
+    r = subprocess.run([sys.executable, "-c", supervisor, str(pidfile)], timeout=30, check=False)
+    assert r.returncode == -signal.SIGTERM
+    end = time.monotonic() + 10
+    while time.monotonic() < end:          # gone, or reaped by init shortly
+        try:
+            os.kill(int(pidfile.read_text()), 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.1)
+    pytest.fail("the runner outlived its supervisor")
