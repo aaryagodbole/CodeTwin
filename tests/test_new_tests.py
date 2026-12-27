@@ -204,3 +204,48 @@ def test_a_failed_new_tests_run_is_a_note_not_a_failed_review(
     assert main(["-C", str(toy_repo), "review", "--new-tests", "--format", "json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert "new_tests" not in out and any("no copy" in n for n in out["notes"])
+
+
+def test_new_tests_do_not_run_next_to_the_posting_token(toy_repo: Path, tmp_path: Path,
+                                                       capsys: pytest.CaptureFixture[str]) -> None:
+    _recorded(toy_repo)
+    root = ["-C", str(toy_repo), "review"]
+    with pytest.raises(SystemExit, match="must not see the token"):
+        main([*root, "--new-tests", "--post-github"])
+    res = {"fail_on_base": [], "pass_on_base": ["tests/test_x.py"], "not_loaded": [], "summary": "1 changed test files"}
+    given = tmp_path / "new.json"
+    given.write_text(json.dumps(res))
+    capsys.readouterr()
+    assert main([*root, "--new-tests", str(given), "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out)["new_tests"] == res
+    given.write_text(json.dumps({**res, "pass_on_base": [1]}))
+    with pytest.raises(SystemExit, match="is not the output of"):
+        main([*root, "--new-tests", str(given)])
+
+
+@pytest.mark.parametrize(("output", "built"), [
+    ("# shop/calc [shop/calc.test]\ncalc/div_test.go:6:5: undefined: Div\nFAIL\tshop/calc [build failed]", False),
+    ("error[E0425]: cannot find function `div`\nerror: could not compile `shop` (test \"div\")", False),
+    ("[ERROR] COMPILATION ERROR :", False),
+    ("Error: Failed to resolve import \"../src/div\" from \"test/div.test.ts\"", False),
+    ("--- FAIL: TestDiv (0.00s)\n    div_test.go:7: div\nFAIL", True),
+])
+def test_a_build_failure_on_the_base_is_not_a_failing_test(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                           output: str, built: bool) -> None:
+    import subprocess
+    from types import SimpleNamespace
+
+    from codetwin.lang import generic
+
+    lang = generic.Generic.__new__(generic.Generic)
+    lang._missing, lang.root = {}, tmp_path
+    runner = SimpleNamespace(test_command="go test", run_command=None, coverage_file="", result_glob="", env={})
+    monkeypatch.setattr(generic.Generic, "runner_for", lambda self, t, is_dir=False: runner)
+    monkeypatch.setattr(generic.Generic, "_require_runner", lambda self, t: runner)
+    monkeypatch.setattr(generic.Generic, "project_dir", lambda self, t: "")
+    monkeypatch.setattr(generic.Generic, "_vars", lambda self, local, cwd, r: {})
+    monkeypatch.setattr(generic.Generic, "_argv", lambda self, template, values: ["go"])
+    monkeypatch.setattr(generic.Generic, "_timeout", lambda self, t: t)
+    monkeypatch.setattr(generic, "run_tree", lambda argv, **kw: subprocess.CompletedProcess(argv, 1, output, ""))
+    assert lang.run_tests(tmp_path, ["a_test.go"], 10) == {"a_test.go": False}       # weakcheck reads it as before
+    assert lang.not_built() == (set() if built else {"a_test.go"})

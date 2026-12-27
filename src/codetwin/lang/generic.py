@@ -51,6 +51,10 @@ from .spec import Runner, Spec
 MISSING_TOOL = re.compile(r"no such command: `?[\w-]+`?|command not found|: not found|is not recognized as an internal or "
                           r"external command|executable file not found|Cannot find module '[^']*coverage[^']*'|"
                           r"could not determine executable to run|ENOENT[^\n]*spawn", re.I)
+# output of a run that failed before any test ran: the code or its tests did not compile or load
+NOT_BUILT = re.compile(r"\[(?:build|setup) failed\]|error: could not compile|COMPILATION ERROR|"
+                       r"Compilation failed; see the compiler|error (?:CS|TS)\d{3,}|Cannot find module|"
+                       r"Failed to resolve import|does not provide an export named|cannot load such file")
 BODY_TYPES = {"function_body", "block", "compound_statement", "body_statement", "statement_block"}
 # containers of functions, in the grammars of the supported languages (class, struct, interface, trait, impl, ...)
 CLASS_TYPES = {"class_declaration", "class_definition", "class", "class_specifier", "struct_specifier",
@@ -174,6 +178,7 @@ class Generic(Language):
         self._runners: dict[str, Runner | None] = {}
         self._mappers: dict[str, covfmt.PathMapper] = {}
         self._missing: dict[str, str] = {}             # test -> why its runner or coverage tool could not run
+        self._not_built: set[str] = set()              # tests of the last run_tests that did not compile or load
         self.runner = self.runner_for("")
 
     # --------------------------------------------------------------- configuration
@@ -464,6 +469,8 @@ class Generic(Language):
                 lines = covfmt.read_dir(r.coverage_format, where, pattern, self._mapper(pdir))
             if ok is not True or (coverage and not lines):
                 self._log(test, argv, cwd, rc, output, sorted(str(p.relative_to(cov)) for p in cov.rglob("*")))
+            if ok is False and NOT_BUILT.search(output):
+                self._not_built.add(test)
             if ok is not True and (rc == "127" or MISSING_TOOL.search(output)):
                 hit = MISSING_TOOL.search(output)
                 self._missing[test] = (hit.group(0) if hit else f"`{argv[0]}` not found").strip()
@@ -558,7 +565,11 @@ class Generic(Language):
         return self._timeout(timeout)      # a configured [runner] timeout wins over the caller's default
 
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:
+        self._not_built = set()
         return self._run_files(work, tests, self._timeout(timeout))
+
+    def not_built(self) -> set[str]:
+        return set(self._not_built)
 
     def _run_files(self, work: Path, tests: list[str], limit: int) -> dict[str, bool | None]:
         out: dict[str, bool | None] = {}

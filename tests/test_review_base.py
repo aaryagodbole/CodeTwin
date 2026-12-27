@@ -91,7 +91,10 @@ def test_files_recorded_earlier_in_the_pull_request_are_not_files_without_tests(
     root = ["-C", str(toy_repo)]
     main([*root, "init"])
     pr_base = _git(toy_repo, "rev-parse", "HEAD")
-    (toy_repo / "src/shop/early.py").write_text("def early():\n    return 1\n")
+    (toy_repo / "src/shop/early.py").write_text("def early():\n    return 1\n")         # its test arrives with it
+    (toy_repo / "tests/test_early.py").write_text(
+        "from shop.early import early\n\n\ndef test_early():\n    assert early() == 1\n")
+    (toy_repo / "src/shop/bare.py").write_text("def bare():\n    return 1\n")            # no test runs it
     _git(toy_repo, "add", "-A")
     _git(toy_repo, "commit", "-qm", "first commit of the pull request")
     main([*root, "record"])
@@ -104,11 +107,20 @@ def test_files_recorded_earlier_in_the_pull_request_are_not_files_without_tests(
     capsys.readouterr()
     assert main([*root, "review", "--format", "json"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert {f["path"]: f["in_decision"] for f in out["files"]} == {"src/shop/early.py": False, "src/shop/price.py": True}
-    assert any("src/shop/early.py" in n and "recorded commit" in n for n in out["notes"])
+    files = {f["path"]: (f["in_decision"], f["recorded_tests"]) for f in out["files"]}
+    assert files["src/shop/early.py"] == (False, 1) and files["src/shop/bare.py"] == (False, 0)
+    assert files["src/shop/price.py"][0] is True
+    assert any("src/shop/early.py" in n and "so not for" in n for n in out["notes"])
     main([*root, "review"])
-    row = next(ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("| `src/shop/early.py`"))
-    assert "already in the recorded run" in row
+    rows = {ln.split("`")[1]: ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("| `src/shop/")}
+    assert "1 test ran it when recorded" in rows["src/shop/early.py"]
+    assert "| – |" in rows["src/shop/bare.py"]                    # recorded, but no test ever ran it
+    # the pull request's own new test is checked, although it was recorded already
+    assert main([*root, "newtests", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["not_loaded"] == ["tests/test_early.py"] and not res["fail_on_base"] and not res["pass_on_base"]
+    main([*root, "review", "--new-tests", "--format", "json"])
+    assert json.loads(capsys.readouterr().out)["new_tests"] == res
 
 
 def test_decision_scope_names_both_kinds_of_difference() -> None:

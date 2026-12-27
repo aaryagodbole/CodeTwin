@@ -61,7 +61,8 @@ def test_nothing_starts_after_kill_all() -> None:
 @pytest.mark.skipif(os.name == "nt", reason="uses POSIX signals")
 def test_sigterm_ends_the_runner_after_its_cleanup(tmp_path: Path) -> None:
     up, cleaned = tmp_path / "up", tmp_path / "cleaned"
-    runner = ("import pathlib, sys, time\n"
+    runner = ("import pathlib, signal, sys, time\n"
+              "signal.signal(signal.SIGINT, signal.default_int_handler)\n"     # ignored in a shell's `&` job
               "try:\n    pathlib.Path(sys.argv[1]).write_text(''); time.sleep(30)\n"
               "except KeyboardInterrupt:\n    pathlib.Path(sys.argv[2]).write_text('')\n")
     supervisor = ("import sys; from codetwin import proc; proc.forward_signals(); "

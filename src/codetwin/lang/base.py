@@ -141,6 +141,11 @@ class Language:
         """Run tests in a copy of the repository without coverage: test id -> passed (None: could not run)."""
         raise NotImplementedError
 
+    def not_built(self) -> set[str]:
+        """Tests of the last `run_tests` that failed because something did not compile or load, not on an assertion
+        (as far as the runner's output tells). In Go or Java one such file fails every test of its package."""
+        return set()
+
     copy_ignore: tuple[str, ...] = (".git", ".codetwin", "node_modules", "__pycache__", ".venv", "venv", ".tox",
                                     "*.pyc", "target", ".gradle", "coverage")
     link_dirs: tuple[str, ...] = ("node_modules",)

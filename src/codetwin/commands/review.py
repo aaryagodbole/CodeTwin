@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from ._util import engine, print_json
 
 if TYPE_CHECKING:
+    from ..change import ChangeContext
     from ..engine import Engine
 
 NAME, HELP, ORDER = "review", "review the change like a reviewer: findings at file/line, PR comment, SARIF", 32
@@ -30,9 +31,9 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--llm", action="store_true", help="add advisory comments from a language model ([llm] settings)")
     p.add_argument("--only", help="comma-separated analyzers to run (default: all evidence analyzers)")
     p.add_argument("--skip", help="comma-separated analyzers to skip")
-    p.add_argument("--new-tests", action="store_true",
-                   help="also run the change's new or edited tests on the base commit and list those that pass there "
-                        "too (runs tests; same as `codetwin newtests`)")
+    p.add_argument("--new-tests", nargs="?", const=True, metavar="FILE",
+                   help="also list the change's new or edited tests that pass on the base commit too: from FILE, the "
+                        "output of `codetwin newtests --json`, or without FILE by running them now")
     p.add_argument("--post-github", action="store_true",
                    help="post the summary and inline comments to the pull request (GitHub Actions; needs GITHUB_TOKEN)")
     p.add_argument("--fail-on-blocking", action="store_true",
@@ -63,6 +64,19 @@ def load_decision(path: str) -> dict:
         problems.append("'reasons' must be a list and 'extras' an object")
     if problems:
         raise SystemExit(f"--decision {path} is not a `codetwin select --json` output: " + "; ".join(problems))
+    return d
+
+
+def load_new_tests(path: str) -> dict:
+    """The output of `codetwin newtests --json`, checked before it is shown."""
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"--new-tests {path}: cannot read JSON ({e})") from None
+    lists = [d.get(k) for k in ("fail_on_base", "pass_on_base", "not_loaded")] if isinstance(d, dict) else [None]
+    if not all(isinstance(v, list) and all(isinstance(t, str) for t in v) for v in lists) \
+            or not isinstance(d.get("summary"), str):
+        raise SystemExit(f"--new-tests {path} is not the output of `codetwin newtests --json`")
     return d
 
 
@@ -176,19 +190,28 @@ def decision_scope(reviewed: Iterable[str], decided: Iterable[str], recorded: st
     """(reviewed files the decision did not see as changed, notes for the review) (#110).
 
     A pull request is reviewed from its merge-base, the decision from the recorded commit. When a commit of the same
-    pull request was recorded, the files changed before it are reviewed, but the decision did not select for them: no
-    selected test for such a file is not a gap. When the recorded commit is older than the pull request, the decision
-    covers more than the pull request changed."""
+    pull request was recorded, the files changed before it are reviewed, but the decision selected no tests for them.
+    When the recorded commit is older than the pull request, the decision covers more than the pull request changed."""
     reviewed, decided = set(reviewed), set(decided)
     outside, more = reviewed - decided, decided - reviewed
     notes = []
     if outside:
-        notes.append(f"the tests were selected for the changes since the recorded commit {recorded[:10]}; "
-                     f"{_count(outside)} of this pull request changed before it and had its tests run then: {_some(outside)}")
+        notes.append(f"the tests were selected for the changes since the recorded commit {recorded[:10]}, so not for "
+                     f"{_count(outside)} of this pull request changed before it: {_some(outside)}")
     if more:
         notes.append(f"the tests were also selected for {_count(more)} that this pull request does not change (changed "
                      f"since the recorded commit {recorded[:10]}): {_some(more)}")
     return outside, notes
+
+
+def reviewed_change(eng: Engine, ch: ChangeContext) -> ChangeContext:
+    """The change a review is about: in a pull request the pull request's own, from its merge-base, else `ch`."""
+    from ..change import ChangeContext
+
+    base, head = review_base(eng.root, ch.base)
+    if base is None or (base, head) == (ch.base, None):
+        return ch
+    return ChangeContext(eng, base, None, diff=eng.changed(base, head))
 
 
 def _count(files: set[str]) -> str:
@@ -252,7 +275,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
     if new_tests and base:
         from ..evidence.new_tests import check_new_tests
         try:
-            ctx.options["new_tests"] = check_new_tests(ch)
+            ctx.options["new_tests"] = check_new_tests(reviewed_change(eng, ch))
         except (RuntimeError, OSError) as e:       # extra information: it must not stop the review
             ctx.notes.append(f"the new tests could not be run on the base commit: {e}")
     return run_review(ctx, select_analyzers(only, skip)), ctx
@@ -261,10 +284,18 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
 def run(args: argparse.Namespace) -> int:
     from ..review.render import github, markdown, sarif
 
+    if args.new_tests is True and args.post_github:
+        # The tests are the pull request's code and would inherit GITHUB_TOKEN, which can write to the repository.
+        raise SystemExit("--new-tests runs tests, which must not see the token that --post-github needs: run "
+                         "`codetwin newtests --json > new-tests.json` without the token first, then pass "
+                         "--new-tests new-tests.json")
+    given = load_new_tests(args.new_tests) if isinstance(args.new_tests, str) else None
     with engine(args) as eng:
         decision = load_decision(args.decision) if args.decision is not None else None
         review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip),
-                                    args.new_tests)
+                                    args.new_tests is True)
+    if given is not None:
+        review.new_tests = given
 
     if args.format == "json":
         out: object = review.to_dict()

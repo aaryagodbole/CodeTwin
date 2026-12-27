@@ -43,7 +43,7 @@ Rules:
   add a top-level `new_tests` (`codetwin newtests --json` prints it alone):
   `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
   base commit with the change's source files put back; `not_loaded` could not be run there (an import of a
-  module the change adds, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
+  module the change adds, a build that fails there, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
 - `decision_id` (added in 0.3, not a breaking change) names the stored decision: `codetwin push --decision`
   uploads that decision's base, scores and outcome, and none when the store no longer has a matching decision.
   A file without the key (older versions) is matched against the newest stored decision only.

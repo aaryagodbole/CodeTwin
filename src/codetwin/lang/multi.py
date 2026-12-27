@@ -91,6 +91,9 @@ class Multi(Language):
             out.update(self.adapters[i].run_tests(work, ts, timeout))
         return out
 
+    def not_built(self) -> set[str]:
+        return set().union(*(a.not_built() for a in self.adapters))
+
     def has_runtime_evidence(self, path: str) -> bool:
         a = self.of(path)
         return a is not None and a.has_runtime_evidence(path)

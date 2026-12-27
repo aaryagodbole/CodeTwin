@@ -72,7 +72,8 @@ class FileSummary:
     changed_lines: int
     tests: list[str] = field(default_factory=list)       # selected tests that cover this file
     findings: int = 0
-    in_decision: bool = True                             # False: changed before the recorded commit, see review_change
+    in_decision: bool = True                             # False: the decision selected no tests for it (decision_scope)
+    recorded_tests: int = 0                              # tests that ran this file in the recorded run
 
 
 @dataclass

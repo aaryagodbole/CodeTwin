@@ -23,8 +23,9 @@ from typing import Any
 def check_new_tests(change: Any, timeout: int = 300) -> dict:
     """{fail_on_base, pass_on_base, not_loaded, summary} for the changed test files of `change` (a ChangeContext).
 
-    `not_loaded`: the test file could not be run or collected on the base (for example it imports something the
-    change adds, it timed out, or no runner is configured), so whether it fails there is not known."""
+    `not_loaded`: the test file could not be run or collected on the base (for example it, or in a compiled language
+    another file of its package, uses something the change adds, it timed out, or no runner is configured), so whether
+    it fails there is not known."""
     lang, root, base = change.lang, Path(change.root), change.base
     tests = sorted(f for f, d in change.diff.items() if d.status != "D" and lang.is_test(f))
     if not tests:
@@ -42,6 +43,9 @@ def check_new_tests(change: Any, timeout: int = 300) -> dict:
             if d.status != "A":
                 _restore(root, work, base, d.old_path or f)
         res = lang.run_tests(work, tests, timeout)
+        for t in lang.not_built():         # it did not compile there, so no assertion of it failed
+            if res.get(t) is False:
+                res[t] = None
     fail = [t for t in tests if res.get(t) is False]
     passed = [t for t in tests if res.get(t) is True]
     unknown = [t for t in tests if res.get(t) is None]

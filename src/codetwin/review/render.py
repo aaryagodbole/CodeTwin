@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import __version__
-from .model import Finding, Review, Severity, Source
+from .model import FileSummary, Finding, Review, Severity, Source
 from .rules import RULES
 
 MARKER = "<!-- codetwin-review -->"
@@ -34,6 +34,13 @@ def _finding_md(f: Finding) -> str:
     if f.suggestion:
         out += ["", f"**Suggested:** {f.suggestion}"]
     return "\n".join(out)
+
+
+def _no_tests(f: FileSummary) -> str:
+    """Why the summary table lists no selected test for a file."""
+    if f.in_decision or not f.recorded_tests:
+        return "–"
+    return f"not selected for it; {f.recorded_tests} {'test' if f.recorded_tests == 1 else 'tests'} ran it when recorded"
 
 
 def _new_tests_md(res: dict[str, Any]) -> list[str]:
@@ -62,7 +69,7 @@ def markdown(review: Review) -> str:
         lines += ["<details><summary>Changed files</summary>", "", "| File | Changed lines | Selected tests covering it | Findings |",
                   "|---|---|---|---|"]
         lines += [f"| `{f.path}` | {f.changed_lines} | "
-                  f"{', '.join(f'`{t}`' for t in f.tests[:3]) or ('–' if f.in_decision else 'already in the recorded run')}"
+                  f"{', '.join(f'`{t}`' for t in f.tests[:3]) or _no_tests(f)}"
                   f"{' …' if len(f.tests) > 3 else ''} | {f.findings} |" for f in review.files]
         lines += ["", "</details>", ""]
     if review.findings:

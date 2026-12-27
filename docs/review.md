@@ -58,12 +58,15 @@ already written and the selected tests still run.
 
 **What the decision covers.** A pull request is reviewed from its merge-base, but its tests were selected for the
 changes since the recorded commit. When the two differ (an earlier commit of the same pull request was recorded, or
-the recording is older than the pull request), the Notes say which files that concerns, and a file changed before the
-recorded commit is shown as *already in the recorded run*, not as a file without tests.
+the recording is older than the pull request), the Notes say which files that concerns, and for a file changed before
+the recorded commit the table says how many tests ran it when that commit was recorded.
 
 **New tests on the base commit.** `--new-tests` (Action input `new-tests: "true"`) adds a section that lists the new or
 edited test files by how they ran on the base commit. One that passes there too checks behaviour that already
-existed, not this change. It is information, not a finding, and never makes a review blocking.
+existed, not this change. One that did not compile or load there is listed as not run, because no assertion of it
+failed. It is information, not a finding, and never makes a review blocking. These tests are the pull request's own
+code, so they must not run next to a token: with `--post-github`, run `codetwin newtests --json > new-tests.json`
+first and pass `--new-tests new-tests.json` (the Action does this in a separate step).
 
 ## In GitHub Actions
 

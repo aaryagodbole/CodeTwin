@@ -88,7 +88,8 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
-- `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, instead of listing them as files without tests (#110).
+- `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, and how many recorded tests ran them (#110).
+- `codetwin newtests` lists a new test that did not compile or load on the base as `not_loaded`, not as failing there, and in a GitHub pull request compares with where the pull request left its base (#124).
 - VS Code impact graph: also accepts the extension's messages on hosts that relay them from another origin, by a token only the extension and the page know (#110).
 - Cloud `/summary` reads only the decision of the newest report, not the whole payload (#110).
 - A test runner that hits its time limit now takes its child processes with it, not only the direct child (also on Ctrl-C, SIGTERM and SIGHUP, after a few seconds to clean up), and a configured `[runner] timeout` no longer extends a run past the dashboard's 30-minute request deadline (#133).
