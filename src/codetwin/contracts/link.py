@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .. import lang as langmod
 from ..crossrepo.analysis import _dependent_config, _recorded_run
@@ -154,11 +154,11 @@ def _analyse(cfg, lang_adapter, base: str):
                             run is not None, is_self=True))
     for src in connected(cfg):
         name = src.name
-        if not src.available or src.path is None:
-            unknowns.append(src.missing().replace("its consumers are unknown", "its uses of the contract are unknown"))
-            scopes_rec.append(Scope(name, None, "invalid" if src.error else "not-synced" if src.url else "not-found"))
+        if not src.available:
+            unknowns.append(src.missing("its uses of the contract are unknown"))
+            scopes_rec.append(Scope(name, None, src.status))
             continue
-        path = src.path
+        path = cast(Path, src.path)          # an available entry has one
         dcfg = _dependent_config(path)
         try:
             ad = langmod.get(dcfg)

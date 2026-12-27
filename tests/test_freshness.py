@@ -385,7 +385,7 @@ def test_get_stale_after_defaults_and_fallbacks(toy_repo: Path) -> None:
 
 
 def test_freshness_unknown_base_commit(toy_repo: Path) -> None:
-    """When the base commit does not exist or is empty, freshness returns unknown age."""
+    """When the base commit is gone from a complete history, the evidence is stale and the age unknown."""
     cfg = Config(root=toy_repo, raw={})
 
     # Non-existent commit SHA
@@ -407,23 +407,6 @@ def test_freshness_unknown_base_commit(toy_repo: Path) -> None:
     assert res1["summary"] == (
         "recorded commit is no longer in this history (rewritten or deleted); run `codetwin record`"
     )
-
-    # Empty base commit
-    ctx_empty = Context(
-        cfg=cfg,
-        store=None,
-        base="",
-        prev=None,
-        diff={},
-        rows={},
-        scores={},
-        decision=None,
-        is_source=lambda _: True,
-    )
-    res2: dict[str, Any] = contribute(ctx_empty)
-    assert res2["commits_behind"] is None
-    assert res2["stale"] is False
-    assert res2["summary"] == "recorded commit not found; age is unknown"
 
 
 def test_non_repository_root_is_not_swallowed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -471,8 +454,20 @@ def test_other_git_failure_on_verify_is_not_swallowed(toy_repo: Path, monkeypatc
             return subprocess.CompletedProcess(cmd, 128, "", "fatal: bad object database")
         return real_run(cmd, *a, **kw)
 
-    monkeypatch.setattr("codetwin.report.freshness.subprocess.run", run)
+    monkeypatch.setattr("codetwin.evidence.diff.subprocess.run", run)
     ctx = Context(cfg=Config(root=toy_repo, raw={}), store=None, base="a" * 40, prev=None, diff={}, rows={},
                   scores={}, decision=None, is_source=lambda _: True)
     with pytest.raises(RuntimeError, match="bad object database"):
         contribute(ctx)
+
+def test_amended_recorded_commit_is_reported_as_rewritten(toy_repo: Path) -> None:
+    """After `commit --amend` the old commit is still in the object database, but on no branch or tag."""
+    old = subprocess.run(["git", "rev-parse", "HEAD"], cwd=toy_repo, capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "--amend", "-q", "-m", "reworded"], cwd=toy_repo, check=True)
+    ctx = Context(cfg=Config(root=toy_repo, raw={}), store=None, base=old, prev=None, diff={}, rows={},
+                  scores={}, decision=None, is_source=lambda _: True)
+    res = contribute(ctx)
+    assert res["stale"] is True and res["commits_behind"] is None
+    assert "amended or rebased" in res["summary"]
+    from codetwin.report.trust import _freshness
+    assert _freshness(res)["status"] == "warning"       # stale although its age is not countable

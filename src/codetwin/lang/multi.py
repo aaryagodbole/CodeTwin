@@ -99,8 +99,14 @@ class Multi(Language):
         a = self.of(path)
         return a.evidence_group(path) if a is not None else "?"
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
-        return all([self.adapters[i].run_all(work, ts, timeout) for i, ts in self._split(tests).items()])
+    def time_limit(self, timeout: int, test: str | None = None) -> int:
+        a = self.of(test) if test is not None else None
+        if a is not None:          # each file is held to the limit of the adapter that runs it
+            return a.time_limit(timeout, test)
+        return max((x.time_limit(timeout) for x in self.adapters), default=timeout)
+
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
+        return all([self.adapters[i].run_all(work, ts, timeout, cap) for i, ts in self._split(tests).items()])
 
     def build_ok(self, work: Path, timeout: int) -> bool:
         return all(a.build_ok(work, timeout) for a in self.adapters)

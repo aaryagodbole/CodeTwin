@@ -15,6 +15,7 @@ from pathlib import Path
 from ..evidence import coverage, static
 from ..evidence.model import FileFacts, TestRun
 from ..evidence.noop import classify_source
+from ..proc import run_tree
 from .base import Language, repo_files, under
 
 
@@ -173,7 +174,7 @@ class Python(Language):
         res: dict[str, bool | None] = {}
         for t in tests:
             try:
-                r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=",
+                r = run_tree([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=",
                                     *([f"--rootdir={work}"] if self.discovered else []), t],
                                    cwd=work, env=self._env(work), capture_output=True, text=True, timeout=timeout)
                 res[t] = True if r.returncode == 0 else (False if r.returncode == 1 else None)
@@ -181,12 +182,12 @@ class Python(Language):
                 res[t] = None
         return res
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
         """One pytest run for all files (faster than one run per file)."""
         try:
-            r = subprocess.run([sys.executable, "-m", "pytest", "-q", *([f"--rootdir={work}"] if self.discovered else []),
+            r = run_tree([sys.executable, "-m", "pytest", "-q", *([f"--rootdir={work}"] if self.discovered else []),
                                 *tests], cwd=work, env=self._env(work),
-                               timeout=timeout, check=False)
+                         timeout=timeout if cap is None else min(timeout, cap))
         except subprocess.TimeoutExpired:
             return False
         return r.returncode == 0

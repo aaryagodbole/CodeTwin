@@ -104,14 +104,18 @@ class Source:
             return False
         return (self.ref is None) if synced is None else (synced == (self.ref or ""))
 
-    def missing(self) -> str:
-        """The unknown to report when the files are not there."""
+    @property
+    def status(self) -> str:
+        """Why an unavailable entry is unavailable: invalid, not-synced or not-found."""
+        return "invalid" if self.error else "not-synced" if self.url else "not-found"
+
+    def missing(self, what: str = "its consumers are unknown") -> str:
+        """The unknown to report when the files are not there; `what` says what stays unknown."""
         if self.error:
-            return f"repository {self.name}: {self.error}; its consumers are unknown"
+            return f"repository {self.name}: {self.error}; {what}"
         if self.url:
-            return (f"repository {self.name} ({self.url}) is not synced: run `codetwin crossrepo --sync`; "
-                    "its consumers are unknown")
-        return f"repository {self.name} not found at {self.path}: its consumers are unknown"
+            return f"repository {self.name} ({self.url}) is not synced: run `codetwin crossrepo --sync`; {what}"
+        return f"repository {self.name} not found at {self.path}: {what}"
 
 
 def url_problem(url: str) -> str | None:

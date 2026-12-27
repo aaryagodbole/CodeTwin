@@ -28,5 +28,21 @@ def run(args) -> int:
     where = f"dashboard on http://{args.host}:{args.port}/ and " if has_ui else ""
     print(f"CodeTwin: {where}API on http://{args.host}:{args.port}/api/docs", flush=True)
     allowed = (args.host, *args.allow_host)                            # a name given to --host is one too
-    uvicorn.run(create_app(args.root, static if has_ui else None, allowed_hosts=allowed), host=args.host, port=args.port, log_level="warning")
+    _run(uvicorn, create_app(args.root, static if has_ui else None, allowed_hosts=allowed), args.host, args.port)
     return 0
+
+
+def _run(uvicorn, app, host: str, port: int) -> None:
+    """`uvicorn.run`, except that a stop signal also ends the test runners. uvicorn waits for the request that runs
+    them before it shuts down, and they are in their own process groups, so the signal does not reach them."""
+    import contextlib
+
+    from .. import proc
+
+    class Server(uvicorn.Server):
+        def handle_exit(self, sig, frame) -> None:
+            proc.kill_all()
+            super().handle_exit(sig, frame)
+
+    with contextlib.suppress(KeyboardInterrupt):
+        Server(uvicorn.Config(app, host=host, port=port, log_level="warning")).run()

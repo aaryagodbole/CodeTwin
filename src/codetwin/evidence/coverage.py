@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from contextlib import closing
 from pathlib import Path
 
+from ..proc import run_tree
 from .model import TestRun
 
 
@@ -48,7 +49,7 @@ def run_suite(repo: str | Path, sha: str, tests_dir: str, packages: list[str], s
         t0 = time.time()
         rc: int | str
         try:
-            rc = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=timeout, check=False).returncode
+            rc = run_tree(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             rc = "timeout"
         if rc in (2, 3, 4):              # pytest: interrupted (e.g. a collection error), internal error, usage error

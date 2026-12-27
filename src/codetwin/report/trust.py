@@ -67,6 +67,8 @@ def _weak() -> dict:
 
 
 def _freshness(sec: Any) -> dict:
+    if _usable(sec) and sec.get("stale") and sec.get("commits_behind") is None:    # stale, though not countable
+        return _signal("freshness", "warning", str(sec.get("summary") or "the recorded evidence is stale"))
     if not _usable(sec) or sec.get("commits_behind") is None:
         return _signal("freshness", "unknown", "how old the recorded evidence is is not known")
     behind = sec["commits_behind"]
