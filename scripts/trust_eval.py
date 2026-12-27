@@ -1,7 +1,8 @@
 """Exploratory: were changes with more `trust` warnings missed more often? (#123)
 
 Usage: python scripts/trust_eval.py ROOT --out docs/trust-evaluation.json [--workers 4]
-ROOT is the extracted replication package of the study (docs/trust-evaluation.md says which). Needs numpy and
+ROOT is the extracted replication package of the study, version 3 (https://doi.org/10.5281/zenodo.24196585; see
+docs/evaluation.md). Needs numpy and
 scikit-learn, which CodeTwin itself does not.
 
 Rule, fixed before the first run:

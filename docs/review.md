@@ -61,12 +61,14 @@ changes since the recorded commit. When the two differ (an earlier commit of the
 the recording is older than the pull request), the Notes say which files that concerns, and for a file changed before
 the recorded commit the table says how many tests ran it when that commit was recorded.
 
-**New tests on the base commit.** `--new-tests` (Action input `new-tests: "true"`) adds a section that lists the new or
+**New tests on the base commit.** `--new-tests` adds a section that lists the new or
 edited test files by how they ran on the base commit. One that passes there too checks behaviour that already
 existed, not this change. One that did not compile or load there is listed as not run, because no assertion of it
 failed. It is information, not a finding, and never makes a review blocking. These tests are the pull request's own
-code, so they must not run next to a token: with `--post-github`, run `codetwin newtests --json > new-tests.json`
-first and pass `--new-tests new-tests.json` (the Action does this in a separate step).
+code, so they must not run in the job that posts the review: with `--post-github`, run
+`codetwin newtests --json > new-tests.json` in another job and pass `--new-tests new-tests.json` (Action input
+`new-tests: new-tests.json`, [example below](#new-tests-in-github-actions)). The file must be about the same base
+commit, checked-out commit and test files as the review; otherwise the Notes say why the section is missing.
 
 ## In GitHub Actions
 
@@ -98,6 +100,44 @@ jobs:
 
 The summary comment carries a hidden marker and is edited in place on every push. Inline comments carry the
 finding's fingerprint, so a finding already on the pull request is not posted again.
+
+### New tests in GitHub Actions
+
+The first job runs the pull request's tests with a read-only token that is not kept in the checkout. It needs no
+recorded run. The second one reads its result. Add to the workflow above:
+
+```yaml
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[test]" codetwin
+      - run: "[ -f .codetwin.toml ] || codetwin init"
+      - run: codetwin newtests --json > new-tests.json
+      - uses: actions/upload-artifact@v7
+        with: { name: new-tests, path: new-tests.json }
+  codetwin:
+    needs: new-tests
+    if: ${{ !cancelled() }}                   # a failed check only leaves the section out
+    # runs-on and the steps before the action as above, then:
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: new-tests }
+      - id: codetwin
+        uses: aaryagodbole/CodeTwin/action@main
+        with:
+          review: "true"
+          new-tests: new-tests.json
+```
+
+The other steps of the `codetwin` job run code of the pull request too: installing the project, and the selected tests
+after the review. Fork and Dependabot pull requests get a read-only token there. The author of any other pull request
+can already push to the repository.
 
 ## Adding an analyzer
 

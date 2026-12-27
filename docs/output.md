@@ -41,7 +41,7 @@ Rules:
 - Consumers (VS Code, GitHub Action, dashboard) must ignore sections they do not know.
 - MCP `verify_change(check_new_tests=true)`, `codetwin explain --new-tests` and `codetwin review --new-tests --format json`
   add a top-level `new_tests` (`codetwin newtests --json` prints it alone):
-  `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
+  `base` and `head` are the base commit and the checked-out commit; `fail_on_base`, `pass_on_base` and `not_loaded` list the change's changed test files by how they ran on the
   base commit with the change's source files put back; `not_loaded` could not be run there (an import of a
   module the change adds, a build that fails there, a timeout, no runner). See `src/codetwin/evidence/new_tests.py`.
 - `decision_id` (added in 0.3, not a breaking change) names the stored decision: `codetwin push --decision`

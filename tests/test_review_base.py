@@ -123,6 +123,29 @@ def test_files_recorded_earlier_in_the_pull_request_are_not_files_without_tests(
     assert json.loads(capsys.readouterr().out)["new_tests"] == res
 
 
+def test_new_tests_of_a_pull_request_need_no_recording_and_put_back_uncommitted_edits(
+    toy_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The check starts from a copy of the working tree, so an edit that is not committed must be undone in it too."""
+    from codetwin.cli import main
+
+    main(["-C", str(toy_repo), "init"])
+    pr_base = _git(toy_repo, "rev-parse", "HEAD")
+    (toy_repo / "tests/test_qty.py").write_text(
+        "from shop.price import total\n\n\ndef test_qty():\n    assert total([{'price': 2}]) == 4\n")
+    _git(toy_repo, "add", "-A")
+    _git(toy_repo, "commit", "-qm", "a test for the pull request")
+    price = toy_repo / "src/shop/price.py"
+    price.write_text(price.read_text().replace('i["price"]', 'i["price"] * 2'))          # not committed
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"number": 1, "base": {"sha": pr_base}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "newtests", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["fail_on_base"] == ["tests/test_qty.py"] and res["base"] == pr_base
+
+
 def test_decision_scope_names_both_kinds_of_difference() -> None:
     from codetwin.commands.review import decision_scope
 

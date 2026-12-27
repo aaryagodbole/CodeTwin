@@ -33,12 +33,13 @@ def decision_row(d: dict) -> dict:
 def decision_detail(store: Any, decision_id: int) -> dict | None:
     """One decision with its per-test risk scores and report sections, or None when there is no such decision.
 
-    `sections` has the same name and shape as in the cloud API, which holds only the sections that may be uploaded."""
+    `sections` has the same name and shape as in the cloud API, but holds only `trust`, the one the dashboard shows:
+    others can quote source lines or name connected repositories, and this endpoint does not authenticate readers."""
     d = store.decision(decision_id)
     if d is None:
         return None
     return {**decision_row(d), "scores": {k: _finite(s) for k, s in store.scores(decision_id).items()},
-            "sections": d.get("extras") or {}}
+            "sections": {k: v for k, v in (d.get("extras") or {}).items() if k == "trust"}}
 
 
 def run_numbers(run: Any) -> dict:

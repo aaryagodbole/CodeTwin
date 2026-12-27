@@ -5,7 +5,7 @@ from typing import Any
 
 from ..evidence.new_tests import check_new_tests
 from ._util import engine, print_json
-from .review import reviewed_change
+from .review import _pull_request_base, reviewed_change
 
 DEFAULT_TIMEOUT = 300       # seconds per test file
 NAME, HELP, ORDER = "newtests", "run the change's new or edited tests on the base: a test that passes there checks nothing new", 36
@@ -20,8 +20,10 @@ def add_arguments(p: Any) -> None:
 
 def run(args: Any) -> int:
     with engine(args) as eng:
-        ch = eng.change(args.base)
-        res = check_new_tests(ch if args.base else reviewed_change(eng, ch), args.timeout)
+        # A pull request has its own base, so a job that only checks its new tests needs no recorded run.
+        in_pr = args.base is None and _pull_request_base(eng.root) is not None
+        ch = eng.change(args.base, require_run=not in_pr)
+        res = check_new_tests(reviewed_change(eng, ch) if in_pr else ch, args.timeout)
     if args.json:
         print_json(res)
         return 0

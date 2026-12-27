@@ -17,9 +17,8 @@ def add_arguments(p: Any) -> None:
 def run(args: Any) -> int:
     with engine(args) as eng:
         out = eng.explain()
-        last = eng.store.last_decision() if args.new_tests else None
-        if last:
+        if args.new_tests and "base" in out:       # the base of the decision explained, not of a newer one
             from ..evidence.new_tests import check_new_tests
-            out["new_tests"] = check_new_tests(eng.change(last["base"]))
+            out["new_tests"] = check_new_tests(eng.change(out["base"]))
         print_json(out)
     return 0

@@ -67,19 +67,6 @@ def load_decision(path: str) -> dict:
     return d
 
 
-def load_new_tests(path: str) -> dict:
-    """The output of `codetwin newtests --json`, checked before it is shown."""
-    try:
-        d = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise SystemExit(f"--new-tests {path}: cannot read JSON ({e})") from None
-    lists = [d.get(k) for k in ("fail_on_base", "pass_on_base", "not_loaded")] if isinstance(d, dict) else [None]
-    if not all(isinstance(v, list) and all(isinstance(t, str) for t in v) for v in lists) \
-            or not isinstance(d.get("summary"), str):
-        raise SystemExit(f"--new-tests {path} is not the output of `codetwin newtests --json`")
-    return d
-
-
 def check_decision_base(decision: dict, base: str | None, user: str) -> dict:
     """Refuse a decision computed against another recorded commit; return its saved `changed_files` extras."""
     saved = (decision.get("extras") or {}).get("changed_files")
@@ -205,13 +192,12 @@ def decision_scope(reviewed: Iterable[str], decided: Iterable[str], recorded: st
 
 
 def reviewed_change(eng: Engine, ch: ChangeContext) -> ChangeContext:
-    """The change a review is about: in a pull request the pull request's own, from its merge-base, else `ch`."""
+    """The change whose new tests are checked: in a pull request from its merge-base, else `ch`. Up to the working
+    tree, not HEAD: the check starts from a copy of the working tree and must put back everything that differs."""
     from ..change import ChangeContext
 
-    base, head = review_base(eng.root, ch.base)
-    if base is None or (base, head) == (ch.base, None):
-        return ch
-    return ChangeContext(eng, base, None, diff=eng.changed(base, head))
+    base = _pull_request_base(eng.root)
+    return ch if base is None or base == ch.base else ChangeContext(eng, base, None)
 
 
 def _count(files: set[str]) -> str:
@@ -223,10 +209,10 @@ def _some(files: set[str]) -> str:
 
 
 def review_change(eng: Engine, base: str | None = None, decision: dict | None = None, use_llm: bool = False,
-                  only: list[str] | None = None, skip: list[str] | None = None, new_tests: bool = False):
+                  only: list[str] | None = None, skip: list[str] | None = None, new_tests: bool | str = False):
     """Review the change against `base` (default: latest recorded run). Without `decision`, selects first, which
     stores a decision like `codetwin select`. With `new_tests`, also runs the change's new or edited tests on the
-    base. Returns (review, context). Used by the CLI and the dashboard API."""
+    base, or reads that result from the file it names. Returns (review, context). Used by the CLI and the dashboard API."""
     from ..evidence.diff import git
     from ..kg import from_engine
     from ..review import ReviewContext, select_analyzers
@@ -273,11 +259,13 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
                                  "history_rev": diff_base, "head_rev": diff_head, "outside_decision": outside},
                         commentable=commentable(patch), notes=notes)
     if new_tests and base:
-        from ..evidence.new_tests import check_new_tests
+        from ..evidence.new_tests import check_new_tests, read_new_tests
         try:
-            ctx.options["new_tests"] = check_new_tests(reviewed_change(eng, ch))
-        except (RuntimeError, OSError) as e:       # extra information: it must not stop the review
-            ctx.notes.append(f"the new tests could not be run on the base commit: {e}")
+            mine = reviewed_change(eng, ch)
+            ctx.options["new_tests"] = read_new_tests(new_tests, mine) if isinstance(new_tests, str) \
+                else check_new_tests(mine)
+        except (RuntimeError, OSError, ValueError) as e:       # extra information: it must not stop the review
+            ctx.notes.append(f"no result for the new tests on the base commit: {e}")
     return run_review(ctx, select_analyzers(only, skip)), ctx
 
 
@@ -287,15 +275,12 @@ def run(args: argparse.Namespace) -> int:
     if args.new_tests is True and args.post_github:
         # The tests are the pull request's code and would inherit GITHUB_TOKEN, which can write to the repository.
         raise SystemExit("--new-tests runs tests, which must not see the token that --post-github needs: run "
-                         "`codetwin newtests --json > new-tests.json` without the token first, then pass "
-                         "--new-tests new-tests.json")
-    given = load_new_tests(args.new_tests) if isinstance(args.new_tests, str) else None
+                         "`codetwin newtests --json > new-tests.json` in a job without the token, then pass "
+                         "--new-tests new-tests.json (docs/review.md)")
     with engine(args) as eng:
         decision = load_decision(args.decision) if args.decision is not None else None
         review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip),
-                                    args.new_tests is True)
-    if given is not None:
-        review.new_tests = given
+                                    args.new_tests)
 
     if args.format == "json":
         out: object = review.to_dict()

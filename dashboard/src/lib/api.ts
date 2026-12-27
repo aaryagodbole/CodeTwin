@@ -107,14 +107,16 @@ export interface TrustSection {
 
 export interface DecisionDetail extends DecisionRow {
   scores: Record<string, number | null>;
-  /** Report sections of the decision; a section that failed is `{error}`. The cloud holds only the uploaded ones. */
+  /** Report sections of the decision; a section that failed is `{error}`. The local API sends only `trust`, the cloud the uploaded ones. */
   sections?: Record<string, unknown>;
 }
 
 /** The `trust` section of a decision, or null when it is absent (demo, cloud, old decisions) or failed. */
 export function trustOf(d: Partial<DecisionDetail>): TrustSection | null {
-  const t = d.sections?.trust as Partial<TrustSection> | undefined;
-  return Array.isArray(t?.signals) ? (t as TrustSection) : null;
+  const t = d.sections?.trust as Partial<TrustSection> | null | undefined;
+  const valid = (s: Partial<TrustSection["signals"][number]> | null) =>
+    typeof s?.signal === "string" && typeof s.text === "string" && ["ok", "warning", "unknown"].includes(s.status ?? "");
+  return Array.isArray(t?.signals) && t.signals.every(valid) ? (t as TrustSection) : null;
 }
 
 export interface FlakyTest {

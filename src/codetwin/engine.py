@@ -275,8 +275,8 @@ class Engine:
         if not rows:
             return {"message": "no decision yet"}
         row = rows[0]
-        return {k: row[k] for k in ("decision", "mode", "residual_risk", "risk_before", "threshold", "alpha", "reasons",
-                                     "selected", "extras")}
+        return {k: row[k] for k in ("base", "decision", "mode", "residual_risk", "risk_before", "threshold", "alpha",
+                                     "reasons", "selected", "extras")}
 
 
 def _in_missed(case: str, missed_tests: set[str]) -> bool:

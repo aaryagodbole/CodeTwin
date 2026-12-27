@@ -88,5 +88,5 @@ def test_trust_reaches_explain_and_the_dashboard_api(toy_repo: Path, capsys: pyt
     main(["-C", str(toy_repo), "explain"])
     shown = json.loads(capsys.readouterr().out)["extras"]["trust"]
     detail = TestClient(create_app(toy_repo)).get(f"/api/decisions/{d.id}").json()
-    assert detail["sections"]["trust"] == shown and len(shown["signals"]) == 7
+    assert detail["sections"] == {"trust": shown} and len(shown["signals"]) == 7
     assert "trust" not in report.publishable()

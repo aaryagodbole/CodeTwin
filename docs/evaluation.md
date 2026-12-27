@@ -46,6 +46,7 @@ there are only 45 misses.
 
 ```bash
 pip install numpy scikit-learn
+# the package: https://doi.org/10.5281/zenodo.24196585
 python scripts/trust_eval.py <extracted replication package, version 3> --out docs/trust-evaluation.json
 ```
 
@@ -62,5 +63,7 @@ with the base commit and the tests kept, and CodeTwin has no such set: decisions
 `verify_change` does not store its `new_tests` result. The commits of the study do not say which were written with an
 assistant either. Until this is measured, CodeTwin makes no claim about tests written by AI assistants.
 
-To run it: collect at least 30 such pull requests over several projects, run `codetwin newtests --json` on each, and
-report the share of `pass_on_base` next to the 8.5% above, whatever it is.
+To run it: collect at least 30 such pull requests over several projects and run `codetwin newtests --json` on each.
+Report the share of pull requests in which every changed test file is in `pass_on_base`, next to the 8.5% above, which
+counts changes and not files. Report the pull requests with a file in `not_loaded` separately: whether that file checks
+the change is not known. Report the result whatever it is.
