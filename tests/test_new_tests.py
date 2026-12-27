@@ -45,8 +45,8 @@ def test_a_change_without_test_files_runs_nothing(toy_repo: Path) -> None:
     p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
     with Engine(toy_repo) as eng:
         res = check_new_tests(eng.change())
-    assert res.pop("base") == res.pop("head") and res == {"fail_on_base": [], "pass_on_base": [], "not_loaded": [],
-                                                       "summary": "no changed test files"}
+    assert res["base"] and res == {"base": res["base"], "head": res["base"], "fail_on_base": [], "pass_on_base": [],
+                                   "not_loaded": [], "summary": "no changed test files"}
 
 
 
