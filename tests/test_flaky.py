@@ -8,6 +8,7 @@ from typing import Any
 from codetwin.cli import main
 from codetwin.commands.flaky import group
 from codetwin.engine import Engine
+from codetwin.mcp_tools.get_flaky_tests import register as register_mcp_flaky
 
 
 def test_flaky_lists_test_with_pass_and_fail_on_same_commit(toy_repo: Path, capsys: Any) -> None:
@@ -135,3 +136,106 @@ def test_real_commit_flaky_excludes_working_tree_from_commits(toy_repo: Path, ca
             }
         ]
     }
+
+
+class _FakeMCP:
+    """Minimal MCP stub that captures @mcp.tool() decorated functions."""
+
+    def __init__(self) -> None:
+        self.tools: dict[str, Any] = {}
+
+    def tool(self) -> Any:
+        def decorator(fn: Any) -> Any:
+            self.tools[fn.__name__] = fn
+            return fn
+
+        return decorator
+
+
+def test_mcp_get_flaky_tests_empty_repo(toy_repo: Path) -> None:
+    """A fresh repo returns an empty flaky list and '0 flaky tests' summary."""
+    main(["-C", str(toy_repo), "init"])
+    fake = _FakeMCP()
+    register_mcp_flaky(fake, str(toy_repo))
+    get_flaky_tests = fake.tools["get_flaky_tests"]
+
+    assert get_flaky_tests() == {"flaky": [], "summary": "0 flaky tests"}
+    assert get_flaky_tests(test="tests/other.py") == {
+        "flaky": [],
+        "summary": "0 flaky tests (tests/other.py is not flaky or has no recorded outcomes)",
+    }
+
+
+def test_mcp_get_flaky_tests_matches_cli_and_filters(toy_repo: Path, capsys: Any) -> None:
+    """MCP get_flaky_tests returns the same rows as `codetwin flaky --json` and filters by test."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("abc1234567890", {"tests/test_price.py": []}, "ci")
+        eng.store.add_outcomes(
+            "abc1234567890",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+        )
+
+    fake = _FakeMCP()
+    register_mcp_flaky(fake, str(toy_repo))
+    get_flaky_tests = fake.tools["get_flaky_tests"]
+
+    expected_row = {
+        "test": "tests/test_price.py",
+        "passes": 1,
+        "failures": 1,
+        "commits": 1,
+        "last_sha": "abc1234567890",
+    }
+
+    res_all = get_flaky_tests()
+    assert res_all == {"flaky": [expected_row], "summary": "1 flaky test"}
+
+    # Filtered match returns the same row
+    assert get_flaky_tests(test="tests/test_price.py") == {
+        "flaky": [expected_row],
+        "summary": "1 flaky test",
+    }
+
+    # Unmatched test returns empty list with clear summary
+    assert get_flaky_tests(test="tests/other.py") == {
+        "flaky": [],
+        "summary": "0 flaky tests (tests/other.py is not flaky or has no recorded outcomes)",
+    }
+
+    # Rows are identical to `codetwin flaky --json`
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "flaky", "--json"]) == 0
+    cli_out = json.loads(capsys.readouterr().out)
+    assert res_all["flaky"] == cli_out["flaky"]
+
+
+def test_mcp_get_flaky_tests_ignores_working_tree_and_plural_summary(toy_repo: Path) -> None:
+    """working-tree outcomes are excluded, and multiple flaky tests produce plural summary."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("working-tree", {"tests/test_price.py": []}, "ci")
+        eng.store.add_outcomes(
+            "working-tree",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+        )
+
+    fake = _FakeMCP()
+    register_mcp_flaky(fake, str(toy_repo))
+    get_flaky_tests = fake.tools["get_flaky_tests"]
+    assert get_flaky_tests() == {"flaky": [], "summary": "0 flaky tests"}
+
+    # Add two real-commit flaky tests to verify plural summary
+    with Engine(toy_repo) as eng:
+        for test_name, case_name in (
+            ("tests/test_price.py", "tests/test_price.py::test_total"),
+            ("tests/test_names.py", "tests/test_names.py::test_label"),
+        ):
+            eng.store.add_outcomes("abc1234567890", {test_name: []}, "ci")
+            eng.store.add_outcomes("abc1234567890", {test_name: [case_name]}, "ci")
+
+    res = get_flaky_tests()
+    assert len(res["flaky"]) == 2
+    assert res["summary"] == "2 flaky tests"
