@@ -12,6 +12,7 @@ from .evidence import diff as diffmod
 from .evidence import history
 from .evidence.model import TestRun, incomplete_code
 from .graph.impact import Impact
+from .report import changed_tests
 from .risk.ledger import CalibrationLedger
 from .risk.model import RiskModel
 from .selection import UNCALIBRATED_THRESHOLD, Decision, choose, only_tests
@@ -231,8 +232,7 @@ class Engine:
         if last.get("mode") == "no-source-change":
             # Only tests changed and every changed test ran, so nothing was missed. Such a change says nothing about
             # the risk model: no calibration, recalibration or adaptive-level update (it would shift calibration).
-            new_tests = (set(ch.diff) & set(ch.tests_now)) - set(last["selected"])
-            if ch.source_changed or new_tests:
+            if ch.source_changed or self._tests_moved(last, ch):
                 raise RuntimeError("the change differs from the one the last `codetwin select` saw (it edited only "
                                    f"{', '.join(last['selected']) or 'tests'}); run `codetwin select` again before "
                                    "`learn`")
@@ -264,6 +264,14 @@ class Engine:
                            failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
+
+    def _tests_moved(self, last: dict, ch: ChangeContext) -> bool:
+        """Did the changed test files differ from what the decision `last` saw (a test added, edited again, reverted
+        or deleted since `select`)? Decisions stored before the `changed_tests` section are compared by file name."""
+        saved = ((self.store.decision(last["id"]) or {}).get("extras") or {}).get("changed_tests")
+        if isinstance(saved, dict) and isinstance(saved.get("files"), dict):
+            return changed_tests.digests(self.root, ch.diff, self.lang.is_test) != saved["files"]
+        return bool((set(ch.diff) & set(ch.tests_now)) - set(last["selected"]))
 
     # ------------------------------------------------------------- impact
     def impact(self, files: list[str], base: str | None = None) -> Impact:

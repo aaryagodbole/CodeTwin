@@ -83,6 +83,9 @@ export default function Overview() {
   const avgSkipped = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
   const cols = (replay.data?.actual ?? []).filter((c) => c.total > 0);   // changes made before any test file are not drawn
   const replayState = DATA_MODE !== "live" ? null : replay.error ? <ErrorBox error={replay.error} /> : replay.isPending ? <Loading /> : null;
+  // The columns draw only changes with a score and an outcome, so a change that edited only tests would vanish
+  // from the overview: list those separately (#134).
+  const testOnly = (history.data ?? []).filter((d) => d.mode === "no-source-change");
   const ranAll = cols.reduce((a, c) => a + c.ran, 0), suiteAll = cols.reduce((a, c) => a + c.total, 0);
   const rate = calibration.data && calibration.data.labelled ? calibration.data.misses / calibration.data.labelled : null;
   return (
@@ -159,6 +162,13 @@ export default function Overview() {
             points={[...history.data].reverse().filter((d) => d.missed != null)
               .map((d) => ({ id: d.id, tests: d.selected.length, decision: d.decision, missed: d.missed, risk: d.residual_risk }))}
             onOpen={(id) => router.push(`/decisions/detail/?id=${id}`)} />
+        </Card>
+      )}
+
+      {cols.length > 0 && testOnly.length > 0 && (
+        <Card title="Changes that edited only tests"
+          action={<Info align="end">{`${testOnly.length} decisions with no source change are not drawn above: CodeTwin ran the added or changed tests and nothing was at risk, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} are listed; all are under Decisions.`}</Info>}>
+          <DecisionTable rows={testOnly.slice(0, 5)} />
         </Card>
       )}
 
