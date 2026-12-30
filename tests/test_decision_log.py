@@ -119,6 +119,62 @@ def test_learn_refuses_a_test_only_decision_once_another_test_changed(toy_repo: 
             eng.learn()
 
 
+def test_learn_refuses_a_test_only_decision_once_a_selected_test_was_edited_again(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        t = toy_repo / "tests/test_price.py"
+        t.write_text(t.read_text() + "\ndef test_more():\n    assert True\n")
+        d = eng.select()
+        assert d.selected == {"tests/test_price.py"} and d.extras["changed_tests"]["files"].keys() == d.selected
+        t.write_text(t.read_text() + "\ndef test_again():\n    assert False\n")      # edited after select
+        with pytest.raises(RuntimeError, match="select` again"):
+            eng.learn()
+        assert not eng.store.has_outcome(eng.store.last_decision()["id"])
+
+
+def test_digests_are_kept_only_for_a_change_that_edits_only_tests(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        _edit_source(toy_repo)
+        d = eng.select()
+        assert d.mode != "no-source-change" and "files" not in d.extras["changed_tests"]
+
+
+def test_learn_says_so_when_the_test_only_change_was_reverted(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        t = toy_repo / "tests/test_price.py"
+        original = t.read_text()
+        t.write_text(original + "\ndef test_more():\n    assert True\n")
+        eng.select()
+        t.write_text(original)
+        with pytest.raises(RuntimeError, match="reverted"):
+            eng.learn()
+        assert not eng.store.has_outcome(eng.store.last_decision()["id"])
+
+
+def test_learn_accepts_a_test_only_decision_when_the_tests_are_as_selected(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        t = toy_repo / "tests/test_price.py"
+        t.write_text(t.read_text() + "\ndef test_more():\n    assert True\n")
+        eng.select()
+        assert eng.learn()["missed"] == []
+
+
+@pytest.mark.parametrize("another_test", [False, True])
+def test_a_test_only_decision_stored_before_the_section_is_still_checked_by_name(
+        toy_repo: Path, another_test: bool) -> None:
+    with _engine(toy_repo) as eng:
+        t = toy_repo / "tests/test_price.py"
+        t.write_text(t.read_text() + "\ndef test_more():\n    assert True\n")
+        eng.select()
+        eng.store.con.execute("update decision set extras = '{}' where id = (select max(id) from decision)")
+        if another_test:                                      # a test file the decision did not see
+            n = toy_repo / "tests/test_names.py"
+            n.write_text(n.read_text() + "\ndef test_other():\n    assert True\n")
+            with pytest.raises(RuntimeError, match="select` again"):
+                eng.learn()
+        else:
+            assert eng.learn()["missed"] == []                # same files: accepted without digests
+
+
 def test_a_clean_tree_stores_no_decision(toy_repo: Path) -> None:
     with _engine(toy_repo) as eng:
         _edit_source(toy_repo)
