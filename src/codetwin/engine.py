@@ -270,7 +270,8 @@ class Engine:
         or deleted since `select`)? Decisions stored before the `changed_tests` section are compared by file name."""
         saved = ((self.store.decision(last["id"]) or {}).get("extras") or {}).get("changed_tests")
         if isinstance(saved, dict) and isinstance(saved.get("files"), dict):
-            return changed_tests.digests(self.root, ch.diff, self.lang.is_test) != saved["files"]
+            now = changed_tests.digests(self.root, ch.diff, self.lang.is_test)
+            return now != saved["files"] or "unreadable" in now.values()    # an unreadable file proves nothing
         return bool((set(ch.diff) & set(ch.tests_now)) - set(last["selected"]))
 
     # ------------------------------------------------------------- impact

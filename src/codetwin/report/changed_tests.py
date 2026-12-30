@@ -2,7 +2,8 @@
 
 `codetwin learn` compares the working tree with it for a change that edited only tests: a selected test that was
 edited again (or reverted) after `select` is a different change, and labelling the decision "nothing missed" would
-count it for the wrong change. Decisions stored before this section existed are checked by file name only.
+count it for the wrong change. Only a decision of such a change keeps the digests. Decisions stored before this
+section existed are checked by file name only.
 """
 from __future__ import annotations
 
@@ -34,5 +35,7 @@ def digests(root: str | Path, diff: Mapping[str, Any], is_test: Callable[[str], 
 def contribute(ctx) -> dict:
     if ctx.lang is None:      # a Context built by hand: nothing says which files are tests
         return {"summary": "no language, so no test files were told apart"}
+    if getattr(ctx.decision, "mode", None) != "no-source-change":     # only such a decision is checked by `learn`
+        return {"summary": "digests are kept for changes that edit only tests"}
     files = digests(ctx.cfg.root, ctx.diff, ctx.lang.is_test)
     return {"files": files, "summary": f"{len(files)} changed test files"}

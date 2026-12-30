@@ -131,6 +131,13 @@ def test_learn_refuses_a_test_only_decision_once_a_selected_test_was_edited_agai
         assert not eng.store.has_outcome(eng.store.last_decision()["id"])
 
 
+def test_digests_are_kept_only_for_a_change_that_edits_only_tests(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        _edit_source(toy_repo)
+        d = eng.select()
+        assert d.mode != "no-source-change" and "files" not in d.extras["changed_tests"]
+
+
 def test_learn_accepts_a_test_only_decision_when_the_tests_are_as_selected(toy_repo: Path) -> None:
     with _engine(toy_repo) as eng:
         t = toy_repo / "tests/test_price.py"

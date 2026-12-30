@@ -165,9 +165,9 @@ export default function Overview() {
         </Card>
       )}
 
-      {cols.length > 0 && testOnly.length > 0 && (
+      {testOnly.length > 0 && (
         <Card title="Changes that edited only tests"
-          action={<Info align="end">{`${testOnly.length} decisions with no source change are not drawn above: CodeTwin ran the added or changed tests and nothing was at risk, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} are listed; all are under Decisions.`}</Info>}>
+          action={<Info align="end">{`${testOnly.length} of the last ${history.data?.length ?? 0} ${testOnly.length === 1 ? "decision" : "decisions"} had no source change. Those are not drawn in the change columns: only the added or changed tests ran, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} ${Math.min(5, testOnly.length) === 1 ? "is" : "are"} listed; all are under Decisions.`}</Info>}>
           <DecisionTable rows={testOnly.slice(0, 5)} />
         </Card>
       )}
