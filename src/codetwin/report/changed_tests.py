@@ -10,7 +10,10 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from . import Context
 
 NAME = "changed_tests"
 PUBLISH = False    # a digest of a file says nothing a decision needs to share
@@ -32,7 +35,7 @@ def digests(root: str | Path, diff: Mapping[str, Any], is_test: Callable[[str], 
     return out
 
 
-def contribute(ctx) -> dict:
+def contribute(ctx: Context) -> dict:
     if ctx.lang is None:      # a Context built by hand: nothing says which files are tests
         return {"summary": "no language, so no test files were told apart"}
     if getattr(ctx.decision, "mode", None) != "no-source-change":     # only such a decision is checked by `learn`

@@ -232,6 +232,9 @@ class Engine:
         if last.get("mode") == "no-source-change":
             # Only tests changed and every changed test ran, so nothing was missed. Such a change says nothing about
             # the risk model: no calibration, recalibration or adaptive-level update (it would shift calibration).
+            if not ch.source_changed and not ch.diff:
+                raise RuntimeError("the change of the last `codetwin select` is gone from the working tree (reverted), "
+                                   "so there is nothing to learn from; its decision stays without an outcome")
             if ch.source_changed or self._tests_moved(last, ch):
                 raise RuntimeError("the change differs from the one the last `codetwin select` saw (it edited only "
                                    f"{', '.join(last['selected']) or 'tests'}); run `codetwin select` again before "

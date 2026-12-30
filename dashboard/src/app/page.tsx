@@ -167,7 +167,10 @@ export default function Overview() {
 
       {testOnly.length > 0 && (
         <Card title="Changes that edited only tests"
-          action={<Info align="end">{`${testOnly.length} of the last ${history.data?.length ?? 0} ${testOnly.length === 1 ? "decision" : "decisions"} had no source change. Those are not drawn in the change columns: only the added or changed tests ran, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} ${Math.min(5, testOnly.length) === 1 ? "is" : "are"} listed; all are under Decisions.`}</Info>}>
+          action={<span className="inline-flex items-center gap-3">
+            <Info align="end">{`${testOnly.length} of the last ${history.data?.length ?? 0} ${(history.data?.length ?? 0) === 1 ? "decision" : "decisions"} had no source change. Those are not drawn in the change columns: only the added or changed tests ran, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} ${Math.min(5, testOnly.length) === 1 ? "is" : "are"} listed; the Decisions page lists the latest 500.`}</Info>
+            <Link href="/decisions/" className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">All decisions <ArrowRight size={13} /></Link>
+          </span>}>
           <DecisionTable rows={testOnly.slice(0, 5)} />
         </Card>
       )}

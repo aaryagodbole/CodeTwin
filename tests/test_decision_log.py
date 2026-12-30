@@ -138,6 +138,18 @@ def test_digests_are_kept_only_for_a_change_that_edits_only_tests(toy_repo: Path
         assert d.mode != "no-source-change" and "files" not in d.extras["changed_tests"]
 
 
+def test_learn_says_so_when_the_test_only_change_was_reverted(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        t = toy_repo / "tests/test_price.py"
+        original = t.read_text()
+        t.write_text(original + "\ndef test_more():\n    assert True\n")
+        eng.select()
+        t.write_text(original)
+        with pytest.raises(RuntimeError, match="reverted"):
+            eng.learn()
+        assert not eng.store.has_outcome(eng.store.last_decision()["id"])
+
+
 def test_learn_accepts_a_test_only_decision_when_the_tests_are_as_selected(toy_repo: Path) -> None:
     with _engine(toy_repo) as eng:
         t = toy_repo / "tests/test_price.py"
