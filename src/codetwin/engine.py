@@ -166,7 +166,10 @@ class Engine:
     def select(self, base: str | None = None, alpha: float | None = None, budget: float | None = None,
                change: ChangeContext | None = None) -> Decision:
         """Decide which tests to run for the working tree's change, store the decision and return it. A caller that
-        needs the same change afterwards (`review`) passes its `change`, so the diff and rows are built once."""
+        needs the same change afterwards (`review`) passes its `change`, built by `change(base)` with `require_run=True`
+        (a context without a run would select without evidence); `base`, if also given, must be that change's base."""
+        if change is not None and base is not None and base != change.base:
+            raise ValueError(f"select was given base {base[:10]} and a change against {change.base[:10]}")
         ch = change if change is not None else self.change(base)
         scores = self.model.scores(ch.rows)
         alpha = self.cfg.alpha if alpha is None else alpha

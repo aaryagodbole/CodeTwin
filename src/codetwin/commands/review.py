@@ -221,7 +221,8 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
     sec = eng.cfg.section("review")
     sec = sec if isinstance(sec, dict) else {}
     given = decision is not None
-    # One ChangeContext for the selection and the review. Selecting needs a recorded run (raises without one); a
+    # One ChangeContext for the selection and the review (it is built before the decision is stored: it reads the
+    # tree and the recorded run, never the decision). Selecting needs a recorded run (raises without one); a
     # review of a given decision also works before anything is recorded.
     ch = eng.change(base, require_run=decision is None)
     dec: dict = decision if decision is not None else eng.select(base, change=ch).to_dict()

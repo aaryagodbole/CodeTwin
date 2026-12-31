@@ -378,6 +378,7 @@ def test_weakcheck_names_skip_keywords(tmp_path):
 
 
 def test_review_builds_one_change_for_selection_and_review(toy_repo, monkeypatch) -> None:
+    from codetwin.change import ChangeContext
     from codetwin.cli import main
     from codetwin.commands.review import review_change
     from codetwin.engine import Engine
@@ -389,5 +390,12 @@ def test_review_builds_one_change_for_selection_and_review(toy_repo, monkeypatch
         built = []
         real = Engine.change
         monkeypatch.setattr(Engine, "change", lambda self, *a, **k: built.append(1) or real(self, *a, **k))
+        contexts = []
+        real_init = ChangeContext.__init__
+        monkeypatch.setattr(ChangeContext, "__init__", lambda self, *a, **k: contexts.append(1) or real_init(self, *a, **k))
         review, _ = review_change(eng)
-        assert review is not None and len(built) == 1
+        assert review is not None and len(built) == 1 and len(contexts) == 1      # one change, one diff and rows
+        # a base that contradicts the passed change is refused, not ignored
+        with pytest.raises(ValueError, match="select was given base"):
+            eng.select("0" * 40, change=eng.change())
+
