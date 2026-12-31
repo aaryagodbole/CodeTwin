@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - MCP tool `get_flaky_tests(test=None)` (`src/codetwin/mcp_tools/get_flaky_tests.py`): returns tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count, so agents can avoid fixing code on flaky failures.
+- Dashboard overview: decisions that edited only tests are listed under the change columns, which draw only changes with a score and an outcome (#134).
 - Dashboard decision page: card *How far to trust a green run* with the signals of report section `trust`; `GET /api/decisions/{id}` returns the report sections as `sections`, as the cloud API does (#123).
 - `codetwin review --new-tests [FILE]` (Action input `new-tests`, a file made in a separate job) and `codetwin explain --new-tests`: which new or edited tests pass on the base commit too, in the review comment, the review JSON and `explain` (#124). The Python, Go and TypeScript samples check it in CI.
 - `docs/evaluation.md` and `scripts/trust_eval.py`: whether changes with more `trust` warnings were missed more often in the study data (exploratory, #123), and what is known about tests written by AI assistants (#124).
@@ -89,6 +90,7 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `codetwin learn` on a decision that edited only tests now notices a selected test that was edited again, reverted or deleted after `select` (report section `changed_tests`); it only noticed newly added test files (#109).
 - `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, and how many recorded tests ran them (#110).
 - `codetwin newtests` lists a new test that did not compile or load on the base as `not_loaded`, not as failing there, and in a GitHub pull request compares with where the pull request left its base (#124).
 - VS Code impact graph: also accepts the extension's messages on hosts that relay them from another origin, by a token only the extension and the page know (#110).

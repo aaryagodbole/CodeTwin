@@ -83,6 +83,9 @@ export default function Overview() {
   const avgSkipped = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
   const cols = (replay.data?.actual ?? []).filter((c) => c.total > 0);   // changes made before any test file are not drawn
   const replayState = DATA_MODE !== "live" ? null : replay.error ? <ErrorBox error={replay.error} /> : replay.isPending ? <Loading /> : null;
+  // The columns draw only changes with a score and an outcome, so a change that edited only tests would vanish
+  // from the overview: list those separately (#134).
+  const testOnly = (history.data ?? []).filter((d) => d.mode === "no-source-change");
   const ranAll = cols.reduce((a, c) => a + c.ran, 0), suiteAll = cols.reduce((a, c) => a + c.total, 0);
   const rate = calibration.data && calibration.data.labelled ? calibration.data.misses / calibration.data.labelled : null;
   return (
@@ -159,6 +162,16 @@ export default function Overview() {
             points={[...history.data].reverse().filter((d) => d.missed != null)
               .map((d) => ({ id: d.id, tests: d.selected.length, decision: d.decision, missed: d.missed, risk: d.residual_risk }))}
             onOpen={(id) => router.push(`/decisions/detail/?id=${id}`)} />
+        </Card>
+      )}
+
+      {testOnly.length > 0 && (
+        <Card title="Changes that edited only tests"
+          action={<span className="inline-flex items-center gap-3">
+            <Info align="end">{`${testOnly.length} of the last ${history.data?.length ?? 0} ${(history.data?.length ?? 0) === 1 ? "decision" : "decisions"} had no source change. Those are not drawn in the change columns: only the added or changed tests ran, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} ${Math.min(5, testOnly.length) === 1 ? "is" : "are"} listed; the Decisions page lists the latest 500.`}</Info>
+            <Link href="/decisions/" className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">All decisions <ArrowRight size={13} /></Link>
+          </span>}>
+          <DecisionTable rows={testOnly.slice(0, 5)} />
         </Card>
       )}
 
