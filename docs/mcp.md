@@ -33,6 +33,7 @@ The project must have a `.codetwin.toml` and a recorded run (`codetwin init && c
 | `recommend_tests(budget?)` | highest-risk tests within a share of full-suite time, and the risk left |
 | `explain_decision()` | numbers and reasons behind the last decision |
 | `list_decisions(limit?)` | recent stored decisions (newest first, `limit` clamped `1..100`, `selected_count` + up to 20 paths) and summary counts |
+| `get_flaky_tests(test?)` | `{flaky, summary}` for tests that both passed and failed on the same commit (each row has `test`, `passes`, `failures`, `commits`, `last_sha`; a failure of a flaky test is not evidence of a regression). `test` is optional and accepts a test file path or a `file::case` node id |
 
 Suggested agent rule: *before opening a pull request, call `verify_change`; if the decision is `run_more`,
 run the returned tests and report the result instead of overriding the decision.*
