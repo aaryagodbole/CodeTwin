@@ -192,17 +192,25 @@ def test_a_clean_tree_stores_no_decision(toy_repo: Path) -> None:
         main(["-C", str(toy_repo), "run"])
 
 
-def test_run_and_learn_refuse_a_decision_for_other_source_changes(toy_repo: Path) -> None:
+def test_other_source_edits_do_not_make_a_decision_stale(toy_repo: Path) -> None:
+    # learn runs nightly or after merge, with other commits on top of the selected change: not refused
     with _engine(toy_repo) as eng:
         _edit_source(toy_repo)
         eng.select()
         last = eng.store.last_decision()
-        assert eng.stale_decision(last) is None                 # same change: usable
+        assert eng.stale_decision(last) is None
         n = toy_repo / "src/shop/names.py"
         n.write_text(n.read_text().replace("name.title()", "name.title() + ''"))
-        assert "differ" in (eng.stale_decision(last) or "")
-        with pytest.raises(RuntimeError, match="differ"):
-            eng.learn()
+        assert eng.stale_decision(last) is None
+
+
+def test_run_without_the_decisions_base_still_runs(toy_repo: Path, monkeypatch, capsys) -> None:
+    with _engine(toy_repo) as eng:
+        _edit_source(toy_repo)
+        eng.select()
+    monkeypatch.setattr(Engine, "change", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("not in this repository")))
+    assert main(["-C", str(toy_repo), "run"]) in (0, 1)
+    assert "test file(s)" in capsys.readouterr().out
 
 
 # ----------------------------------------------------------------------------------------------- E4: report sections

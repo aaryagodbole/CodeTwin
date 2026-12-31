@@ -272,24 +272,21 @@ class Engine:
                 "calibration_size": lab.calibration_size}
 
     def stale_decision(self, last: dict, ch: ChangeContext | None = None) -> str | None:
-        """Why the stored decision `last` does not describe the working tree's change any more, or None.
+        """Why the stored decision `last` cannot be used for the working tree, or None.
 
-        `select` on a clean tree stores nothing (#109), so the newest stored decision can belong to an earlier
-        change; `run` and `learn` must not use it for the current tree. Compares the changed source files and their
-        changed-line counts with report section `changed_files` of the decision (the same check as `review
-        --decision`). Decisions stored without that section cannot be checked and pass."""
+        `select` on a clean tree stores nothing (#109), so the newest stored decision then belongs to an earlier
+        change: refused when the decision changed source files (report section `changed_files`) and the tree now
+        has no source change against its base. A tree that differs in other ways is not refused: `learn` runs
+        nightly or after merge, when other commits sit on top of the selected change. Decisions stored without
+        `changed_files` cannot be checked and pass."""
         saved = ((self.store.decision(last["id"]) or {}).get("extras") or {}).get("changed_files")
-        if not isinstance(saved, dict) or not isinstance(saved.get("files"), dict):
+        if not isinstance(saved, dict) or not isinstance(saved.get("files"), dict) or not saved["files"]:
             return None
         ch = ch or self.change(last["base"], require_run=False)
-        now = {f: len(d.new) for f, d in ch.diff.items() if self.is_source(f)}
-        if now == saved["files"]:
+        if any(self.is_source(f) for f in ch.diff):
             return None
-        if not now:
-            return (f"the working tree has no source change against {last['base'][:10]}; the last stored decision "
-                    f"({last['id']}) was made for an earlier change. Run `codetwin select` for the current change")
-        return (f"the changed source files differ from those the last stored decision ({last['id']}) saw; run "
-                "`codetwin select` again")
+        return (f"the working tree has no source change against {last['base'][:10]}; the last stored decision "
+                f"({last['id']}) was made for an earlier change. Run `codetwin select` for the current change")
 
     def _tests_moved(self, last: dict, ch: ChangeContext) -> bool:
         """Did the changed test files differ from what the decision `last` saw (a test added, edited again, reverted
