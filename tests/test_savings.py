@@ -111,7 +111,8 @@ def test_savings_counts_abstentions_misses_and_missing_runs(
         got = savings(eng.store)
 
     # the window of the decisions, for the money estimate: first <= last, both from the stored decisions
-    assert got.pop("first_recorded") <= got.pop("last_recorded")
+    first, last = got.pop("first_recorded"), got.pop("last_recorded")
+    assert first <= last
     assert got == {
         "decisions": 3,
         "seconds_full": 720.0,
