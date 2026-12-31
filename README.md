@@ -234,7 +234,7 @@ the time saving for that job). The job needs `permissions: id-token: write` (Git
 upload only warns, and what is sent is listed in [docs/data-policy.md](docs/data-policy.md).
 
 **AI coding agents (MCP)** – `codetwin-mcp` exposes `verify_change`, `get_impact`, `get_graph`,
-`recommend_tests`, `explain_decision` and `list_decisions`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
+`recommend_tests`, `explain_decision`, `list_decisions` and `get_flaky_tests`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
 
 ## Project structure
 
