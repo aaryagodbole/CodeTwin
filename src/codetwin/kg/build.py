@@ -46,6 +46,7 @@ def build(static: dict[str, FileFacts], run: TestRun | None = None, history: Ite
 
     if run:
         kg.has_run = bool(run.covered) and not run.incomplete
+        kg.tests_in_run = len(run.covered)
         for test in sorted(tests):
             file_node(test)
         for test, files in sorted(run.covered.items()):
@@ -63,6 +64,7 @@ def build(static: dict[str, FileFacts], run: TestRun | None = None, history: Ite
 
     pairs: Counter[tuple[str, str]] = Counter()
     for commit in history:
+        kg.history_commits += 1
         together = sorted({f for f in commit if f in static})
         if 1 < len(together) <= MAX_FILES_PER_COMMIT:
             pairs.update(combinations(together, 2))

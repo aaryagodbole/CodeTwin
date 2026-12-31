@@ -32,8 +32,12 @@ def _loaders(kg: KnowledgeGraph) -> list[str]:
     """Files whose dynamic calls could load a module by a computed name."""
     out = []
     for u in kg.nodes(NodeKind.UNKNOWN):
-        if any(k in str(kg.g.nodes[u].get("detail", "")) for k in LOADS_BY_NAME):
-            out.append(kg.g.nodes[u]["key"])
+        key = kg.g.nodes[u]["key"]
+        # a test helper's exec/eval does not load project modules; the static facts record only the called name,
+        # so a method such as `redis.eval` also counts here (conservative: it is reported, never silently dropped)
+        if kg.file_node(key) == f"{NodeKind.FILE.value}:{key}" and \
+                any(k in str(kg.g.nodes[u].get("detail", "")) for k in LOADS_BY_NAME):
+            out.append(key)
     return sorted(out)
 
 
@@ -46,29 +50,28 @@ def unreached(kg: KnowledgeGraph) -> dict[str, Any]:
                 "reason": "no complete recorded run: runtime links are unknown, so no file can be called unreached"}
     loaders = _loaders(kg)
     cands: list[dict[str, Any]] = []
+    held_back: list[str] = []
     excluded: list[dict[str, str]] = []
     for fid in kg.nodes(NodeKind.FILE):
         path = kg.g.nodes[fid]["key"]
         syms = kg.neighbours(fid, EdgeKind.DEFINES)
-        links = {
-            "imports": kg.neighbours(fid, EdgeKind.IMPORTS, incoming=True),
-            "covers": sorted({t for n in [fid, *syms] for t in kg.neighbours(n, EdgeKind.COVERS, incoming=True)}),
-            "co_changes": kg.neighbours(fid, EdgeKind.CO_CHANGES),
-            "unresolved": kg.neighbours(fid, EdgeKind.UNRESOLVED),
-            "loads_by_name": [f"file:{f}" for f in loaders],
-        }
+        links = (kg.neighbours(fid, EdgeKind.IMPORTS, incoming=True),
+                 [t for n in [fid, *syms] for t in kg.neighbours(n, EdgeKind.COVERS, incoming=True)],
+                 kg.neighbours(fid, EdgeKind.CO_CHANGES), kg.neighbours(fid, EdgeKind.UNRESOLVED))
+        if any(links):
+            continue
         if posixpath.basename(path) in ENTRY_NAMES:
             excluded.append({"file": path, "why": "entered by the interpreter or a tool, not by an import"})
-            continue
-        blockers = {k: v for k, v in links.items() if v}
-        if blockers:
-            continue
-        cands.append({
-            "file": path,
-            "symbols": sorted(kg.g.nodes[s]["key"].split("::", 1)[1] for s in syms),
-            "checked": list(LINKS),
-            "caveat": "no import, test, co-change or dynamic-call link found; entry points named in config, plugins "
-                      "and other repositories are invisible to the graph",
-        })
+        elif loaders:
+            held_back.append(path)       # would be listed, but a computed-name load somewhere could reach it
+        else:
+            cands.append({
+                "file": path,
+                "symbols": sorted(kg.g.nodes[s]["name"] for s in syms),
+                "checked": list(LINKS),
+                "caveat": "no import, test, co-change or dynamic-call link found; entry points named in config, "
+                          "plugins and other repositories are invisible to the graph",
+            })
     return {"usable": True, "reason": "", "candidates": cands, "excluded": excluded,
-            "loaders": loaders}
+            "loaders": loaders, "held_back_by_loaders": held_back, "tests_in_run": kg.tests_in_run,
+            "history_commits": kg.history_commits}

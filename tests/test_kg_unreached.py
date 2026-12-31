@@ -26,7 +26,11 @@ def test_only_a_file_without_any_link_is_a_candidate():
     assert [c["file"] for c in out["candidates"]] == ["src/orphan.py"]
     c = out["candidates"][0]
     assert c["symbols"] == ["Old", "Old.m", "old"] and "imports" in c["checked"] and "loads_by_name" in c["checked"]
-    assert [e["file"] for e in out["excluded"]] == ["src/__init__.py"]     # shown, with the reason
+    assert out["tests_in_run"] == 1 and out["history_commits"] == 0       # how much evidence stands behind the list
+    # __init__.py is imported or covered in real projects: only a file that would be listed is "excluded"
+    assert [e["file"] for e in out["excluded"]] == ["src/__init__.py"]
+    used = {"src/pkg/__init__.py": FileFacts(), "src/pkg/m.py": FileFacts(deps=["src/pkg/__init__.py"])}
+    assert all(e["file"] != "src/pkg/__init__.py" for e in unreached(_graph(used))["excluded"])
 
 
 def test_each_link_keeps_a_file_off_the_list():
@@ -45,6 +49,10 @@ def test_a_dynamic_call_blocks_listing():
     loader = {"src/plugins.py": FileFacts(deps=["src/used.py"], dynamic=["import_module"], dyn_lines=[3])}
     out = unreached(_graph(loader))
     assert out["candidates"] == [] and out["loaders"] == ["src/plugins.py"]
+    assert out["held_back_by_loaders"] == ["src/orphan.py"]            # visible, not silently dropped
+    # an exec in a test file loads no project module
+    helper = {"tests/helper.py": FileFacts(dynamic=["exec"], dyn_lines=[1])}
+    assert [c["file"] for c in unreached(_graph(helper))["candidates"]] == ["src/orphan.py"]
     # a computed getattr elsewhere cannot load a module, so the orphan stays listed
     attr = {"src/attr.py": FileFacts(deps=["src/used.py"], dynamic=["getattr-dynamic"], dyn_lines=[3])}
     assert [c["file"] for c in unreached(_graph(attr))["candidates"]] == ["src/orphan.py"]   # attr.py has its own unresolved call
