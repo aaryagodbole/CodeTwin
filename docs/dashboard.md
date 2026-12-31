@@ -54,7 +54,9 @@ cd dashboard
 npm run dev                 # http://localhost:3000, reads the API above (dashboard/.env.development)
 ```
 
-Make a change in the project and run `codetwin select`; refresh the dashboard to see the new decision.
+Make a change in the project and run `codetwin select`; refresh the dashboard to see the new decision. Its page shows
+*How far to trust a green run*: report section `trust`, one row per signal (`docs/output.md`). The card needs
+`codetwin serve`; the section names files and connected repositories, so it is not uploaded to the cloud.
 
 **Check my change (live mode only).** The page *Check my change* does the same from the browser: it lists the changed
 files, asks for the tests the change needs (`POST /api/select`, stored like the CLI's decision) and runs them

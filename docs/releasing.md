@@ -30,7 +30,9 @@ Versions follow [Semantic Versioning](https://semver.org/). `0.x` releases are p
   (`npx ovsx create-namespace <publisher> -p <token>`), and save the token as secret `OVSX_PAT`.
 - **PyPI:** on pypi.org add a pending trusted publisher (owner and repository of this repo, workflow
   `release.yml`, environment `pypi`), create the `pypi` environment in the repository settings, and set the
-  repository variable `PUBLISH_PYPI` to `true`.
+  repository variable `PUBLISH_PYPI` to `true`. The publish action is pinned by commit and pulls the container image
+  tagged with that same commit; after changing the pin, check that it exists before a release (exit code 0):
+  `docker manifest inspect ghcr.io/pypa/gh-action-pypi-publish:<commit>`.
 
 ## Install a release without the stores
 

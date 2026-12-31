@@ -1,6 +1,7 @@
 // F1 Select-to-Impact: select code (or hover a function) and see its impact graph beside the editor.
 // Edge styles show how each link is known: static (solid), runtime (blue), co-change (orange dashed),
 // unresolved (grey dotted). The graph comes from `codetwin graph --json`; nothing is computed here.
+import { randomBytes } from "crypto";
 import * as path from "path";
 import * as vscode from "vscode";
 import { runCli } from "../cli";
@@ -106,6 +107,7 @@ async function targetFor(cwd: string, editor: vscode.TextEditor): Promise<GraphT
 
 class ImpactPanel {
   private panel: vscode.WebviewPanel | undefined;
+  private token = "";      // sent with every message, so the page can tell ours from another window's
   constructor(private readonly ctx: Ctx) {}
 
   get open(): boolean {
@@ -129,22 +131,23 @@ class ImpactPanel {
           await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
         }
       });
+      this.token = randomBytes(16).toString("hex");
       this.panel.webview.html = this.html(this.panel.webview, media);
     } else if (reveal) {
       this.panel.reveal(vscode.ViewColumn.Beside, true);
     }
     this.panel.title = `Impact: ${view.target.label}`;
-    await this.panel.webview.postMessage({ view });
+    await this.panel.webview.postMessage({ view, token: this.token });
   }
 
   private html(webview: vscode.Webview, media: vscode.Uri): string {
-    const nonce = Math.random().toString(36).slice(2);
+    const nonce = randomBytes(16).toString("hex");
     const lib = webview.asWebviewUri(vscode.Uri.joinPath(media, "cytoscape.min.js"));
     const app = webview.asWebviewUri(vscode.Uri.joinPath(media, "impact.js"));
     const css = webview.asWebviewUri(vscode.Uri.joinPath(media, "impact.css"));
     return `<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
-<link rel="stylesheet" href="${css}"></head><body>
+<link rel="stylesheet" href="${css}"></head><body data-token="${this.token}">
 <header><strong id="title">CodeTwin impact</strong> <span id="summary"></span></header>
 <div id="legend"><span class="static">static</span><span class="runtime">runtime</span><span class="co-change">co-change</span><span class="unresolved">unresolved</span></div>
 <div id="graph"></div><ul id="unknowns"></ul>

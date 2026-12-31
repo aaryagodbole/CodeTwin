@@ -18,6 +18,7 @@ class Multi(Language):
         super().__init__(cfg)
         self.adapters = adapters
         self.name = "+".join(a.name for a in adapters)
+        self._not_built: set[str] = set()
         self.extensions = tuple(e for a in adapters for e in a.extensions)
 
     def of(self, path: str) -> Language | None:
@@ -87,9 +88,14 @@ class Multi(Language):
 
     def run_tests(self, work: Path, tests: list[str], timeout: int) -> dict[str, bool | None]:
         out: dict[str, bool | None] = {t: None for t in tests}
+        self._not_built = set()            # of this run only: an adapter without a test in it keeps its older result
         for i, ts in self._split(tests).items():
             out.update(self.adapters[i].run_tests(work, ts, timeout))
+            self._not_built |= self.adapters[i].not_built()
         return out
+
+    def not_built(self) -> set[str]:
+        return set(self._not_built)
 
     def has_runtime_evidence(self, path: str) -> bool:
         a = self.of(path)
@@ -99,8 +105,14 @@ class Multi(Language):
         a = self.of(path)
         return a.evidence_group(path) if a is not None else "?"
 
-    def run_all(self, work: Path, tests: list[str], timeout: int) -> bool:
-        return all([self.adapters[i].run_all(work, ts, timeout) for i, ts in self._split(tests).items()])
+    def time_limit(self, timeout: int, test: str | None = None) -> int:
+        a = self.of(test) if test is not None else None
+        if a is not None:          # each file is held to the limit of the adapter that runs it
+            return a.time_limit(timeout, test)
+        return max((x.time_limit(timeout) for x in self.adapters), default=timeout)
+
+    def run_all(self, work: Path, tests: list[str], timeout: int, cap: int | None = None) -> bool:
+        return all([self.adapters[i].run_all(work, ts, timeout, cap) for i, ts in self._split(tests).items()])
 
     def build_ok(self, work: Path, timeout: int) -> bool:
         return all(a.build_ok(work, timeout) for a in self.adapters)

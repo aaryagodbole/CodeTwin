@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .. import config as cfgmod
 from .. import lang as langmod
@@ -72,11 +72,6 @@ def code_text(line: str) -> str:
     return TRAILING_COMMENT.sub("", STRING.sub('""', line))
 
 
-def declared(cfg) -> list[dict]:
-    """The raw `[[repos]]` tables (path or url entries). Use `sources.connected(cfg)` for where their files are."""
-    return [s.entry or {} for s in connected(cfg)]
-
-
 def own_packages(cfg) -> list[str]:
     override = cfg.section("crossrepo")
     if isinstance(override, dict) and override.get("packages"):
@@ -112,12 +107,12 @@ def analyse(cfg, changed_symbols: list[str], changed_files: list[str]) -> list[R
         ri = RepoImpact(name=src.name, path=str(src.path) if src.path else "", url=src.url)
         pk = list(r.get("packages") or mine)
         ri.packages = pk
-        if not src.available or src.path is None:
-            ri.status = "invalid" if src.error else "not-synced" if src.url else "not-found"
+        if not src.available:
+            ri.status = src.status
             ri.unknowns.append(src.missing())
             out.append(ri)
             continue
-        path = src.path
+        path = cast(Path, src.path)          # an available entry has one
         if not pk:
             ri.status = "no-package"
             ri.unknowns.append(f"no package name known for this repository; set [crossrepo] packages or "
@@ -193,7 +188,7 @@ def for_change(cfg, facts: dict, diff: dict, is_source, store=None, base: str | 
     """Cross-repository impact of a diff of this repository, as the JSON shape used by the CLI, report and MCP.
     With a Store and the base commit, the analysis is also stored (store/analyses.py) and its id returned."""
     from ..graph.symbols import changed_symbols
-    if not declared(cfg):
+    if not connected(cfg):
         return {"repos": [], "summary": "no connected repositories ([[repos]] in .codetwin.toml)"}
     files = sorted(f for f in diff if is_source(f))
     if not files:

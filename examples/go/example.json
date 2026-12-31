@@ -1,2 +1,3 @@
 {"language": "go", "file": "calc/calc.go", "edit": ["return a * b", "return a * b * 1"],
- "noop": ["return a * b", "return a * b // product"], "covering_test": "cart/cart_test.go"}
+ "noop": ["return a * b", "return a * b // product"], "covering_test": "cart/cart_test.go",
+ "new_tests": {"edit": ["return a * b", "return a * b * 2"], "fail": {"calc/newmul_test.go": "package calc\n\nimport \"testing\"\n\nfunc TestNewMul(t *testing.T) {\n\tif Mul(2, 3) != 12 {\n\t\tt.Fatal(\"mul\")\n\t}\n}\n"}, "pass": {"calc/newadd_test.go": "package calc\n\nimport \"testing\"\n\nfunc TestNewAdd(t *testing.T) {\n\tif Add(2, 2) != 4 {\n\t\tt.Fatal(\"add\")\n\t}\n}\n"}}}

@@ -19,11 +19,11 @@ Output shape:
     }
 
 - `commits_behind`: commits since the recorded commit, or null when the exact age cannot be
-  established: no recorded commit, the recorded commit is gone from this history, HEAD is not
+  established: the recorded commit is gone from this history, HEAD is not
   based on it (older checkout, other branch, rebase), or a shallow clone cuts the history.
 - `stale`: true when `commits_behind > stale_after`. Also true when the exact count is unknown
   but the evidence is certainly out of date: the recorded commit is gone from a complete
-  (not shallow) history, a shallow clone already shows more than `stale_after` commits, or
+  (not shallow) history or is on no branch or tag any more (amended or rebased), a shallow clone already shows more than `stale_after` commits, or
   HEAD is not based on the recorded commit and has more than `stale_after` commits since
   the two histories split.
 - `stale_after`: `[freshness] stale_after` in .codetwin.toml (default 20; 0 means stale after
@@ -38,11 +38,10 @@ broken section.
 """
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..evidence.diff import git
+from ..evidence.diff import commit_exists, git
 
 if TYPE_CHECKING:
     from . import Context
@@ -76,22 +75,6 @@ def get_stale_after(cfg: Any) -> int:
     return DEFAULT_STALE_AFTER
 
 
-def _commit_exists(repo: Path, rev: str) -> bool:
-    """True if `rev` names a commit here. Any git failure other than "no such commit" raises.
-
-    `rev-parse --verify --quiet` exits 1 for an unknown revision (git may still print a warning,
-    for example about a broken ref); a corrupt object database, a lock or permission problem
-    exits otherwise (usually 128).
-    """
-    r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"],
-                       cwd=repo, capture_output=True, text=True, check=False)
-    if r.returncode == 0:
-        return True
-    if r.returncode == 1:
-        return False
-    raise RuntimeError(f"git rev-parse --verify {rev} failed: {r.stderr.strip()}")
-
-
 def _shallow_roots(repo: Path, shallow_path: str) -> set[str]:
     f = (repo / shallow_path).resolve()
     if not f.is_file():
@@ -110,9 +93,6 @@ def _commits(n: int) -> str:
 def contribute(ctx: Context) -> dict[str, Any]:
     """The freshness section for this decision (shape in the module docstring)."""
     stale_after = get_stale_after(ctx.cfg)
-    if not ctx.base:
-        return _result(None, False, stale_after, "recorded commit not found; age is unknown")
-
     repo = Path(ctx.cfg.root)
     # One probe: fails (not caught) when git is missing or the root is not a repository.
     is_shallow, shallow_path = git(repo, "rev-parse", "--is-shallow-repository", "--git-path", "shallow").split("\n")[:2]
@@ -121,7 +101,7 @@ def contribute(ctx: Context) -> dict[str, Any]:
     shallow = is_shallow.strip() == "true"
     incomplete = "history is incomplete in a shallow clone; age is unknown"
 
-    if not _commit_exists(repo, ctx.base):
+    if not commit_exists(repo, ctx.base):
         if shallow:          # may just be older than the fetched depth
             return _result(None, False, stale_after, incomplete)
         # A complete history without the recorded commit: it was squashed, amended or deleted
@@ -129,13 +109,24 @@ def contribute(ctx: Context) -> dict[str, Any]:
         return _result(None, True, stale_after,
                        f"recorded commit is no longer in this history (rewritten or deleted); {_RECORD}")
 
-    left, right = (int(x) for x in git(repo, "rev-list", "--left-right", "--count", f"{ctx.base}...HEAD").split())
+    newer: set[str] = set()
+    if shallow:          # one walk: the commits of HEAD's side are needed again for the shallow roots below
+        sides = git(repo, "rev-list", "--left-right", f"{ctx.base}...HEAD").split()
+        newer = {c[1:] for c in sides if c.startswith(">")}
+        left, right = len(sides) - len(newer), len(newer)
+    else:
+        left, right = (int(x) for x in git(repo, "rev-list", "--left-right", "--count", f"{ctx.base}...HEAD").split())
 
     if left > 0:
         # In a shallow clone the recorded commit and HEAD may only look unrelated because the
         # history between them was not fetched.
         if shallow:
             return _result(None, False, stale_after, incomplete)
+        # amend and rebase leave the old commit in the object database until gc, but on no ref
+        if not git(repo, "for-each-ref", "--count=1", "--contains", ctx.base, "--format=%(refname)",
+                   "refs/heads", "refs/tags", "refs/remotes").strip():          # not refs/stash
+            return _result(None, True, stale_after,
+                           f"recorded commit is on no branch or tag any more (amended or rebased, or recorded on a detached HEAD); {_RECORD}")
         # `right` still counts the commits on HEAD's side since the two histories split.
         if right > stale_after:
             return _result(None, True, stale_after,
@@ -151,7 +142,7 @@ def contribute(ctx: Context) -> dict[str, Any]:
         roots = _shallow_roots(repo, shallow_path.strip())
         # A shallow boundary inside <base>..HEAD may hide commits; then `right` is a lower bound.
         # Shallow clones are depth-limited, so this range is small.
-        if roots and roots & set(git(repo, "rev-list", f"{ctx.base}..HEAD").split()):
+        if roots & newer:
             if right > stale_after:
                 return _result(None, True, stale_after,
                                f"recorded evidence is at least {_commits(right)} old "

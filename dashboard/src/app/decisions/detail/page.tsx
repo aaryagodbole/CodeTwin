@@ -7,12 +7,13 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { AiExplain } from "@/components/ai-explain";
 import { Empty, ErrorBox, Loading } from "@/components/state";
+import { TrustCard } from "@/components/trust-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, Stat } from "@/components/ui/card";
 import { fmtPct, RiskGauge } from "@/components/ui/charts";
 import { Info, PageHeader } from "@/components/ui/info";
 import { Term } from "@/components/ui/term";
-import { DATA_MODE, get, type DecisionDetail, type DecisionRow, type Summary } from "@/lib/api";
+import { DATA_MODE, get, trustOf, type DecisionDetail, type DecisionRow, type Summary } from "@/lib/api";
 import { skippedShare } from "@/lib/analysis";
 
 function Detail() {
@@ -49,6 +50,7 @@ function Detail() {
   const total = candidates || (summary.data?.test_files ?? 0);
   const skip = candidates ? Math.min(1, Math.max(0, 1 - d.selected.length / candidates)) : skippedShare(d, total, summary.data?.recorded_commit);
   const abstain = d.decision === "abstain";
+  const trust = trustOf(d);
   return (
     <div className="space-y-6">
       <Link href="/decisions/" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft size={14} /> All decisions</Link>
@@ -81,6 +83,8 @@ function Detail() {
           <Stat label={<Term k="cutoff" align="end">Cut-off score</Term>} value={d.threshold == null ? "–" : d.threshold.toFixed(2)} hint={d.alpha == null ? undefined : `target miss rate ${fmtPct(d.alpha)}`} />
         </div>
       </div>
+
+      {trust && <TrustCard trust={trust} />}
 
       <AiExplain key={d.id} page={`Decision #${d.id} (${d.decision})`}
         question="Explain in plain words why CodeTwin made this decision for this change: why these tests, what the residual risk means here, and why it proceeded or abstained. Then suggest what the developer should do next. Use only this evidence."

@@ -2,7 +2,8 @@
 
 This page says what the hosted CodeTwin service (`docs/cloud.md`) stores, why, for how long, and how to remove it.
 It applies only when someone uploads reports. The CLI, VS Code extension, MCP server and GitHub Action work
-fully offline and send nothing anywhere unless an upload is switched on.
+fully offline and send nothing anywhere unless an upload is switched on, or a feature that needs the network is:
+`[review.dependencies] registry = true` sends the names of added packages to npm and PyPI (`docs/review.md`).
 
 ## What a report contains
 
@@ -11,7 +12,7 @@ One report is uploaded per decision (one `codetwin select` / one Action run):
 | Field | Example | Why |
 |---|---|---|
 | Repository | `aaryagodbole/CodeTwin` | which project the report belongs to |
-| Commits | head and base SHA, branch, pull-request number | link the report to the change |
+| Commits | head and base SHA, branch, pull-request number, whether the tree had uncommitted changes | link the report to the change |
 | CI run | workflow run id and attempt | deduplicate retries |
 | Decision | `proceed` / `abstain`, residual risk, target `alpha`, threshold, mode | the result being shown |
 | Tests | test file or test id, selected or not, risk score, duration | why each test was chosen |

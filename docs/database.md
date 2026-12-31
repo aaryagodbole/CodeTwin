@@ -151,7 +151,7 @@ The diagram lists the key columns of the central tables. The SQL file gives ever
 | Static evidence | `file_snapshot` and its children `snapshot_import`, `snapshot_line`, `definition`, `symbol_occurrence`, `unresolved_reference`; `evidence_edge` (type `static`) | `codetwin record` → `Store.save_static` |
 | Runtime evidence | `test_run`, `test_result`, `test_failure`, `coverage_line`, `import_line` | `codetwin record` → `Store.save_run` |
 | Test history | `test_outcome`, `test_outcome_case` | recorded runs, `codetwin outcomes` (CI), `codetwin why` reruns |
-| Decisions | `decision`, `decision_score`, `decision_selection`, `decision_reason`, `decision_outcome` | `codetwin select`, then `codetwin learn` |
+| Decisions | `decision`, `decision_score`, `decision_selection`, `decision_reason`, `decision_outcome`, `decision_failure` | `codetwin select`, then `codetwin learn` |
 | Learning | `calibration_point`, `recalibration_point`, `change_point`, `change_feature`, `adaptive_level` | `codetwin learn` |
 | Scratch | `setting` (JSON) | values that are not evidence, e.g. features waiting for their label |
 

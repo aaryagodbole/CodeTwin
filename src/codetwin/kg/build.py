@@ -74,7 +74,7 @@ def build(static: dict[str, FileFacts], run: TestRun | None = None, history: Ite
 
 def from_engine(eng: Any, sha: str | None = None) -> KnowledgeGraph:
     """The graph of a recorded commit (default: the latest recorded run) of an `Engine`'s project."""
-    sha = sha or eng.store.latest_run_sha()
+    sha = sha or eng.recorded_base()
     if not sha:
         raise RuntimeError("no recorded run yet; run `codetwin record` first")
     static = eng.store.get_static(sha)

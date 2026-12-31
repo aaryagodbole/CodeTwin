@@ -72,6 +72,8 @@ class FileSummary:
     changed_lines: int
     tests: list[str] = field(default_factory=list)       # selected tests that cover this file
     findings: int = 0
+    in_decision: bool = True                             # False: the decision selected no tests for it (decision_scope)
+    recorded_tests: int = 0                              # tests that ran this file in the recorded run
 
 
 @dataclass
@@ -83,6 +85,7 @@ class Review:
     findings: list[Finding]
     files: list[FileSummary] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)       # analyzers that failed or were skipped, and why
+    new_tests: dict[str, Any] | None = None              # evidence/new_tests.py, only when it was asked for
 
     def counts(self) -> dict[str, int]:
         out = {s.value: 0 for s in Severity}
@@ -100,4 +103,4 @@ class Review:
         return {"schema": 1, "decision": self.decision, "residual_risk": self.residual_risk, "alpha": self.alpha,
                 "blocking": self.blocking, "counts": self.counts(), "selected": self.selected,
                 "files": [asdict(f) for f in self.files], "findings": [f.to_dict() for f in self.findings],
-                "notes": self.notes}
+                "notes": self.notes, **({"new_tests": self.new_tests} if self.new_tests is not None else {})}

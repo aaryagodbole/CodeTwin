@@ -71,3 +71,10 @@ def test_a_change_to_tests_only_runs_the_forced_tests() -> None:
 def test_too_few_recalibration_examples_are_a_stated_note() -> None:
     assert _state(labels=[1, 0, 0]).notes[0].startswith("risk scores are not recalibrated yet: 1 affected and 2")
     assert _state(labels=[1] * 5 + [0] * 5).notes == [] and _state().notes == []
+
+
+def test_blind_files_after_a_full_fallback_do_not_repeat_the_selection() -> None:
+    """decide() already abstained to every test: its sentence describes what runs, so nothing is appended (#109)."""
+    d = choose(ROWS, SCORES, _state(), alpha=0.01, fallback="full", blind={"src/x.go": "no test runner configured"})
+    assert d.decision == "abstain" and d.selected == set(ROWS)
+    assert "running the broader full selection" in d.reasons[1] and "running every test instead" not in d.reasons[1]

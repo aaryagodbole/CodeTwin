@@ -9,12 +9,14 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ._util import engine, print_json
 
 if TYPE_CHECKING:
+    from ..change import ChangeContext
     from ..engine import Engine
 
 NAME, HELP, ORDER = "review", "review the change like a reviewer: findings at file/line, PR comment, SARIF", 32
@@ -29,6 +31,9 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--llm", action="store_true", help="add advisory comments from a language model ([llm] settings)")
     p.add_argument("--only", help="comma-separated analyzers to run (default: all evidence analyzers)")
     p.add_argument("--skip", help="comma-separated analyzers to skip")
+    p.add_argument("--new-tests", nargs="?", const=True, metavar="FILE",
+                   help="also list the change's new or edited tests that pass on the base commit too: from FILE, the "
+                        "output of `codetwin newtests --json`, or without FILE by running them now")
     p.add_argument("--post-github", action="store_true",
                    help="post the summary and inline comments to the pull request (GitHub Actions; needs GITHUB_TOKEN)")
     p.add_argument("--fail-on-blocking", action="store_true",
@@ -75,6 +80,9 @@ def check_decision_base(decision: dict, base: str | None, user: str) -> dict:
 
 def check_decision_files(eng: Engine, saved: dict, diff: dict) -> None:
     """Refuse a decision whose changed source files differ from `diff`, the change against its base now."""
+    if "files" in saved and not isinstance(saved["files"], dict):
+        raise SystemExit("--decision has a malformed `extras.changed_files.files` (expected an object of file to "
+                         "changed-line count); run `codetwin select --json` again")
     if isinstance(saved.get("files"), dict):
         now = {f: len(d.new) for f, d in diff.items() if eng.is_source(f)}
         if now != saved["files"]:
@@ -131,7 +139,8 @@ def commentable(patch: str) -> dict[str, set[int]]:
 
 
 def _pull_request_base(root: Path) -> str | None:
-    """The base commit of the pull request in a GitHub `pull_request` workflow, if it is in the local history."""
+    """Where the branch left the pull request's base in a GitHub `pull_request` workflow (`git merge-base base
+    HEAD`), if the base commit is in the local history and shares it with HEAD."""
     import os
 
     from ..evidence.diff import git
@@ -148,10 +157,9 @@ def _pull_request_base(root: Path) -> str | None:
         return None
     # The commit must be here and share history with HEAD (a shallow checkout may have one without the other).
     try:
-        git(root, "merge-base", sha, "HEAD")
+        return git(root, "merge-base", sha, "HEAD").strip() or None
     except RuntimeError:
         return None
-    return sha
 
 
 def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | None]:
@@ -161,21 +169,50 @@ def review_base(root: Path, recorded: str | None) -> tuple[str | None, str | Non
     base older than the PR's base (a cached store) does not bring in lines the PR did not change, and files a CI
     step changed in the working tree are not commentable lines of the PR. Elsewhere it is the recorded base up to
     the working tree (head None). Covering tests still come from the recorded run."""
-    from ..evidence.diff import git
+    merge_base = _pull_request_base(root)
+    return (recorded, None) if merge_base is None else (merge_base, "HEAD")
 
-    pr = _pull_request_base(root)
-    if pr is None:
-        return recorded, None
-    try:
-        return git(root, "merge-base", pr, "HEAD").strip(), "HEAD"
-    except RuntimeError:
-        return recorded, None
+
+def decision_scope(reviewed: Iterable[str], decided: Iterable[str], recorded: str) -> tuple[set[str], list[str]]:
+    """(reviewed files the decision did not see as changed, notes for the review) (#110).
+
+    A pull request is reviewed from its merge-base, the decision from the recorded commit. When a commit of the same
+    pull request was recorded, the files changed before it are reviewed, but the decision selected no tests for them.
+    When the recorded commit is older than the pull request, the decision covers more than the pull request changed."""
+    reviewed, decided = set(reviewed), set(decided)
+    outside, more = reviewed - decided, decided - reviewed
+    notes = []
+    if outside:
+        notes.append(f"the tests were selected for the changes since the recorded commit {recorded[:10]}, so not for "
+                     f"{_count(outside)} of this pull request changed before it: {_some(outside)}")
+    if more:
+        notes.append(f"the tests were also selected for {_count(more)} that this pull request does not change (changed "
+                     f"since the recorded commit {recorded[:10]}): {_some(more)}")
+    return outside, notes
+
+
+def reviewed_change(eng: Engine, ch: ChangeContext) -> ChangeContext:
+    """The change whose new tests are checked: in a pull request from its merge-base, else `ch`. Up to the working
+    tree, not HEAD: the check starts from a copy of the working tree and must put back everything that differs."""
+    from ..change import ChangeContext
+
+    base = _pull_request_base(eng.root)
+    return ch if base is None or base == ch.base else ChangeContext(eng, base, None)
+
+
+def _count(files: set[str]) -> str:
+    return "1 file" if len(files) == 1 else f"{len(files)} files"
+
+
+def _some(files: set[str]) -> str:
+    return ", ".join(sorted(files)[:5]) + (", ..." if len(files) > 5 else "")
 
 
 def review_change(eng: Engine, base: str | None = None, decision: dict | None = None, use_llm: bool = False,
-                  only: list[str] | None = None, skip: list[str] | None = None):
+                  only: list[str] | None = None, skip: list[str] | None = None, new_tests: bool | str = False):
     """Review the change against `base` (default: latest recorded run). Without `decision`, selects first, which
-    stores a decision like `codetwin select`. Returns (review, context). Used by the CLI and the dashboard API."""
+    stores a decision like `codetwin select`. With `new_tests`, also runs the change's new or edited tests on the
+    base, or reads that result from the file it names. Returns (review, context). Used by the CLI and the dashboard API."""
     from ..evidence.diff import git
     from ..kg import from_engine
     from ..review import ReviewContext, select_analyzers
@@ -197,6 +234,7 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         check_decision_files(eng, saved, ch.diff)     # the recorded base's diff, as the decision saw it
     changed = {f: sorted(d.new) for f, d in diff.items() if d.status != "D"}
     changed_old = {d.old_path or f: sorted(d.old) for f, d in diff.items()}
+    outside, notes = decision_scope(diff, ch.diff, base) if base and diff is not ch.diff else (set(), [])
     try:
         kg = from_engine(eng, base)
     except RuntimeError:
@@ -218,17 +256,31 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
         if diff_base else ""
     ctx = ReviewContext(root=eng.root, decision=dec, changed=changed, cfg=eng.cfg, graph=kg, llm=llm,
                         options={"patch": patch if llm else "", "changed_old": changed_old, "covering": covering,
-                                 "history_rev": diff_base},
-                        commentable=commentable(patch))
+                                 "history_rev": diff_base, "head_rev": diff_head, "outside_decision": outside},
+                        commentable=commentable(patch), notes=notes)
+    if new_tests and base:
+        from ..evidence.new_tests import check_new_tests, read_new_tests
+        try:
+            mine = reviewed_change(eng, ch)
+            ctx.options["new_tests"] = read_new_tests(new_tests, mine) if isinstance(new_tests, str) \
+                else check_new_tests(mine)
+        except (RuntimeError, OSError, ValueError) as e:       # extra information: it must not stop the review
+            ctx.notes.append(f"no result for the new tests on the base commit: {e}")
     return run_review(ctx, select_analyzers(only, skip)), ctx
 
 
 def run(args: argparse.Namespace) -> int:
     from ..review.render import github, markdown, sarif
 
+    if args.new_tests is True and args.post_github:
+        # The tests are the pull request's code and would inherit GITHUB_TOKEN, which can write to the repository.
+        raise SystemExit("--new-tests runs tests, which must not see the token that --post-github needs: run "
+                         "`codetwin newtests --json > new-tests.json` in a job without the token, then pass "
+                         "--new-tests new-tests.json (docs/review.md)")
     with engine(args) as eng:
         decision = load_decision(args.decision) if args.decision is not None else None
-        review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip))
+        review, ctx = review_change(eng, args.base, decision, args.llm, _split(args.only), _split(args.skip),
+                                    args.new_tests)
 
     if args.format == "json":
         out: object = review.to_dict()

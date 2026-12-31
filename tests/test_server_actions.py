@@ -525,7 +525,7 @@ def test_a_runner_that_breaks_keeps_the_results_so_far(toy_repo: Path, monkeypat
     from codetwin.lang.python import Python
     calls = {"n": 0}
 
-    def flaky(self, root, files, timeout):
+    def flaky(self, root, files, timeout, cap=None):
         calls["n"] += 1
         if calls["n"] == 2:
             raise OSError("runner died")
@@ -555,7 +555,7 @@ def test_a_runner_that_cannot_start_says_so_instead_of_failing_every_test(toy_re
         eng.record()
     from codetwin.lang.python import Python
 
-    def dead(self, root, files, timeout):
+    def dead(self, root, files, timeout, cap=None):
         raise RuntimeError("no test runner configured")
     monkeypatch.setattr(Python, "run_all", dead, raising=False)
     r = TestClient(create_app(toy_repo)).post("/api/run", json={"tests": ["tests/test_price.py"]})
@@ -588,3 +588,17 @@ def test_a_failed_source_write_leaves_the_file_whole(tmp_path: Path, monkeypatch
     with pytest.raises(OSError):
         _write_atomic(f, b"x = 2\n")
     assert f.read_text() == "x = 1\n" and list(tmp_path.iterdir()) == [f]
+
+def test_a_configured_timeout_does_not_outlast_the_request_deadline(toy_repo: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """`[runner] timeout` may shorten or lengthen one file's limit, never past the caller's cap (#133)."""
+    from codetwin.lang.generic import Generic
+
+    seen: list[int] = []
+    monkeypatch.setattr(Generic, "_require_runner", lambda self, t: None)
+    monkeypatch.setattr(Generic, "_run_files", lambda self, work, tests, limit: seen.append(limit) or {})
+    ad = Generic.__new__(Generic)
+    ad.opts = {"timeout": 900}
+    ad.run_all(toy_repo, ["t"], 600, cap=30)
+    ad.run_all(toy_repo, ["t"], 600)
+    assert seen == [30, 900]

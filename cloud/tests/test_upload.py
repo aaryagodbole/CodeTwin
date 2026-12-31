@@ -211,3 +211,49 @@ def test_nan_inside_sections_is_refused(client, database):
     register(database)
     body = json.dumps(report()).replace('"files": ["src/shop/calc.py"]', '"files": ["src/shop/calc.py"], "x": NaN')
     assert client.post("/api/v1/reports", content=body, headers=auth_header(oidc())).status_code == 422
+
+
+def test_an_unknown_field_is_refused_with_the_location_push_reads(client, database):
+    """`codetwin push` retries without fields an older cloud does not know (#110): it reads this exact shape."""
+    register(database)
+    body = report()
+    body["decision"] = {**body["decision"], "not_a_field": 1}
+    r = client.post("/api/v1/reports", json=body, headers=auth_header(oidc()))
+    assert r.status_code == 422
+    errors = r.json()["detail"]
+    assert [(e["type"], e["loc"]) for e in errors] == [("extra_forbidden", ["decision", "not_a_field"])]
+
+
+def test_two_jobs_of_one_run_are_two_reports(client, database):
+    """Matrix legs share run id, attempt and commit; `run.job` keeps them apart, and a retry is still one (#79)."""
+    register(database)
+    base = report()
+    a = {**base, "run": {**base["run"], "job": "test-0"}}
+    b = {**base, "run": {**base["run"], "job": "test-1"}}
+    ra = client.post("/api/v1/reports", json=a, headers=auth_header(oidc()))
+    rb = client.post("/api/v1/reports", json=b, headers=auth_header(oidc()))
+    assert ra.status_code == 201 and rb.status_code == 201 and ra.json()["id"] != rb.json()["id"]
+    again = client.post("/api/v1/reports", json=b, headers=auth_header(oidc()))
+    assert again.status_code == 200 and again.json() == {"id": rb.json()["id"], "created": False}
+    old = client.post("/api/v1/reports", json=base, headers=auth_header(oidc()))       # no job: a client before 0.3
+    assert old.status_code == 201
+    bad = {**base, "run": {**base["run"], "job": "x\ny"}}
+    assert client.post("/api/v1/reports", json=bad, headers=auth_header(oidc())).status_code == 422
+    with db.connect(database) as c:
+        assert c.execute("select count(*) as n from report").fetchone()["n"] == 3
+
+
+def test_a_dirty_cli_report_is_accepted_and_kept_in_the_payload(client, database):
+    """`commit.dirty` (#81): the evaluated tree had uncommitted changes on top of `commit.head`."""
+    pid = register(database)
+    token, digest = auth.new_project_token()
+    with db.connect(database) as c:
+        c.execute("insert into project_token (project_id, token_hash) values (%s, %s)", (pid, digest))
+    body = report(run={"source": "cli", "id": "local-dirty", "attempt": 1})
+    body["commit"] = {**body["commit"], "dirty": True}
+    assert client.post("/api/v1/reports", json=body, headers=auth_header(token)).status_code == 201
+    with db.connect(database) as c:
+        row = c.execute("select payload->'commit'->'dirty' as dirty from report").fetchone()
+    assert row["dirty"] is True
+    body["commit"]["dirty"] = "yes"
+    assert client.post("/api/v1/reports", json=body, headers=auth_header(token)).status_code == 422

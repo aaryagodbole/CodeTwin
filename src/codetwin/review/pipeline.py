@@ -43,6 +43,7 @@ def run(ctx: ReviewContext, mods: list[ModuleType] | None = None) -> Review:
     for name, sec in sorted((ctx.decision.get("extras") or {}).items()):
         if isinstance(sec, dict) and "error" in sec:
             notes.append(f"report section {name} failed, so findings that depend on it are missing: {sec['error']}")
+    notes += ctx.notes
     seen: set[str] = set()
     unique = []
     for f in findings:
@@ -55,10 +56,13 @@ def run(ctx: ReviewContext, mods: list[ModuleType] | None = None) -> Review:
     selected = sorted(d.get("selected", []))
     files = []
     covering = ctx.options.get("covering", {})        # file -> tests that covered it (optional, from the graph)
+    outside = set(ctx.options.get("outside_decision", ()))
     for path, lines in sorted(ctx.changed.items()):
         files.append(FileSummary(path, len(lines), sorted(set(covering.get(path, [])) & set(selected)),
-                                 sum(1 for f in unique if f.path == path)))
+                                 sum(1 for f in unique if f.path == path), path not in outside,
+                                 len(set(covering.get(path, [])))))
     saved = ((ctx.decision.get("extras") or {}).get("change_risk") or {})
     alpha = saved.get("alpha", getattr(ctx.cfg, "alpha", None)) if isinstance(saved, dict) else getattr(ctx.cfg, "alpha", None)
     return Review(decision=str(d.get("decision", "proceed")), residual_risk=float(d.get("residual_risk", 0.0)),
-                  alpha=alpha, selected=selected, findings=unique, files=files, notes=notes)
+                  alpha=alpha, selected=selected, findings=unique, files=files, notes=notes,
+                  new_tests=ctx.options.get("new_tests"))
