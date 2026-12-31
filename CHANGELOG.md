@@ -90,6 +90,7 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `learn` and `run` refuse the last stored decision when it no longer describes the working tree: after `select` on a clean tree (which stores nothing) or after other source edits. `learn` used to label an older decision against an empty or different change (#109).
 - `codetwin learn` on a decision that edited only tests now notices a selected test that was edited again, reverted or deleted after `select` (report section `changed_tests`); it only noticed newly added test files (#109).
 - `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, and how many recorded tests ran them (#110).
 - `codetwin newtests` lists a new test that did not compile or load on the base as `not_loaded`, not as failing there, and in a GitHub pull request compares with where the pull request left its base (#124).

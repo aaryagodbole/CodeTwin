@@ -36,7 +36,11 @@ def run(args: argparse.Namespace) -> int:
                                      "repository; run `codetwin select --json` again") from None
             tests = list(decision["selected"])
         else:
-            tests = list((eng.store.last_decision() or {}).get("selected", []))
+            last = eng.store.last_decision() or {}
+            stale = eng.stale_decision(last) if last.get("id") is not None else None
+            if stale:
+                raise SystemExit(f"codetwin run: {stale}")
+            tests = list(last.get("selected", []))
         if not tests:
             print("no tests to run")
             return 0

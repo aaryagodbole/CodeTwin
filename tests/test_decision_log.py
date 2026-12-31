@@ -182,7 +182,27 @@ def test_a_clean_tree_stores_no_decision(toy_repo: Path) -> None:
         real = eng.store.last_decision()["id"]
         subprocess.run(["git", "checkout", "--", "."], cwd=toy_repo, check=True)
         assert eng.select().mode == "no-source-change"
-        assert eng.store.last_decision()["id"] == real      # the last real decision is still the one learn uses
+        assert eng.store.last_decision()["id"] == real      # nothing stored for a clean tree
+        # ... and run/learn refuse that older decision instead of using it for a tree it does not describe
+        assert "no source change" in (eng.stale_decision(eng.store.last_decision()) or "")
+        with pytest.raises(RuntimeError, match="no source change"):
+            eng.learn()
+        assert eng.store.decision(real)["missed"] is None   # stays without an outcome
+    with pytest.raises(SystemExit, match="no source change"):
+        main(["-C", str(toy_repo), "run"])
+
+
+def test_run_and_learn_refuse_a_decision_for_other_source_changes(toy_repo: Path) -> None:
+    with _engine(toy_repo) as eng:
+        _edit_source(toy_repo)
+        eng.select()
+        last = eng.store.last_decision()
+        assert eng.stale_decision(last) is None                 # same change: usable
+        n = toy_repo / "src/shop/names.py"
+        n.write_text(n.read_text().replace("name.title()", "name.title() + ''"))
+        assert "differ" in (eng.stale_decision(last) or "")
+        with pytest.raises(RuntimeError, match="differ"):
+            eng.learn()
 
 
 # ----------------------------------------------------------------------------------------------- E4: report sections
