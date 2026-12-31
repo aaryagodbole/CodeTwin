@@ -24,6 +24,8 @@ def test_savings_empty_store_returns_zeros(toy_repo: Path, capsys: pytest.Captur
             "labelled": 0,
             "missed": 0,
             "skipped": 0,
+            "first_recorded": None,
+            "last_recorded": None,
         }
 
     capsys.readouterr()
@@ -108,6 +110,8 @@ def test_savings_counts_abstentions_misses_and_missing_runs(
         )
         got = savings(eng.store)
 
+    # the window of the decisions, for the money estimate: first <= last, both from the stored decisions
+    assert got.pop("first_recorded") <= got.pop("last_recorded")
     assert got == {
         "decisions": 3,
         "seconds_full": 720.0,
@@ -196,3 +200,63 @@ def test_savings_reads_consistent_snapshot_under_writer_lock(toy_repo: Path) -> 
     assert got["decisions"] == 1
     assert got["seconds_full"] == 40.0
     assert got["seconds_saved"] == 30.0
+
+
+# ---------------------------------------------------------------------------------------------- money (#158)
+def _data(saved_seconds: float, first: float, last: float, decisions: int = 3) -> dict:
+    return {"decisions": decisions, "seconds_full": saved_seconds * 2, "seconds_saved": saved_seconds,
+            "percent_saved": 50.0, "abstentions": 0, "labelled": 4, "missed": 1, "skipped": 0,
+            "first_recorded": first, "last_recorded": last}
+
+
+def test_cost_matches_a_hand_calculation() -> None:
+    from codetwin.cost import estimate
+    # 600 s saved = 10 min, linux at 0.006 USD/min = 0.06 USD, over 2 days: 0.03 per day
+    c = estimate(_data(600.0, 0.0, 2 * 86400.0), {})
+    assert c["saved_total"] == 0.06 and c["price_per_minute"] == 0.006 and c["runner"] == "linux"
+    assert c["saved_per_week"] == 0.21 and c["saved_per_month"] == 0.9 and c["days_observed"] == 2.0
+    assert (c["missed"], c["labelled"]) == (1, 4)                         # never shown without the miss rate
+    assert any("linux runner at 0.006" in a for a in c["assumptions"])
+    # 6000 s = 100 min on macOS at 0.062 = 6.20 USD; own price overrides any runner rate
+    assert estimate(_data(6000.0, 0.0, 86400.0), {"runner": "macos"})["saved_total"] == 6.2
+    own = estimate(_data(6000.0, 0.0, 86400.0), {"runner": "macos", "price_per_minute": 0.01})
+    assert own["saved_total"] == 1.0 and own["source"] == "price_per_minute in .codetwin.toml"
+    gpu = estimate(_data(600.0, 0.0, 86400.0), {"runner": "gpu", "rates": {"gpu": 0.07}})
+    assert gpu["saved_total"] == 0.7 and gpu["source"] == "rates in .codetwin.toml"
+
+
+def test_cost_is_not_scaled_from_a_short_window_and_rejects_bad_config() -> None:
+    from codetwin.cost import estimate
+    short = estimate(_data(600.0, 0.0, 3600.0), {})
+    assert short["saved_per_week"] is None and short["saved_per_month"] is None and short["saved_total"] == 0.06
+    assert estimate(_data(600.0, 5.0, 5.0, decisions=1), {})["saved_per_month"] is None
+    with pytest.raises(ValueError, match="has no rate"):
+        estimate(_data(1.0, 0.0, 1.0), {"runner": "mainframe"})
+    with pytest.raises(ValueError, match="finite number"):
+        estimate(_data(1.0, 0.0, 1.0), {"price_per_minute": -1})
+
+
+def test_cost_cli_and_api(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.record()
+        p = toy_repo / "src/shop/price.py"
+        p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+        eng.select()
+    capsys.readouterr()
+    assert main(["-C", str(toy_repo), "savings", "--cost"]) == 0
+    out = capsys.readouterr().out
+    assert "USD saved" in out and "labelled selections missed a test" in out and "assumes:" in out
+    assert main(["-C", str(toy_repo), "savings", "--cost", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["cost"]["currency"] == "USD"
+    cfg = toy_repo / ".codetwin.toml"
+    cfg.write_text(cfg.read_text() + '\n[cost]\nrunner = "mainframe"\n')
+    with pytest.raises(SystemExit, match="has no rate"):
+        main(["-C", str(toy_repo), "savings", "--cost"])
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from codetwin.server.app import create_app
+    client = TestClient(create_app(toy_repo))
+    assert client.get("/api/savings", params={"cost": "true"}).status_code == 400
+    assert "cost" not in client.get("/api/savings").json()

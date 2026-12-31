@@ -128,7 +128,7 @@ selected 2 test files:
 | `codetwin learn` | run the full suite, record whether the last selection missed a test, update calibration |
 | `codetwin explain [--new-tests]` | the numbers and reasons behind the last decision; with `--new-tests` also what `codetwin newtests` reports |
 | `codetwin decisions [--limit N] [--json\|--csv]` | list stored decisions, newest first (table, JSON, or CSV) |
-| `codetwin savings [--json]` | test time saved by selection across stored decisions, and how often it missed |
+| `codetwin savings [--json] [--cost]` | test time saved by selection across stored decisions, and how often it missed; `--cost`: estimated money saved per week and month, see `docs/cost.md` |
 | `codetwin run [TEST...]` | run the last selection (or the given test files) with the project's own test runner |
 | `codetwin weakcheck` | changed functions that tests execute but do not check (extreme mutation) |
 | `codetwin newtests [--json]` | runs the change's new or edited test files on the base commit: a test that passes there too checks nothing the change did |

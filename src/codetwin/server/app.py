@@ -273,9 +273,17 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
         return views.calibration(eng.store)
 
     @app.get("/api/savings")
-    def savings_report(eng: Eng) -> dict:
-        """Test time saved by selection across stored decisions, and abstention/miss counts."""
-        return savings(eng.store)
+    def savings_report(eng: Eng, cost: bool = False) -> dict:
+        """Test time saved by selection across stored decisions, and abstention/miss counts. `cost=true` adds a
+        money estimate with its assumptions (`[cost]` in .codetwin.toml), next to the miss rate."""
+        data = savings(eng.store)
+        if cost:
+            from ..cost import estimate
+            try:
+                data["cost"] = estimate(data, eng.cfg.section("cost"))
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from None
+        return data
 
     @app.get("/api/map")
     def system_map(eng: Eng) -> dict:

@@ -13,7 +13,7 @@ import { Term } from "@/components/ui/term";
 import { type ChangeColumn, ChangeColumns } from "@/components/ui/replay-viz";
 import { CountUp, DecisionTimeline, ShareLegend, Treemap } from "@/components/ui/viz";
 import { skippedShare } from "@/lib/analysis";
-import { DATA_MODE, get, type Calibration, type DecisionRow, type Summary } from "@/lib/api";
+import { DATA_MODE, get, type Calibration, type DecisionRow, type Savings, type Summary } from "@/lib/api";
 
 const pct = (x: number | null | undefined) => (x == null ? "–" : fmtPct(x));
 
@@ -66,6 +66,8 @@ export default function Overview() {
   const heat = useQuery({ queryKey: ["heatmap"], queryFn: () => get<{ files: HeatFile[] }>("/heatmap") });
   // What each checked change selected out of the suite it had (live API only; same data as History replay).
   const replay = useQuery({ queryKey: ["replay"], queryFn: () => get<{ actual: ChangeColumn[] }>("/replay"), enabled: DATA_MODE === "live" });
+  // Not in cloud mode: the hosted API has no money estimate yet, so the card is left out instead of erroring.
+  const money = useQuery({ queryKey: ["savings", "cost"], queryFn: () => get<Savings>("/savings", { cost: "true" }), enabled: DATA_MODE !== "cloud" });
   const router = useRouter();
   if (summary.error) return <ErrorBox error={summary.error} />;
   if (!summary.data) return <Loading />;
@@ -174,6 +176,24 @@ export default function Overview() {
           <DecisionTable rows={testOnly.slice(0, 5)} />
         </Card>
       )}
+
+      {money.data?.cost && money.data.decisions > 0 && (() => {
+        const c = money.data.cost;
+        const usd = (x: number) => `${x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c.currency}`;
+        return (
+          <Card title="Estimated CI money saved"
+            action={<Info align="end">{`An estimate, not a bill: saved test minutes priced at one runner type's rate. Shown with the miss rate, because skipped tests are only worth the money if they were not needed. Set [cost] in .codetwin.toml to change the runner or price (docs/cost.md).`}</Info>}>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div><div className="text-xs text-muted">So far ({money.data.decisions} decisions)</div><div className="text-2xl font-semibold">{usd(c.saved_total)}</div></div>
+              <div><div className="text-xs text-muted">Per month</div><div className="text-2xl font-semibold">{c.saved_per_month == null ? "–" : `≈ ${usd(c.saved_per_month)}`}</div>
+                <div className="text-xs text-muted">{c.saved_per_week == null ? "too few days to scale" : `≈ ${usd(c.saved_per_week)} per week`}</div></div>
+              <div><div className="text-xs text-muted">Observed miss rate</div><div className="text-2xl font-semibold">{c.labelled ? fmtPct(c.missed / c.labelled) : "–"}</div>
+                <div className="text-xs text-muted">{c.missed} of {c.labelled} checked changes missed a needed test</div></div>
+            </div>
+            <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-muted">{c.assumptions.map((a) => <li key={a}>Assumes {a}</li>)}</ul>
+          </Card>
+        );
+      })()}
 
       {heat.data && heat.data.files.length > 0 && (
         <Card title="Code health map"

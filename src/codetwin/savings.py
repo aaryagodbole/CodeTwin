@@ -46,6 +46,7 @@ def savings(store: Any, limit: int | None = None) -> dict:
         seconds_full += full
         seconds_saved += full - selected
 
+    times = [d["recorded"] for d in rows if isinstance(d.get("recorded"), (int, float))]
     percent_saved = round(100.0 * seconds_saved / seconds_full, 1) if seconds_full > 0 else 0.0
     return {
         "decisions": len(rows),
@@ -56,4 +57,6 @@ def savings(store: Any, limit: int | None = None) -> dict:
         "labelled": labelled,
         "missed": missed,
         "skipped": skipped,
+        "first_recorded": min(times) if times else None,
+        "last_recorded": max(times) if times else None,
     }

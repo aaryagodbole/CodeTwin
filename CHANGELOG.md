@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin savings --cost`, `GET /api/savings?cost=true` and the overview card *Estimated CI money saved*: saved test minutes priced per runner type (GitHub-hosted rates by default, `[cost]` in `.codetwin.toml`), per week and month, with the assumptions and always next to the observed miss rate (`docs/cost.md`, #158).
 - MCP tool `get_flaky_tests(test=None)` (`src/codetwin/mcp_tools/get_flaky_tests.py`): returns tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count, so agents can avoid fixing code on flaky failures; `test` accepts a file path or a `file::case` node id.
 - Dashboard overview: decisions that edited only tests are listed under the change columns, which draw only changes with a score and an outcome (#134).
 - Dashboard decision page: card *How far to trust a green run* with the signals of report section `trust`; `GET /api/decisions/{id}` returns the report sections as `sections`, as the cloud API does (#123).
