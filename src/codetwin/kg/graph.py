@@ -30,6 +30,9 @@ class KnowledgeGraph:
     def __init__(self, repo: str = "self") -> None:
         self.g: nx.MultiDiGraph = nx.MultiDiGraph()
         self.repo = repo
+        self.has_run = False     # a complete recorded run contributed the runtime (COVERS) edges
+        self.tests_in_run = 0    # tests files of that run: a run that covered few files makes many false candidates
+        self.history_commits = 0  # commits behind the co-change edges (0 in a shallow clone)
         self.add_node(NodeKind.REPOSITORY, repo)
 
     # ------------------------------------------------------------- construction
