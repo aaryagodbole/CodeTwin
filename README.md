@@ -134,7 +134,7 @@ selected 2 test files:
 | `codetwin newtests [--json]` | runs the change's new or edited test files on the base commit: a test that passes there too checks nothing the change did |
 | `codetwin gaps [--json]` | changed lines no recorded test ran (no decision stored); see `docs/output.md` `test_gaps` |
 | `codetwin review [--format markdown\|json\|sarif\|github] [--llm] [--new-tests] [--post-github]` | review the change like a reviewer: findings at file and line (untested changed functions, abstention, blind spots, breaking contracts, affected repositories), as a PR comment, inline comments or SARIF; see `docs/review.md` |
-| `codetwin kg stats\|blast\|export` | code knowledge graph of files, symbols and tests with typed evidence edges; blast radius of a change; GraphML/JSON export; see `docs/knowledge-graph.md` |
+| `codetwin kg stats\|blast\|export\|unreached` | code knowledge graph of files, symbols and tests with typed evidence edges; blast radius of a change; GraphML/JSON export; candidates for code nothing reaches (to review, not to delete); see `docs/knowledge-graph.md` |
 
 All commands accept `-C PATH` to run on another repository.
 
