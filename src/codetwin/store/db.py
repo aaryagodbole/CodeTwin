@@ -372,6 +372,11 @@ class Store:
             "durations": durations,
         }
 
+    def latest_run(self) -> TestRun | None:
+        """The newest complete recorded run (the one `Engine.recorded_base` names), or None."""
+        sha = self.latest_run_sha()
+        return self.get_run(sha) if sha else None
+
     def latest_run_sha(self) -> str | None:
         """The newest run that completed: an incomplete one (timeout, interrupted) is never the default base."""
         row = self._latest_complete_run()

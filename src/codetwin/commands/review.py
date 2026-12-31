@@ -221,8 +221,10 @@ def review_change(eng: Engine, base: str | None = None, decision: dict | None = 
     sec = eng.cfg.section("review")
     sec = sec if isinstance(sec, dict) else {}
     given = decision is not None
-    dec: dict = decision if decision is not None else eng.select(base).to_dict()
-    ch = eng.change(base, require_run=False)
+    # One ChangeContext for the selection and the review. Selecting needs a recorded run (raises without one); a
+    # review of a given decision also works before anything is recorded.
+    ch = eng.change(base, require_run=decision is None)
+    dec: dict = decision if decision is not None else eng.select(base, change=ch).to_dict()
     base = ch.base if (ch.prev is not None or base) else None     # None: nothing recorded yet
     saved = check_decision_base(dec, base, "the commit this review compares with")
     diff_base, diff_head = review_base(eng.root, base) if base else (None, None)

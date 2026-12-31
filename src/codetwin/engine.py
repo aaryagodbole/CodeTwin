@@ -163,9 +163,11 @@ class Engine:
         return CalibrationLedger(self.store, self.cfg.alpha, self.cfg.aci_gamma)
 
     # ------------------------------------------------------------- select
-    def select(self, base: str | None = None, alpha: float | None = None, budget: float | None = None) -> Decision:
-        """Decide which tests to run for the working tree's change, store the decision and return it."""
-        ch = self.change(base)
+    def select(self, base: str | None = None, alpha: float | None = None, budget: float | None = None,
+               change: ChangeContext | None = None) -> Decision:
+        """Decide which tests to run for the working tree's change, store the decision and return it. A caller that
+        needs the same change afterwards (`review`) passes its `change`, so the diff and rows are built once."""
+        ch = change if change is not None else self.change(base)
         scores = self.model.scores(ch.rows)
         alpha = self.cfg.alpha if alpha is None else alpha
         if not ch.source_changed:
@@ -225,9 +227,7 @@ class Engine:
         if not last:
             raise RuntimeError("no decision to learn from; run `codetwin select` first")
         ledger = self.ledger
-        if ledger.labelled(last["id"]):
-            raise RuntimeError(f"decision {last['id']} already has an outcome; run `codetwin select` for a new change "
-                               "(learning twice from one change would count it twice in the calibration set)")
+        ledger.require_unlabelled(last["id"])           # before the full run, which is the expensive part
         ch = self.change(last["base"])
         if last.get("mode") == "no-source-change":
             # Only tests changed and every changed test ran, so nothing was missed. Such a change says nothing about

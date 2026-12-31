@@ -375,3 +375,19 @@ def test_weakcheck_names_skip_keywords(tmp_path):
     (tmp_path / "g.py").write_text("@dec\ndef g(x):\n    return x\n")
     assert _name(tmp_path, "f.js", 1, 5) is None
     assert _name(tmp_path, "g.py", 1, 3) == "g"
+
+
+def test_review_builds_one_change_for_selection_and_review(toy_repo, monkeypatch) -> None:
+    from codetwin.cli import main
+    from codetwin.commands.review import review_change
+    from codetwin.engine import Engine
+
+    main(["-C", str(toy_repo), "init"])
+    (toy_repo / "src" / "shop" / "price.py").write_text("def total(items):\n    return sum(i['price'] for i in items) + 0\n")
+    with Engine(toy_repo) as eng:
+        eng.record()
+        built = []
+        real = Engine.change
+        monkeypatch.setattr(Engine, "change", lambda self, *a, **k: built.append(1) or real(self, *a, **k))
+        review, _ = review_change(eng)
+        assert review is not None and len(built) == 1
