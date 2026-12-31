@@ -91,8 +91,7 @@ def _recorded_run(dcfg):
         return None
     from ..store.db import Store
     with Store(dcfg.db_path) as st:
-        sha = st.latest_run_sha()
-        return st.get_run(sha) if sha else None
+        return st.latest_run()
 
 
 def analyse(cfg, changed_symbols: list[str], changed_files: list[str]) -> list[RepoImpact]:
