@@ -58,10 +58,17 @@ of these hold on the recorded commit:
 - no file imports it (static);
 - no test executed any line of it (runtime; needs a complete recorded run, otherwise nothing is listed);
 - no file changed together with it in the history window (co-change);
-- it has no unresolved dynamic call itself, and no file of the project calls `__import__`, `import_module`, `eval`
-  or `exec` (test files do not count), which could load it by a computed name. The facts record only the called
-  name, so a method such as `redis.eval` counts too. Those files are reported under `loaders`, and the files they
-  hold back under `held_back_by_loaders`, so a project with such a call shows why the list is empty.
+- it has no unresolved dynamic call itself, and no source file of the project has an unresolved link that could load a
+  file by a computed name: `__import__`, `import_module`, `eval`, `exec`, a `require` of a computed path, plugins,
+  reflection, or an unparsed file whose imports are unknown. Every kind blocks except `getattr-dynamic`, which is known
+  to reach only attributes, so a kind added by a new language adapter blocks by default. Test files do not count.
+  The facts record only the called name, so a method such as `redis.eval` counts too. Those files are reported under
+  `loaders`, and the files they hold back under `held_back_by_loaders`, so a project with such a call shows why the
+  list is empty.
+
+A file whose language no recorded test executed (a runner that produced no coverage report) has no runtime
+evidence either way and is listed under `held_back_no_runtime`, not as a candidate; this is a per-language check,
+not per project.
 
 The output also says how much evidence stands behind it: `tests_in_run` (a run of a few test files makes many false
 candidates) and `history_commits` (0 in a shallow clone: co-change evidence is then missing, and so are links

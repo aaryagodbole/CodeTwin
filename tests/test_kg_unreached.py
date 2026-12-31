@@ -20,7 +20,7 @@ def _graph(extra=None, run=True, history=()):
     return build(static, r if run else None, history, is_test=lambda p: p.startswith("tests/"))
 
 
-def test_only_a_file_without_any_link_is_a_candidate():
+def test_only_a_file_without_any_link_is_a_candidate() -> None:
     out = unreached(_graph())
     assert out["usable"]
     assert [c["file"] for c in out["candidates"]] == ["src/orphan.py"]
@@ -33,7 +33,7 @@ def test_only_a_file_without_any_link_is_a_candidate():
     assert all(e["file"] != "src/pkg/__init__.py" for e in unreached(_graph(used))["excluded"])
 
 
-def test_each_link_keeps_a_file_off_the_list():
+def test_each_link_keeps_a_file_off_the_list() -> None:
     # committed together with another file, or imported by one, keeps it off the list
     h = [["src/orphan.py", "src/used.py"]] * 2
     assert unreached(_graph(history=h))["candidates"] == []
@@ -41,7 +41,7 @@ def test_each_link_keeps_a_file_off_the_list():
     assert "src/orphan.py" not in [c["file"] for c in unreached(_graph(imp))["candidates"]]
 
 
-def test_a_dynamic_call_blocks_listing():
+def test_a_dynamic_call_blocks_listing() -> None:
     # getattr with a computed name inside the file itself
     own = {"src/orphan.py": FileFacts(symbols=[["old", "function", 1, 4]], dynamic=["getattr-dynamic"], dyn_lines=[2])}
     assert unreached(_graph(own))["candidates"] == []
@@ -58,7 +58,27 @@ def test_a_dynamic_call_blocks_listing():
     assert [c["file"] for c in unreached(_graph(attr))["candidates"]] == ["src/orphan.py"]   # attr.py has its own unresolved call
 
 
-def test_no_run_means_no_candidates():
+def test_every_unknown_kind_blocks_except_the_known_safe_one() -> None:
+    for kind in ("dynamic-import", "plugin", "unparsed", "unresolved-import"):
+        loader = {"src/plugins.py": FileFacts(deps=["src/used.py"], dynamic=[kind], dyn_lines=[3])}
+        out = unreached(_graph(loader))
+        assert out["candidates"] == [] and out["held_back_by_loaders"] == ["src/orphan.py"], kind
+
+
+def test_a_language_without_coverage_is_held_back() -> None:
+    # the only covered files are .py: a TypeScript file nothing links to has no runtime evidence either way
+    ts = {"src/a.ts": FileFacts(symbols=[["f", "function", 1, 2]])}
+    out = unreached(_graph(ts))
+    assert [c["file"] for c in out["candidates"]] == ["src/orphan.py"]
+    assert out["held_back_no_runtime"] == ["src/a.ts"]
+
+
+def test_test_classified_entry_points_are_excluded() -> None:
+    out = unreached(_graph({"tests/conftest.py": FileFacts()}))
+    assert "tests/conftest.py" in [e["file"] for e in out["excluded"]]
+
+
+def test_no_run_means_no_candidates() -> None:
     out = unreached(_graph(run=False))
     assert not out["usable"] and out["candidates"] == [] and "no complete recorded run" in out["reason"]
     bad = _graph()
@@ -66,13 +86,13 @@ def test_no_run_means_no_candidates():
     assert unreached(bad)["candidates"] == []
 
 
-def test_incomplete_run_is_not_evidence():
+def test_incomplete_run_is_not_evidence() -> None:
     static = {"src/a.py": FileFacts(symbols=[["f", "function", 1, 2]])}
     kg = build(static, Run("abc", covered={"tests/t.py": {}}, returncode="timeout"))
     assert not kg.has_run and not unreached(kg)["usable"]
 
 
-def test_cli_on_a_recorded_repository(toy_repo, capsys):
+def test_cli_on_a_recorded_repository(toy_repo, capsys) -> None:
     import json
     (toy_repo / "src" / "shop" / "legacy.py").write_text("def gone():\n    return 1\n")
     for cmd in (["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "legacy"]):
