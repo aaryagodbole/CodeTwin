@@ -308,6 +308,24 @@ class Store:
             run.import_lines.setdefault(files[fid], []).append(line)
         return run
 
+    def run_timing(self, sha: str) -> dict | None:
+        """What `codetwin push` needs of a recorded run, without coverage or import lines: per-test durations (timed
+        tests only, as `get_run().durations`), the wall time, and the number of test files `views.run_numbers` counts
+        (timed or traced)."""
+        row = self.con.execute("select t.id, t.wall from test_run t join revision r on r.id = t.revision_id "
+                               "where r.repository_id=1 and r.sha=?", (sha,)).fetchone()
+        if not row:
+            return None
+        durations: dict[str, float] = {}
+        files = 0
+        for path, dur, traced in self.con.execute(
+                "select e.path, tr.duration, tr.traced from test_result tr join code_entity e on e.id = tr.test_id "
+                "where tr.run_id=? order by tr.ordinal", (row[0],)):
+            if dur is not None:
+                durations[path] = dur
+            files += int(dur is not None or bool(traced))
+        return {"durations": durations, "wall": row[1], "test_files": files}
+
     def run_shas(self) -> list[str]:
         return [r[0] for r in self.con.execute("select r.sha from test_run t join revision r on r.id = t.revision_id "
                                                "where r.repository_id=1 order by t.recorded, t.id")]

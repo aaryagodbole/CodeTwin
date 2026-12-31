@@ -11,9 +11,10 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Self
 
 from ..push import PushError, build_report, check_server, fit, github_oidc_token, send_compatible
-from ._util import engine, print_json
+from ._util import print_json
 
 NAME, HELP, ORDER = "push", "upload the decision report to CodeTwin Cloud (opt-in; --dry-run shows what is sent)", 34
 
@@ -30,11 +31,29 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
                    help="exit 0 with a warning if the upload fails (CI: never fail a build because of the cloud)")
 
 
+class _store_only:  # noqa: N801  (used like `engine(args)`)
+    """The two things `build_report` reads, `root` and `store`, without building an Engine: no language detection,
+    parsers or model, so `push --dry-run` stays cheap on a large repository."""
+
+    def __init__(self, root: str) -> None:
+        from .. import config as cfgmod
+        from ..store.db import Store
+        cfg = cfgmod.load(root)
+        self.root = cfg.root
+        self.store = Store(cfg.db_path)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.store.close()
+
+
 def run(args: argparse.Namespace) -> int:
     try:
         raw = sys.stdin.read() if args.decision == "-" else Path(args.decision).read_text(encoding="utf-8")
         decision = json.loads(raw)
-        with engine(args) as eng:
+        with _store_only(args.root) as eng:
             body = fit(build_report(eng, decision, repository=args.repository))
         if args.dry_run:
             print_json(body)

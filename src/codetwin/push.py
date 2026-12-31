@@ -164,8 +164,8 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     # Scores and alpha come from the stored decision only when it is the decision of the JSON file; otherwise the
     # report has none rather than another decision's.
     detail = stored_decision(eng.store, decision)
-    run = eng.store.get_run(detail["base"]) if detail else None
-    durations = run.durations if run else {}
+    timing = eng.store.run_timing(detail["base"]) if detail else None    # no coverage lines: cheap on large repos
+    durations = timing["durations"] if timing else {}
     scores = eng.store.scores(detail["id"]) if detail else {}
     selected = set(decision["selected"])
     # Every selected test, plus the highest-scored others, so a large suite stays under the upload size limit.
@@ -193,7 +193,7 @@ def build_report(eng: Any, decision: dict, env: dict[str, str] | None = None,
     else:
         failing = eng.store.decision_failures(detail["id"])[:MAX_OUTCOME_FAILING] if missed and detail else []
         outcome = {"missed": bool(missed), "failing": failing}
-    numbers = views.run_numbers(run) if run else {"test_files": None, "suite_seconds": None}
+    numbers = views.run_numbers(timing) if timing else {"test_files": None, "suite_seconds": None}
     return {
         "schema": REPORT_SCHEMA,
         "engine": {"version": __version__, "output_schema": int(decision.get("schema") or OUTPUT_SCHEMA)},
