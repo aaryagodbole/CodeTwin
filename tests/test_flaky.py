@@ -283,6 +283,9 @@ def test_mcp_get_flaky_tests_normalises_test_filter(toy_repo: Path, tmp_path: Pa
         "tests\\test_price.py",
         str(toy_repo / "tests" / "test_price.py"),
         "tests/test_price.py::test_total[param]",
+        "tests/./test_price.py",
+        "tests//test_price.py",
+        "tests/../tests/test_price.py",
     ):
         assert get_flaky_tests(test=variant) == expected, f"failed for variant: {variant}"
 
@@ -292,10 +295,9 @@ def test_mcp_get_flaky_tests_normalises_test_filter(toy_repo: Path, tmp_path: Pa
     assert outside_res["flaky"] == []
     assert outside_res["summary"].startswith("0 flaky tests (no flaky test file matches ")
 
-    # Empty string returns empty list without crashing
-    empty_res = get_flaky_tests(test="")
-    assert empty_res["flaky"] == []
-    assert empty_res["summary"].startswith("0 flaky tests (no flaky test file matches ")
+    # An empty or blank test is no filter: every flaky test, not "0 flaky tests"
+    for blank in ("", "   ", None):
+        assert get_flaky_tests(test=blank) == expected, repr(blank)
 
 
 def test_normalise_helper(toy_repo: Path) -> None:
@@ -304,3 +306,4 @@ def test_normalise_helper(toy_repo: Path) -> None:
     assert _normalise("  ././tests\\test_price.py::test_a[1]  ", root) == "tests/test_price.py"
     assert _normalise(str(toy_repo / "tests" / "test_price.py"), root) == "tests/test_price.py"
     assert _normalise("   ", root) == ""
+    assert _normalise("tests/../tests//./test_price.py", root) == "tests/test_price.py"
