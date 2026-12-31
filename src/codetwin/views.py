@@ -43,9 +43,12 @@ def decision_detail(store: Any, decision_id: int) -> dict | None:
 
 
 def run_numbers(run: Any) -> dict:
-    """What the dashboard shows about a recorded run: how many test files it saw and its wall time."""
+    """What the dashboard shows about a recorded run: how many test files it saw and its wall time. `run` is a
+    `TestRun` or the lighter `Store.run_timing()` dict (`codetwin push`), which counts the same test files."""
     if not run:
         return {"test_files": 0, "suite_seconds": None}
+    if isinstance(run, dict):
+        return {"test_files": run["test_files"], "suite_seconds": _finite(run["wall"])}
     covered = getattr(run, "covered", None) or {}
     return {"test_files": len(set(run.durations) | set(covered)), "suite_seconds": _finite(run.wall)}
 
