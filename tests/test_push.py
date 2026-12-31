@@ -893,6 +893,7 @@ def test_push_does_not_build_an_engine(toy_repo, monkeypatch, capsys, tmp_path) 
     d = tmp_path / "d.json"
     d.write_text(capsys.readouterr().out)
     monkeypatch.setattr(engmod.Engine, "__init__", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Engine built")))
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)      # CI sets it: this test is about a local push
     assert main(["-C", str(toy_repo), "push", "--decision", str(d), "--dry-run", "--repository", "acme/shop"]) == 0
     body = _json.loads(capsys.readouterr().out)
     assert body["run"]["source"] == "cli" and body["decision"]["tests"]
