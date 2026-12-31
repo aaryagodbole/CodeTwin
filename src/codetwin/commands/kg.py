@@ -5,11 +5,11 @@ import argparse
 
 from ._util import engine, print_json
 
-NAME, HELP, ORDER = "kg", "knowledge graph of files, symbols and tests: stats, export (json/graphml), blast radius", 54
+NAME, HELP, ORDER = "kg", "knowledge graph of files, symbols and tests: stats, export (json/graphml), blast radius, unreached-code candidates", 54
 
 
 def add_arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("action", choices=["stats", "export", "blast"], help="what to do")
+    p.add_argument("action", choices=["stats", "export", "blast", "unreached"], help="what to do")
     p.add_argument("targets", nargs="*", help="blast: files or file:line (line numbers of the recorded commit)")
     p.add_argument("--sha", help="recorded commit (default: latest recorded run)")
     p.add_argument("--format", choices=["json", "graphml"], default="json", help="export format")
@@ -38,6 +38,9 @@ def run(args: argparse.Namespace) -> int:
         elif args.action == "export":
             path = write(kg, args.output or f"codetwin-graph.{args.format}", args.format)
             print(f"wrote {path} ({kg.stats()['nodes']} nodes, {kg.stats()['edges']} edges)")
+        elif args.action == "unreached":
+            from ..kg.unreached import unreached
+            print_json(unreached(kg))
         else:
             # a bare file (no line) means the whole file
             print_json(kg.blast_radius(_targets(args.targets), args.depth).to_dict())

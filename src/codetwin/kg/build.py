@@ -45,6 +45,7 @@ def build(static: dict[str, FileFacts], run: TestRun | None = None, history: Ite
             kg.add_edge(fid, uid, EdgeKind.UNRESOLVED, lines=",".join(map(str, facts.dyn_lines[:50])))
 
     if run:
+        kg.has_run = bool(run.covered) and not run.incomplete
         for test in sorted(tests):
             file_node(test)
         for test, files in sorted(run.covered.items()):

@@ -49,6 +49,26 @@ Unresolved links are nodes, not missing edges: a query that crosses one reports 
 (`codetwin review --llm`) puts it into the prompt, so the model sees real callers and tests instead of
 code that only looks similar (graph-based retrieval).
 
+## Unreached code (`codetwin kg unreached`)
+
+Candidates for code nothing reaches, from the same graph. The output says "candidates" because the graph can
+show that no link was found, not that none exists ("unknown is not dead"). A source file is listed only when all
+of these hold on the recorded commit:
+
+- no file imports it (static);
+- no test executed any line of it (runtime; needs a complete recorded run, otherwise nothing is listed);
+- no file changed together with it in the history window (co-change);
+- it has no unresolved dynamic call itself, and no file of the project calls `__import__`, `import_module`, `eval`
+  or `exec`, which could load it by a computed name. Those files are reported under `loaders`.
+
+Each candidate carries the list of links checked and the symbols the file holds. The graph has no symbol-level call
+edges, so a single unused function inside an imported file is not found; only whole files are. Entry points
+(`__init__.py`, `__main__.py`, `conftest.py`, `setup.py`, `manage.py`, `wsgi.py`, `asgi.py`) are listed under
+`excluded` with the reason. Entry points named in a config or packaging manifest, plugins found by name, feature
+flags and other repositories are invisible to the graph, which is why the list is for review and not for deletion.
+
+Not done yet: calibrating the list on history (how many past candidates were touched or used later).
+
 ## Why NetworkX on SQLite and not a graph database
 
 See [ADR 0001](adr/0001-knowledge-graph-storage.md). In short: the evidence already lives in a normalized

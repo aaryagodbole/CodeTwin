@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin kg unreached`: source files that no import, test run, co-change or dynamic call reaches, each with the links checked. A candidate list to review, never a verdict: unknown is not dead (#127).
 - Dashboard overview: decisions that edited only tests are listed under the change columns, which draw only changes with a score and an outcome (#134).
 - Dashboard decision page: card *How far to trust a green run* with the signals of report section `trust`; `GET /api/decisions/{id}` returns the report sections as `sections`, as the cloud API does (#123).
 - `codetwin review --new-tests [FILE]` (Action input `new-tests`, a file made in a separate job) and `codetwin explain --new-tests`: which new or edited tests pass on the base commit too, in the review comment, the review JSON and `explain` (#124). The Python, Go and TypeScript samples check it in CI.
