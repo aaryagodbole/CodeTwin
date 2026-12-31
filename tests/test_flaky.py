@@ -8,6 +8,7 @@ from typing import Any
 from codetwin.cli import main
 from codetwin.commands.flaky import group
 from codetwin.engine import Engine
+from codetwin.mcp_tools.get_flaky_tests import _normalise
 from codetwin.mcp_tools.get_flaky_tests import register as register_mcp_flaky
 
 
@@ -162,7 +163,10 @@ def test_mcp_get_flaky_tests_empty_repo(toy_repo: Path) -> None:
     assert get_flaky_tests() == {"flaky": [], "summary": "0 flaky tests"}
     assert get_flaky_tests(test="tests/other.py") == {
         "flaky": [],
-        "summary": "0 flaky tests (tests/other.py is not flaky or has no recorded outcomes)",
+        "summary": (
+            "0 flaky tests (no flaky test file matches tests/other.py: "
+            "it is not flaky or has no recorded outcomes; matching is by test file, a ::case suffix is ignored)"
+        ),
     }
 
 
@@ -201,7 +205,10 @@ def test_mcp_get_flaky_tests_matches_cli_and_filters(toy_repo: Path, capsys: Any
     # Unmatched test returns empty list with clear summary
     assert get_flaky_tests(test="tests/other.py") == {
         "flaky": [],
-        "summary": "0 flaky tests (tests/other.py is not flaky or has no recorded outcomes)",
+        "summary": (
+            "0 flaky tests (no flaky test file matches tests/other.py: "
+            "it is not flaky or has no recorded outcomes; matching is by test file, a ::case suffix is ignored)"
+        ),
     }
 
     # Rows are identical to `codetwin flaky --json`
@@ -239,3 +246,61 @@ def test_mcp_get_flaky_tests_ignores_working_tree_and_plural_summary(toy_repo: P
     res = get_flaky_tests()
     assert len(res["flaky"]) == 2
     assert res["summary"] == "2 flaky tests"
+
+
+def test_mcp_get_flaky_tests_normalises_test_filter(toy_repo: Path, tmp_path: Path) -> None:
+    """get_flaky_tests normalises node ids, ./, backslashes, and repo-relative or absolute paths."""
+    main(["-C", str(toy_repo), "init"])
+    with Engine(toy_repo) as eng:
+        eng.store.add_outcomes("abc1234567890", {"tests/test_price.py": []}, "ci")
+        eng.store.add_outcomes(
+            "abc1234567890",
+            {"tests/test_price.py": ["tests/test_price.py::test_total"]},
+            "ci",
+        )
+
+    fake = _FakeMCP()
+    register_mcp_flaky(fake, str(toy_repo))
+    get_flaky_tests = fake.tools["get_flaky_tests"]
+
+    expected = {
+        "flaky": [
+            {
+                "test": "tests/test_price.py",
+                "passes": 1,
+                "failures": 1,
+                "commits": 1,
+                "last_sha": "abc1234567890",
+            }
+        ],
+        "summary": "1 flaky test",
+    }
+
+    for variant in (
+        "tests/test_price.py::test_total",
+        "./tests/test_price.py",
+        ".\\tests\\test_price.py",
+        "tests\\test_price.py",
+        str(toy_repo / "tests" / "test_price.py"),
+        "tests/test_price.py::test_total[param]",
+    ):
+        assert get_flaky_tests(test=variant) == expected, f"failed for variant: {variant}"
+
+    # Absolute path outside the repository returns empty list without crashing
+    outside = str(tmp_path / "elsewhere" / "tests" / "test_price.py")
+    outside_res = get_flaky_tests(test=outside)
+    assert outside_res["flaky"] == []
+    assert outside_res["summary"].startswith("0 flaky tests (no flaky test file matches ")
+
+    # Empty string returns empty list without crashing
+    empty_res = get_flaky_tests(test="")
+    assert empty_res["flaky"] == []
+    assert empty_res["summary"].startswith("0 flaky tests (no flaky test file matches ")
+
+
+def test_normalise_helper(toy_repo: Path) -> None:
+    """Direct unit tests for _normalise helper."""
+    root = str(toy_repo)
+    assert _normalise("  ././tests\\test_price.py::test_a[1]  ", root) == "tests/test_price.py"
+    assert _normalise(str(toy_repo / "tests" / "test_price.py"), root) == "tests/test_price.py"
+    assert _normalise("   ", root) == ""
