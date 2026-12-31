@@ -246,6 +246,9 @@ class Engine:
             return {"affected": sorted(last["selected"]), "missed": [], "alpha_t": lab.alpha_t,
                     "calibration_size": lab.calibration_size,
                     "note": "a change that edits only tests: outcome stored, calibration unchanged"}
+        stale = self.stale_decision(last, ch)
+        if stale:
+            raise RuntimeError(f"cannot learn: {stale}; its decision stays without an outcome")
         blind = [f"{f} ({why})" for f, why in sorted(ch.without_runtime_evidence.items())]
         if blind:
             raise RuntimeError(f"cannot learn from this change: no runtime evidence for {', '.join(blind[:5])}, so which "
@@ -270,6 +273,23 @@ class Engine:
                            failing=failing)
         return {"affected": sorted(affected), "missed": sorted(affected - selected), "alpha_t": lab.alpha_t,
                 "calibration_size": lab.calibration_size}
+
+    def stale_decision(self, last: dict, ch: ChangeContext | None = None) -> str | None:
+        """Why the stored decision `last` cannot be used for the working tree, or None.
+
+        `select` on a clean tree stores nothing (#109), so the newest stored decision then belongs to an earlier
+        change: refused when the decision changed source files (report section `changed_files`) and the tree now
+        has no source change against its base. A tree that differs in other ways is not refused: `learn` runs
+        nightly or after merge, when other commits sit on top of the selected change. Decisions stored without
+        `changed_files` cannot be checked and pass."""
+        saved = ((self.store.decision(last["id"]) or {}).get("extras") or {}).get("changed_files")
+        if not isinstance(saved, dict) or not isinstance(saved.get("files"), dict) or not saved["files"]:
+            return None
+        ch = ch or self.change(last["base"], require_run=False)
+        if any(self.is_source(f) for f in ch.diff):
+            return None
+        return (f"the working tree has no source change against {last['base'][:10]}; the last stored decision "
+                f"({last['id']}) was made for an earlier change. Run `codetwin select` for the current change")
 
     def _tests_moved(self, last: dict, ch: ChangeContext) -> bool:
         """Did the changed test files differ from what the decision `last` saw (a test added, edited again, reverted

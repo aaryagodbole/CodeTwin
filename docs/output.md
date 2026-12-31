@@ -14,7 +14,7 @@
   "extras": {
     "changed_files": {"files": {"src/shop/price.py": 1}, "summary": "1 source files, 1 changed lines"}
   },
-  "decision_id": 42                 // id of the stored decision; null when nothing was stored (a clean tree)
+  "decision_id": 42                 // id of the stored decision; null when nothing was stored (a clean tree; `run` and `learn` then refuse the older stored decision)
 }
 ```
 
