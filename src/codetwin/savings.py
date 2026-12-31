@@ -23,6 +23,7 @@ def savings(store: Any, limit: int | None = None) -> dict:
     seconds_full = 0.0
     seconds_saved = 0.0
     skipped = 0
+    times: list[float] = []      # decisions whose saved time is counted: the window the money covers
     abstentions = 0
     labelled = 0
     missed = 0
@@ -41,12 +42,13 @@ def savings(store: Any, limit: int | None = None) -> dict:
             skipped += 1
             continue
 
+        if isinstance(d.get("recorded"), (int, float)):
+            times.append(d["recorded"])
         full = sum(run_durations.values())
         selected = sum(run_durations.get(t, 0.0) for t in set(d.get("selected") or []))
         seconds_full += full
         seconds_saved += full - selected
 
-    times = [d["recorded"] for d in rows if isinstance(d.get("recorded"), (int, float))]
     percent_saved = round(100.0 * seconds_saved / seconds_full, 1) if seconds_full > 0 else 0.0
     return {
         "decisions": len(rows),

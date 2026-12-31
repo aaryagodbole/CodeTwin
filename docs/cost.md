@@ -17,8 +17,9 @@ The web API returns it from `GET /api/savings?cost=true`, and the dashboard over
 - **Saved time** per decision: the full recorded suite time minus the recorded time of the selected tests (the same
   numbers as `codetwin savings`). Decisions whose recorded run is missing are left out and counted.
 - **Money**: saved minutes times the price per minute.
-- **Per week and per month**: the total divided by the days between the first and last stored decision, times 7 and
-  30. A window shorter than one day is not scaled (the fields are `null`).
+- **Per week and per month**: n decisions span n - 1 intervals, so the per-day rate is (n - 1) / n of the total
+  divided by the days between the first and last counted decision, times 7 and 30. Decisions without their recorded
+  run count neither in the money nor in the window. A window shorter than one day is not scaled (`null`).
 - **Miss rate**: `missed` of `labelled` decisions, returned with the money.
 
 Assumptions are returned with every estimate (`cost.assumptions`), including one CI job per decision: with a

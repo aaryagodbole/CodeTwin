@@ -211,10 +211,11 @@ def _data(saved_seconds: float, first: float, last: float, decisions: int = 3) -
 
 def test_cost_matches_a_hand_calculation() -> None:
     from codetwin.cost import estimate
-    # 600 s saved = 10 min, linux at 0.006 USD/min = 0.06 USD, over 2 days: 0.03 per day
+    # 3 decisions, one a day, 600 s saved in all = 10 min; linux at 0.006 USD/min = 0.06 USD, 0.02 per decision:
+    # 2 intervals over 2 days hold 0.04, so 0.02 per day = 0.14 per week, 0.60 per month
     c = estimate(_data(600.0, 0.0, 2 * 86400.0), {})
     assert c["saved_total"] == 0.06 and c["price_per_minute"] == 0.006 and c["runner"] == "linux"
-    assert c["saved_per_week"] == 0.21 and c["saved_per_month"] == 0.9 and c["days_observed"] == 2.0
+    assert c["saved_per_week"] == 0.14 and c["saved_per_month"] == 0.6 and c["days_observed"] == 2.0
     assert (c["missed"], c["labelled"]) == (1, 4)                         # never shown without the miss rate
     assert any("linux runner at 0.006" in a for a in c["assumptions"])
     # 6000 s = 100 min on macOS at 0.062 = 6.20 USD; own price overrides any runner rate
@@ -232,8 +233,14 @@ def test_cost_is_not_scaled_from_a_short_window_and_rejects_bad_config() -> None
     assert estimate(_data(600.0, 5.0, 5.0, decisions=1), {})["saved_per_month"] is None
     with pytest.raises(ValueError, match="has no rate"):
         estimate(_data(1.0, 0.0, 1.0), {"runner": "mainframe"})
-    with pytest.raises(ValueError, match="finite number"):
-        estimate(_data(1.0, 0.0, 1.0), {"price_per_minute": -1})
+    for bad in ({"price_per_minute": -1}, {"price_per_minute": True}, {"price_per_minute": [1]},
+                {"price_per_minute": "0.01"}, {"runner": "gpu", "rates": {"gpu": False}}):
+        with pytest.raises(ValueError, match="finite number"):
+            estimate(_data(1.0, 0.0, 1.0), bad)
+    with pytest.raises(ValueError, match="must be a table"):
+        estimate(_data(1.0, 0.0, 1.0), {"rates": ["gpu"]})
+    # decisions without their run count neither in the money nor in the window
+    assert estimate({**_data(600.0, 0.0, 2 * 86400.0, decisions=4), "skipped": 1}, {})["saved_per_month"] == 0.6
 
 
 def test_cost_cli_and_api(toy_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

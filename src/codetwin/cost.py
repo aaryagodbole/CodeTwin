@@ -27,21 +27,29 @@ def rate(section: dict | list) -> tuple[str, float, str]:
         rates = { gpu = 0.07 }        # optional: own runner types or rates
     """
     sec = section if isinstance(section, dict) else {}
-    rates = {**GITHUB_RATES, **{str(k): float(v) for k, v in (sec.get("rates") or {}).items()}}
+    own = sec.get("rates") or {}
+    if not isinstance(own, dict):
+        raise ValueError("[cost] rates must be a table of runner = price per minute")
+    rates = {**GITHUB_RATES, **{str(k): _price(v, f"rates.{k}") for k, v in own.items()}}
     runner = str(sec.get("runner", DEFAULT_RUNNER))
     if sec.get("price_per_minute") is not None:
-        price = float(sec["price_per_minute"])
+        price = _price(sec["price_per_minute"], "price_per_minute")
         source = "price_per_minute in .codetwin.toml"
     elif runner in rates:
         price = rates[runner]
         source = (f"GitHub-hosted {runner} runner rate as of {RATES_AS_OF}" if runner in GITHUB_RATES
-                  and runner not in (sec.get("rates") or {}) else "rates in .codetwin.toml")
+                  and runner not in own else "rates in .codetwin.toml")
     else:
         raise ValueError(f"[cost] runner {runner!r} has no rate; known: {', '.join(sorted(rates))}, or set "
                          "price_per_minute")
-    if not math.isfinite(price) or price < 0:
-        raise ValueError(f"[cost] price per minute must be a finite number >= 0, got {price}")
     return runner, price, source
+
+
+def _price(v: object, name: str) -> float:
+    # bool is an int in Python: `price_per_minute = true` must not become 1 USD per minute
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        raise ValueError(f"[cost] {name} must be a finite number >= 0, got {v!r}")
+    return float(v)
 
 
 def estimate(data: dict, section: dict | list) -> dict[str, Any]:
@@ -49,10 +57,12 @@ def estimate(data: dict, section: dict | list) -> dict[str, Any]:
     runner, price, source = rate(section)
     saved_min = data["seconds_saved"] / 60.0
     span = (data.get("last_recorded") or 0) - (data.get("first_recorded") or 0)
-    days = span / DAY if data.get("decisions", 0) > 1 else 0.0
+    counted = data.get("decisions", 0) - data.get("skipped", 0)
+    days = span / DAY if counted > 1 else 0.0
     total = saved_min * price
     scaled = days >= MIN_DAYS
-    per_day = total / days if scaled else None
+    # n decisions span n-1 intervals: the rate is (n-1)/n of the total per observed day
+    per_day = total * (counted - 1) / counted / days if scaled else None
     assumptions = [
         f"{runner} runner at {price:g} USD per minute ({source})",
         "one CI job per decision; a matrix of N jobs saves about N times as much",
