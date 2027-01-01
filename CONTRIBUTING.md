@@ -1,5 +1,11 @@
 # Contributing
 
+> **CodeTwin is currently a team project under active research.** Issues and pull requests are worked on by
+> the project team only, and pull requests from outside the team are not accepted at this time. Bug reports
+> and questions are welcome as issues. If this changes, this note will be updated.
+>
+> The rest of this file describes the team's workflow.
+
 * Branches: `main` is stable, `dev` is the integration branch. Work on `feature/<short-name>` branches
   created from `dev` and open a pull request into `dev`.
 * Reviews: every pull request needs an approving review from a code owner (`.github/CODEOWNERS`), who also
@@ -24,3 +30,7 @@
   CLI or `codetwin.engine.Engine`; analysis code lives only in `src/codetwin`.
 * Never claim a number in the README, synopsis or paper that does not come from a script output.
 * Commit messages: imperative mood, one topic per commit (e.g. "Add function-level CodeLens").
+* License: CodeTwin is all rights reserved (see [LICENSE](LICENSE)). The whole team decided this together, and
+  any future change of license (for example to MIT, or opening the project to outside contributions) is decided
+  jointly by all team members. By contributing, team members agree that their contributions are covered by
+  [LICENSE](LICENSE) and by any such joint decision.

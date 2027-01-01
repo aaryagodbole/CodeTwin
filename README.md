@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml/badge.svg)](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-red)
 
 **Evidence-aware, risk-calibrated change verification.**
 CodeTwin AI tells you which tests a code change needs, what its analysis cannot see, and how much risk is
@@ -546,4 +546,4 @@ Full plan: [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved; see [LICENSE](LICENSE). You may install and run the official, unmodified builds (the Python package, the GitHub Action and the VS Code extension) on your own projects, including at work. Copying, modifying, redistributing or reselling the code needs written permission from the CodeTwin team. Releases v0.1.0 and v0.2.0 remain under the MIT License.
