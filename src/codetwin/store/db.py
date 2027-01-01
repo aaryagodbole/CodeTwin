@@ -692,6 +692,26 @@ class Store:
             "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
             "where r.repository_id=1 and r.sha=? and x.duration is not null", (sha,))}
 
+    def durations_many(self, shas: Iterable[str], chunk: int = 500) -> dict[str, dict[str, float]]:
+        """`durations(sha)` for many revisions in a few queries (one per `chunk` revisions), keyed by sha. Only
+        revisions with a recorded run are keys, so a missing key means no run (an empty dict: a run, nothing timed)."""
+        wanted = sorted(set(shas))
+        out: dict[str, dict[str, float]] = {}
+        for i in range(0, len(wanted), chunk):
+            part = wanted[i:i + chunk]
+            marks = ",".join("?" * len(part))
+            # Constant SQL with one bound `?` per sha; only the placeholder count varies.
+            runs = ("select r.sha from test_run t join revision r on r.id = t.revision_id "  # noqa: S608
+                    f"where r.repository_id=1 and r.sha in ({marks})")
+            times = ("select r.sha, e.path, x.duration from test_result x join test_run t on t.id = x.run_id "  # noqa: S608
+                     "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
+                     f"where r.repository_id=1 and r.sha in ({marks}) and x.duration is not null")
+            for (sha,) in self.con.execute(runs, part):
+                out[sha] = {}
+            for sha, path, dur in self.con.execute(times, part):
+                out[sha][path] = dur
+        return out
+
     def counts(self) -> dict[str, int]:
         # A change that edits only tests teaches calibration nothing, so it is not counted as labelled.
         return {"decisions": self.con.execute("select count(*) from decision").fetchone()[0],

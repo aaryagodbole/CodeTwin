@@ -179,7 +179,9 @@ export default function Overview() {
 
       {/* A bad [cost] table answers 400: say why instead of dropping the card. The query is off in cloud mode. */}
       {money.error && (
-        <Card title="Estimated CI money saved"><ErrorBox error={money.error} /></Card>
+        <Card title="Estimated CI money saved"><ErrorBox error={money.error} title={<>
+          <strong>Could not estimate the cost.</strong> Check the <code>[cost]</code> table in <code>.codetwin.toml</code> (docs/cost.md).
+        </>} /></Card>
       )}
 
       {!money.error && money.data?.cost && money.data.decisions > 0 && (() => {

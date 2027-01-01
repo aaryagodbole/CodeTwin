@@ -17,8 +17,10 @@ def savings(store: Any, limit: int | None = None) -> dict:
     else:
         with store._tx(immediate=False):
             rows = store.decisions(limit)
+            # One query per 500 bases, not two per base: the overview asks for this on every load.
+            found = store.durations_many(d["base"] for d in rows)
             for base in {d["base"] for d in rows}:
-                durations_by_sha[base] = store.durations(base) if store.run_returncode(base) is not None else None
+                durations_by_sha[base] = found.get(base)
 
     seconds_full = 0.0
     seconds_saved = 0.0
