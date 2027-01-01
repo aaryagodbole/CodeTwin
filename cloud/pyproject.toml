@@ -3,7 +3,7 @@ name = "codetwin-cloud"
 version = "0.2.0"
 description = "CodeTwin Cloud: receives decision reports (never code) and serves them to the dashboard"
 requires-python = ">=3.12"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 # Major versions are capped: a rebuild (Vercel or `docker compose up --build`) never pulls in a breaking release.
 dependencies = [
     "fastapi>=0.115,<1",
