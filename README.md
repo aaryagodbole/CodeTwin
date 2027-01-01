@@ -92,6 +92,7 @@ Run these inside the project you want to analyse:
 ```bash
 codetwin init          # detects the language and test runner, writes .codetwin.toml; check it
 codetwin record        # runs the suite once with per-test coverage on a clean checkout
+codetwin doctor        # checks git, config, recorded evidence, freshness and optional extras
 # ... edit some code ...
 codetwin select        # which tests to run, the estimated residual risk, PROCEED or ABSTAIN
 ```
@@ -110,6 +111,7 @@ selected 2 test files:
 
 | Command | What it does |
 |---|---|
+| `codetwin doctor [--json]` | check git, config, recorded evidence, freshness and optional extras, and say what to fix |
 | `codetwin init [--language go]` | create `.codetwin.toml` (language, source and test folders, test runner, target α) |
 | `codetwin record` | run the full suite with per-test coverage and store it as evidence for the current commit |
 | `codetwin select [--alpha 0.05] [--json]` | select tests for the changes since the recorded commit; calibrated mode |
