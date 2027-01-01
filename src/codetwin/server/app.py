@@ -280,7 +280,7 @@ def create_app(root: str | Path = ".", static_dir: str | Path | None = None,
         if cost:
             from ..cost import estimate
             try:
-                data["cost"] = estimate(data, eng.cfg.section("cost"))
+                data["cost"] = estimate(data, eng.cfg.raw.get("cost", {}))
             except ValueError as e:
                 raise HTTPException(400, str(e)) from None
         return data

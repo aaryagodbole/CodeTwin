@@ -177,7 +177,12 @@ export default function Overview() {
         </Card>
       )}
 
-      {money.data?.cost && money.data.decisions > 0 && (() => {
+      {/* A bad [cost] table answers 400: say why instead of dropping the card. The query is off in cloud mode. */}
+      {money.error && (
+        <Card title="Estimated CI money saved"><ErrorBox error={money.error} /></Card>
+      )}
+
+      {!money.error && money.data?.cost && money.data.decisions > 0 && (() => {
         const c = money.data.cost;
         const usd = (x: number) => `${x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c.currency}`;
         return (

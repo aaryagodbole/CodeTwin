@@ -21,7 +21,7 @@ def run(args: argparse.Namespace) -> int:
         if args.cost:
             from ..cost import estimate
             try:
-                data["cost"] = estimate(data, eng.cfg.section("cost"))
+                data["cost"] = estimate(data, eng.cfg.raw.get("cost", {}))
             except ValueError as e:
                 raise SystemExit(f"codetwin savings: {e}") from None
 

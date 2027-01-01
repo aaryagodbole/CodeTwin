@@ -238,8 +238,9 @@ def test_cost_is_not_scaled_from_a_short_window_and_rejects_bad_config() -> None
                 {"price_per_minute": "0.01"}, {"runner": "gpu", "rates": {"gpu": False}}):
         with pytest.raises(ValueError, match="finite number"):
             estimate(_data(1.0, 0.0, 1.0), bad)
-    with pytest.raises(ValueError, match="must be a table"):
-        estimate(_data(1.0, 0.0, 1.0), {"rates": ["gpu"]})
+    for bad in ({"rates": ["gpu"]}, {"rates": []}, {"rates": False}, [{"runner": "macos"}], [], "macos"):
+        with pytest.raises(ValueError, match="must be a table"):
+            estimate(_data(1.0, 0.0, 1.0), bad)
     # decisions without their run count neither in the money nor in the window
     assert estimate({**_data(600.0, 0.0, 2 * 86400.0, decisions=4), "skipped": 1}, {})["saved_per_month"] == 0.6
 
@@ -261,6 +262,7 @@ def test_cost_cli_and_api(toy_repo: Path, capsys: pytest.CaptureFixture[str]) ->
     cfg.write_text(cfg.read_text() + '\n[cost]\nrunner = "mainframe"\n')
     with pytest.raises(SystemExit, match="has no rate"):
         main(["-C", str(toy_repo), "savings", "--cost"])
+    pytest.importorskip("fastapi")
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
 

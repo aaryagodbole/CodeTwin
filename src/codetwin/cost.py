@@ -18,7 +18,7 @@ DAY = 86400.0
 MIN_DAYS = 1.0          # a window shorter than this is not scaled to a week or month
 
 
-def rate(section: dict | list) -> tuple[str, float, str]:
+def rate(section: object) -> tuple[str, float, str]:
     """(runner, USD per minute, where the rate came from) from the [cost] table of .codetwin.toml:
 
         [cost]
@@ -26,8 +26,11 @@ def rate(section: dict | list) -> tuple[str, float, str]:
         price_per_minute = 0.008      # optional: overrides the runner's rate
         rates = { gpu = 0.07 }        # optional: own runner types or rates
     """
-    sec = section if isinstance(section, dict) else {}
-    own = sec.get("rates") or {}
+    # only an absent value takes a default: `[[cost]]` or `rates = false` must fail, not price the Linux rate
+    if not isinstance(section, dict):
+        raise ValueError("[cost] must be a table")
+    sec = section
+    own = sec.get("rates", {})
     if not isinstance(own, dict):
         raise ValueError("[cost] rates must be a table of runner = price per minute")
     rates = {**GITHUB_RATES, **{str(k): _price(v, f"rates.{k}") for k, v in own.items()}}
@@ -52,7 +55,7 @@ def _price(v: object, name: str) -> float:
     return float(v)
 
 
-def estimate(data: dict, section: dict | list) -> dict[str, Any]:
+def estimate(data: dict, section: object) -> dict[str, Any]:
     """Money saved for the output of `savings.savings()` (which must carry `first_recorded`/`last_recorded`)."""
     runner, price, source = rate(section)
     saved_min = data["seconds_saved"] / 60.0
