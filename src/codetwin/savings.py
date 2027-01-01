@@ -17,12 +17,15 @@ def savings(store: Any, limit: int | None = None) -> dict:
     else:
         with store._tx(immediate=False):
             rows = store.decisions(limit)
+            # One query per 500 bases, not two per base: the overview asks for this on every load.
+            found = store.durations_many(d["base"] for d in rows)
             for base in {d["base"] for d in rows}:
-                durations_by_sha[base] = store.durations(base) if store.run_returncode(base) is not None else None
+                durations_by_sha[base] = found.get(base)
 
     seconds_full = 0.0
     seconds_saved = 0.0
     skipped = 0
+    times: list[float] = []      # decisions whose saved time is counted: the window the money covers
     abstentions = 0
     labelled = 0
     missed = 0
@@ -41,6 +44,8 @@ def savings(store: Any, limit: int | None = None) -> dict:
             skipped += 1
             continue
 
+        if isinstance(d.get("recorded"), (int, float)):
+            times.append(d["recorded"])
         full = sum(run_durations.values())
         selected = sum(run_durations.get(t, 0.0) for t in set(d.get("selected") or []))
         seconds_full += full
@@ -56,4 +61,6 @@ def savings(store: Any, limit: int | None = None) -> dict:
         "labelled": labelled,
         "missed": missed,
         "skipped": skipped,
+        "first_recorded": min(times) if times else None,
+        "last_recorded": max(times) if times else None,
     }

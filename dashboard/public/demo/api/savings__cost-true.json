@@ -1,0 +1,30 @@
+{
+ "abstentions": 5,
+ "cost": {
+  "assumptions": [
+   "linux runner at 0.006 USD per minute (GitHub-hosted linux runner rate as of 2026-01-01)",
+   "one CI job per decision; a matrix of N jobs saves about N times as much",
+   "saved time = full recorded suite time minus the selected tests' recorded time, per decision",
+   "decisions span less than 1 day: not scaled to a week or month"
+  ],
+  "currency": "USD",
+  "days_observed": 0.0,
+  "labelled": 10,
+  "missed": 1,
+  "price_per_minute": 0.006,
+  "runner": "linux",
+  "saved_per_month": null,
+  "saved_per_week": null,
+  "saved_total": 0.03,
+  "source": "GitHub-hosted linux runner rate as of 2026-01-01"
+ },
+ "decisions": 10,
+ "first_recorded": 1767225600.0,
+ "labelled": 10,
+ "last_recorded": 1767226140.0,
+ "missed": 1,
+ "percent_saved": 25.0,
+ "seconds_full": 1200.0,
+ "seconds_saved": 300.0,
+ "skipped": 0
+}
