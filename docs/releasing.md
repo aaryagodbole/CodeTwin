@@ -20,7 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/). `0.x` releases are p
 | GitHub Releases | `codetwin_ai-X.Y.Z-py3-none-any.whl` (dashboard bundled), sdist, `codetwin-X.Y.Z.vsix`, notes from the changelog | nothing |
 | VS Code Marketplace | the extension (pre-release while 0.x) | secret `VSCE_PAT`; `publisher` in `extensions/vscode/package.json` = your publisher ID |
 | Open VSX (Cursor, Windsurf, VSCodium) | the extension | secret `OVSX_PAT`; namespace = publisher ID |
-| PyPI | the Python package | variable `PUBLISH_PYPI=true`, environment `pypi`, PyPI trusted publisher for `release.yml` |
+| PyPI | the Python package | variable `PUBLISH_PYPI=true`, environment `pypi`, PyPI trusted publisher for `release.yml` registered for the project name `codetwin-ai` (not `codetwin`, which belongs to another project) |
 
 ## One-time setup of the stores
 

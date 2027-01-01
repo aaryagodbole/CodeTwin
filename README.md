@@ -70,7 +70,7 @@ in the study above; how well another language works depends on its test runner a
 [docs/languages.md](docs/languages.md).
 
 The package is named `codetwin-ai` (`codetwin` on PyPI is an unrelated project); the import name and the command
-are `codetwin`.
+are `codetwin`. If you installed an earlier wheel named `codetwin`, run `pip uninstall codetwin` first.
 
 From a release (recommended): download the wheel and the `.vsix` from the
 [Releases](../../releases) page, then
