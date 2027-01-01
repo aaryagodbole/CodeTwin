@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin doctor [--json]` command (`src/codetwin/commands/doctor.py`): checks git, `.codetwin.toml`, language/tests folder, recorded evidence, freshness, and optional server/MCP extras, reporting `ok`/`warn`/`fail` and suggested fixes (#51).
 - `codetwin savings --cost`, `GET /api/savings?cost=true` and the overview card *Estimated CI money saved*: saved test minutes priced per runner type (GitHub-hosted rates by default, `[cost]` in `.codetwin.toml`), per week and month, with the assumptions and always next to the observed miss rate (`docs/cost.md`, #158).
 - `codetwin kg unreached`: source files that no import, test run, co-change or dynamic call reaches, each with the links checked. A candidate list to review, never a verdict: unknown is not dead (#127).
 - MCP tool `get_flaky_tests(test=None)` (`src/codetwin/mcp_tools/get_flaky_tests.py`): returns tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count, so agents can avoid fixing code on flaky failures; `test` accepts a file path or a `file::case` node id.
