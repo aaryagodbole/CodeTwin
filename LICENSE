@@ -8,18 +8,27 @@ or other right is granted to anyone except as set out below.
 1. Viewing. You may view the Software on GitHub as the GitHub Terms of Service
    allow. Viewing grants no right to copy, use or build on the Software.
 
-2. Academic review. Reviewers and editors of a publication that describes
+2. Using official builds. You may install and run, without modification, the
+   builds that the CodeTwin team publishes (the codetwin Python package, the
+   GitHub Action in this repository, and the CodeTwin VS Code extension) on
+   your own projects, including for work. This permits use only. It does not
+   permit copying, modifying, redistributing, reselling or offering the
+   Software, or anything derived from it, as a product or hosted service.
+
+3. Academic review. Reviewers and editors of a publication that describes
    CodeTwin may download and run the Software only to evaluate that
    publication, and must delete their copies when the review ends.
 
-3. Everything else is prohibited without prior written permission from the
+4. Everything else is prohibited without prior written permission from the
    CodeTwin team. This includes copying, modifying, merging, publishing,
    distributing, sublicensing, selling, hosting as a service, using in a
    product, and creating derivative works, in whole or in part.
 
-Earlier versions of the Software that were published under the MIT License
-remain available under that license for those versions only. This notice
-applies to every version from the date of this change onward.
+Earlier versions: the tagged releases v0.1.0 and v0.2.0, and the repository
+history up to and including commit 19b4bd479c1d, were published under the MIT
+License and remain available under it. Every later commit, and every build
+made from a later commit, is covered by this notice, whatever version number
+it carries.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

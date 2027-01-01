@@ -546,4 +546,4 @@ Full plan: [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 
-All rights reserved. The code is public to view, but copying, using, modifying or distributing it needs written permission from the CodeTwin team; see [LICENSE](LICENSE). Versions published before this change remain under the MIT License.
+All rights reserved; see [LICENSE](LICENSE). You may install and run the official, unmodified builds (the Python package, the GitHub Action and the VS Code extension) on your own projects, including at work. Copying, modifying, redistributing or reselling the code needs written permission from the CodeTwin team. Releases v0.1.0 and v0.2.0 remain under the MIT License.
