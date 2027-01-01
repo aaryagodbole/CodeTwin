@@ -44,6 +44,7 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- License changed from MIT to all rights reserved: the code stays public to view, but copying, use, modification and distribution need written permission. Versions published earlier remain under MIT.
 - `codetwin push` opens only the store (no language detection, parsers or model) and reads test durations with `Store.run_timing()` instead of loading every coverage line of the base run, so `push --dry-run` stays cheap on large repositories (#78).
 - Cleanups from the #104 review: cross-repo analysis reads the dependent's newest run through `Store.latest_run()`; `review` builds one change for selection and review (`Engine.select(change=)`); one `require_unlabelled` guard and message for "decision already has an outcome" (#111).
 - CI pins the Rust toolchain together with cargo-llvm-cov, and `dtolnay/rust-toolchain` to its `v1` tag so Dependabot can update it (#108).

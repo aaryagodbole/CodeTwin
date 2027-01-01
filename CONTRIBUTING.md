@@ -24,3 +24,7 @@
   CLI or `codetwin.engine.Engine`; analysis code lives only in `src/codetwin`.
 * Never claim a number in the README, synopsis or paper that does not come from a script output.
 * Commit messages: imperative mood, one topic per commit (e.g. "Add function-level CodeLens").
+* License: CodeTwin is all rights reserved (see [LICENSE](LICENSE)). The whole team decided this together, and
+  any future change of license (for example to MIT, or opening the project to outside contributions) is decided
+  jointly by all team members. By contributing, team members agree that their contributions are covered by
+  [LICENSE](LICENSE) and by any such joint decision.

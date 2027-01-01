@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml/badge.svg)](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-red)
 
 **Evidence-aware, risk-calibrated change verification.**
 CodeTwin AI tells you which tests a code change needs, what its analysis cannot see, and how much risk is
@@ -546,4 +546,4 @@ Full plan: [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved. The code is public to view, but copying, using, modifying or distributing it needs written permission from the CodeTwin team; see [LICENSE](LICENSE). Versions published before this change remain under the MIT License.
