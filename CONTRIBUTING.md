@@ -1,5 +1,11 @@
 # Contributing
 
+> **CodeTwin is currently a team project under active research.** Issues and pull requests are worked on by
+> the project team only, and pull requests from outside the team are not accepted at this time. Bug reports
+> and questions are welcome as issues. If this changes, this note will be updated.
+>
+> The rest of this file describes the team's workflow.
+
 * Branches: `main` is stable, `dev` is the integration branch. Work on `feature/<short-name>` branches
   created from `dev` and open a pull request into `dev`.
 * Reviews: every pull request needs an approving review from a code owner (`.github/CODEOWNERS`), who also
