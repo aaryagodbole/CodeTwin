@@ -69,11 +69,14 @@ mixed repositories (for example a Python service with a TypeScript front end) in
 in the study above; how well another language works depends on its test runner and coverage tool. See
 [docs/languages.md](docs/languages.md).
 
+The package is named `codetwin-ai` (`codetwin` on PyPI is an unrelated project); the import name and the command
+are `codetwin`.
+
 From a release (recommended): download the wheel and the `.vsix` from the
 [Releases](../../releases) page, then
 
 ```bash
-pip install "codetwin-X.Y.Z-py3-none-any.whl[mcp,server]"   # CLI, MCP server, dashboard (all languages)
+pip install "codetwin_ai-X.Y.Z-py3-none-any.whl[mcp,server]"   # CLI, MCP server, dashboard (all languages)
 code --install-extension codetwin-X.Y.Z.vsix                  # VS Code extension
 ```
 
@@ -222,7 +225,7 @@ writes the decision and risk to the job summary and runs the selected tests:
 - uses: aaryagodbole/CodeTwin/action@main
   with:
     alpha: "0.10"
-    package: "codetwin"                        # or a wheel URL from a CodeTwin release
+    package: "codetwin-ai"                     # or a wheel URL from a CodeTwin release
     review: "true"                             # optional: post a review (needs `pull-requests: write`)
 ```
 

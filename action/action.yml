@@ -12,7 +12,7 @@ inputs:
     default: "true"
   package:
     description: pip requirement for CodeTwin (a version, a wheel URL from a release, or a local path)
-    default: "codetwin"
+    default: "codetwin-ai"
   review:
     description: Post a review (summary comment + inline comments) to the pull request; needs pull-requests write
     default: "false"

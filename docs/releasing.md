@@ -17,7 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/). `0.x` releases are p
 
 | Where | What | Needs |
 |---|---|---|
-| GitHub Releases | `codetwin-X.Y.Z-py3-none-any.whl` (dashboard bundled), sdist, `codetwin-X.Y.Z.vsix`, notes from the changelog | nothing |
+| GitHub Releases | `codetwin_ai-X.Y.Z-py3-none-any.whl` (dashboard bundled), sdist, `codetwin-X.Y.Z.vsix`, notes from the changelog | nothing |
 | VS Code Marketplace | the extension (pre-release while 0.x) | secret `VSCE_PAT`; `publisher` in `extensions/vscode/package.json` = your publisher ID |
 | Open VSX (Cursor, Windsurf, VSCodium) | the extension | secret `OVSX_PAT`; namespace = publisher ID |
 | PyPI | the Python package | variable `PUBLISH_PYPI=true`, environment `pypi`, PyPI trusted publisher for `release.yml` |
@@ -37,7 +37,7 @@ Versions follow [Semantic Versioning](https://semver.org/). `0.x` releases are p
 ## Install a release without the stores
 
 ```bash
-pip install "codetwin[server] @ https://github.com/<owner>/<repo>/releases/download/vX.Y.Z/codetwin-X.Y.Z-py3-none-any.whl"
+pip install "codetwin-ai[server] @ https://github.com/<owner>/<repo>/releases/download/vX.Y.Z/codetwin_ai-X.Y.Z-py3-none-any.whl"
 code --install-extension codetwin-X.Y.Z.vsix
 ```
 (The repository is private: download the files from the release page while signed in.)

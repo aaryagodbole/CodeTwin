@@ -6,7 +6,7 @@ It only reads the CodeTwin API (`src/codetwin/server/`), which reads the same SQ
 
 ```bash
 # terminal 1, in a project with .codetwin.toml
-pip install "codetwin[server]"
+pip install "codetwin-ai[server]"
 codetwin serve                      # API on http://127.0.0.1:8765 (docs at /api/docs)
 
 # terminal 2

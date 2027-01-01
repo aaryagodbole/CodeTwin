@@ -69,7 +69,7 @@
         },
         "codetwin.installCommand": {
           "type": "string",
-          "default": "pip install codetwin",
+          "default": "pip install codetwin-ai",
           "description": "Command run in a terminal when the CLI is missing (until codetwin is on PyPI, use the wheel from a GitHub release).",
           "scope": "machine"
         },
