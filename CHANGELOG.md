@@ -8,7 +8,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- `codetwin.github_url` (`#142`): parse GitHub repository, `tree`, `blob`, `pull/<n>`, `commit`, and `compare` `https://github.com/` URLs into typed targets (resolving slash-containing refs against the remote), and safely fetch checkouts (including fork PR head + merge base) with hooks disabled, size limits, and timeouts.
+- `codetwin.github_url` (`#142`): parse GitHub repository, `tree`, `blob`, `pull/<n>`, `commit`, and `compare` `https://github.com/` URLs into typed targets (resolving slash-containing refs against the remote), and safely fetch into a single-slot cache per repository (including PR head + merge base) with hooks disabled, live size-limit termination, and timeouts.
+- `codetwin savings --cost`, `GET /api/savings?cost=true` and the overview card *Estimated CI money saved*: saved test minutes priced per runner type (GitHub-hosted rates by default, `[cost]` in `.codetwin.toml`), per week and month, with the assumptions and always next to the observed miss rate (`docs/cost.md`, #158).
+- `codetwin kg unreached`: source files that no import, test run, co-change or dynamic call reaches, each with the links checked. A candidate list to review, never a verdict: unknown is not dead (#127).
+- MCP tool `get_flaky_tests(test=None)` (`src/codetwin/mcp_tools/get_flaky_tests.py`): returns tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count, so agents can avoid fixing code on flaky failures; `test` accepts a file path or a `file::case` node id.
+- Dashboard overview: decisions that edited only tests are listed under the change columns, which draw only changes with a score and an outcome (#134).
 - Dashboard decision page: card *How far to trust a green run* with the signals of report section `trust`; `GET /api/decisions/{id}` returns the report sections as `sections`, as the cloud API does (#123).
 - `codetwin review --new-tests [FILE]` (Action input `new-tests`, a file made in a separate job) and `codetwin explain --new-tests`: which new or edited tests pass on the base commit too, in the review comment, the review JSON and `explain` (#124). The Python, Go and TypeScript samples check it in CI.
 - `docs/evaluation.md` and `scripts/trust_eval.py`: whether changes with more `trust` warnings were missed more often in the study data (exploratory, #123), and what is known about tests written by AI assistants (#124).
@@ -42,6 +46,10 @@ All notable changes to this project are documented here. The format follows
 - Report section `freshness` (`src/codetwin/report/freshness.py`): how many commits old the recorded evidence is (merged commits count), `stale` when that exceeds `[freshness] stale_after` (default 20) or when the recorded commit is gone from a complete history, with a hint to run `codetwin record`. The age is `null` when it cannot be established (other branch, older checkout, shallow clone). Git failures other than an unknown commit are shown as a broken section, not hidden as an unknown age.
 
 ### Changed
+- The Python package is now named `codetwin-ai` (wheel `codetwin_ai-X.Y.Z-py3-none-any.whl`), because `codetwin` on PyPI belongs to an unrelated project. The import name and the `codetwin` command are unchanged. If you installed an earlier wheel named `codetwin`, run `pip uninstall codetwin` before `pip install codetwin-ai`, so the two packages do not share the same files. The Action's `package` input and the VS Code install command default to `codetwin-ai` (#200).
+- License changed from MIT to all rights reserved: anyone may install and run the official, unmodified builds; copying, modifying, redistributing or reselling the code needs written permission. Releases v0.1.0 and v0.2.0 (history up to 19b4bd479c1d) remain under MIT.
+- `codetwin push` opens only the store (no language detection, parsers or model) and reads test durations with `Store.run_timing()` instead of loading every coverage line of the base run, so `push --dry-run` stays cheap on large repositories (#78).
+- Cleanups from the #104 review: cross-repo analysis reads the dependent's newest run through `Store.latest_run()`; `review` builds one change for selection and review (`Engine.select(change=)`); one `require_unlabelled` guard and message for "decision already has an outcome" (#111).
 - CI pins the Rust toolchain together with cargo-llvm-cov, and `dtolnay/rust-toolchain` to its `v1` tag so Dependabot can update it (#108).
 - `docs/languages.md` says which nine languages were evaluated, next to "any language" (#121).
 - `select` fits the isotonic recalibration once: the `change_risk` report section now uses the recalibrator the decision used (`report.Context.recal`) instead of reading `recal_points()` and fitting it again (#102).
@@ -89,6 +97,8 @@ All notable changes to this project are documented here. The format follows
   exits 1 (#99).
 
 ### Fixed
+- `learn` and `run` refuse the last stored decision when the working tree has no source change any more (after `select` on a clean tree, which stores nothing). `learn` used to label that older decision against an empty change as "nothing missed" (#109).
+- `codetwin learn` on a decision that edited only tests now notices a selected test that was edited again, reverted or deleted after `select` (report section `changed_tests`); it only noticed newly added test files (#109).
 - `codetwin review` in a pull request says which files its decision does not cover, when an earlier commit of the same pull request (or one older than it) was recorded, and how many recorded tests ran them (#110).
 - `codetwin newtests` lists a new test that did not compile or load on the base as `not_loaded`, not as failing there, and in a GitHub pull request compares with where the pull request left its base (#124).
 - VS Code impact graph: also accepts the extension's messages on hosts that relay them from another origin, by a token only the extension and the page know (#110).

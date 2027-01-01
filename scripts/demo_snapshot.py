@@ -38,6 +38,8 @@ CONTRACT = json.loads((ROOT / "dashboard" / "src" / "lib" / "demo-contract.json"
 GIT_DATE = "2026-01-01T00:00:00+00:00"
 EPOCH = 1767225600.0  # 2026-01-01T00:00:00Z
 
+DEMO_TEST_SECONDS = 60.0
+
 # (file, old text, new text): small realistic edits; some change behaviour, some are no-ops, one adds code.
 EDITS: list[tuple[str, str, str]] = [
     ("src/shop/calc.py", "return a * b", "return a * b * 1"),
@@ -86,6 +88,9 @@ def run_history(repo: Path) -> None:
         raise SystemExit("codetwin init failed")
     with Engine(repo) as eng:
         eng.record()
+        # Measured test durations differ per machine (and are milliseconds here); give every test file one minute,
+        # so the time and money saved in the demo are stable and read like a real suite.
+        eng.store.con.execute("update test_result set duration = ? where duration is not null", (DEMO_TEST_SECONDS,))
         for file, old, new in EDITS:
             p = repo / file
             text = p.read_text()
@@ -124,8 +129,8 @@ def normalise(answers: dict[str, object]) -> None:
     order = {t: EPOCH + 60.0 * i for i, t in enumerate(sorted(stamps))}
 
     def fix(k: str, v: object) -> object:
-        if k == "recorded" and isinstance(v, (int, float)):
-            return order[v]
+        if k in ("recorded", "first_recorded", "last_recorded") and isinstance(v, (int, float)):
+            return order.get(v, v)
         if k == "suite_seconds" and isinstance(v, (int, float)):
             return 1.0        # not rounded: a slow machine would round to 2 and make the snapshot look stale
         return v

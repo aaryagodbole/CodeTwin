@@ -1,5 +1,6 @@
 // Loading, empty and error states shared by every page.
 import { CircleAlert, Inbox } from "lucide-react";
+import type { ReactNode } from "react";
 
 export function Loading() {
   return (
@@ -22,12 +23,14 @@ export function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
+/** `title` replaces the default "could not reach the API" advice when the API answered but refused the request
+ *  (for example a 400 for a bad config table), so the card does not misdiagnose a reachable API. */
+export function ErrorBox({ error, title }: { error: unknown; title?: ReactNode }) {
   return (
     <div className="flex gap-3 rounded-2xl border border-bad/40 bg-bad/10 p-4 text-sm" role="alert">
       <CircleAlert className="mt-0.5 shrink-0 text-bad" size={18} aria-hidden />
       <div>
-        <strong>Could not reach the CodeTwin API.</strong> Start it with <code>codetwin serve</code> in your project.
+        {title ?? <><strong>Could not reach the CodeTwin API.</strong> Start it with <code>codetwin serve</code> in your project.</>}
         <div className="mt-1 text-muted">{String((error as Error)?.message ?? error)}</div>
       </div>
     </div>

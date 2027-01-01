@@ -6,7 +6,8 @@
     ["/calibration", {}],
     ["/map", {}],
     ["/decisions", {"limit": "10"}],
-    ["/decisions", {"limit": "500"}]
+    ["/decisions", {"limit": "500"}],
+    ["/savings", {"cost": "true"}]
   ],
   "names": [
     ["/summary", {}, "summary.json"],

@@ -13,7 +13,7 @@ import { Term } from "@/components/ui/term";
 import { type ChangeColumn, ChangeColumns } from "@/components/ui/replay-viz";
 import { CountUp, DecisionTimeline, ShareLegend, Treemap } from "@/components/ui/viz";
 import { skippedShare } from "@/lib/analysis";
-import { DATA_MODE, get, type Calibration, type DecisionRow, type Summary } from "@/lib/api";
+import { DATA_MODE, get, type Calibration, type DecisionRow, type Savings, type Summary } from "@/lib/api";
 
 const pct = (x: number | null | undefined) => (x == null ? "–" : fmtPct(x));
 
@@ -66,6 +66,8 @@ export default function Overview() {
   const heat = useQuery({ queryKey: ["heatmap"], queryFn: () => get<{ files: HeatFile[] }>("/heatmap") });
   // What each checked change selected out of the suite it had (live API only; same data as History replay).
   const replay = useQuery({ queryKey: ["replay"], queryFn: () => get<{ actual: ChangeColumn[] }>("/replay"), enabled: DATA_MODE === "live" });
+  // Not in cloud mode: the hosted API has no money estimate yet, so the card is left out instead of erroring.
+  const money = useQuery({ queryKey: ["savings", "cost"], queryFn: () => get<Savings>("/savings", { cost: "true" }), enabled: DATA_MODE !== "cloud" });
   const router = useRouter();
   if (summary.error) return <ErrorBox error={summary.error} />;
   if (!summary.data) return <Loading />;
@@ -83,6 +85,9 @@ export default function Overview() {
   const avgSkipped = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
   const cols = (replay.data?.actual ?? []).filter((c) => c.total > 0);   // changes made before any test file are not drawn
   const replayState = DATA_MODE !== "live" ? null : replay.error ? <ErrorBox error={replay.error} /> : replay.isPending ? <Loading /> : null;
+  // The columns draw only changes with a score and an outcome, so a change that edited only tests would vanish
+  // from the overview: list those separately (#134).
+  const testOnly = (history.data ?? []).filter((d) => d.mode === "no-source-change");
   const ranAll = cols.reduce((a, c) => a + c.ran, 0), suiteAll = cols.reduce((a, c) => a + c.total, 0);
   const rate = calibration.data && calibration.data.labelled ? calibration.data.misses / calibration.data.labelled : null;
   return (
@@ -161,6 +166,41 @@ export default function Overview() {
             onOpen={(id) => router.push(`/decisions/detail/?id=${id}`)} />
         </Card>
       )}
+
+      {testOnly.length > 0 && (
+        <Card title="Changes that edited only tests"
+          action={<span className="inline-flex items-center gap-3">
+            <Info align="end">{`${testOnly.length} of the last ${history.data?.length ?? 0} ${(history.data?.length ?? 0) === 1 ? "decision" : "decisions"} had no source change. Those are not drawn in the change columns: only the added or changed tests ran, so there is no score to compare. The latest ${Math.min(5, testOnly.length)} ${Math.min(5, testOnly.length) === 1 ? "is" : "are"} listed; the Decisions page lists the latest 500.`}</Info>
+            <Link href="/decisions/" className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">All decisions <ArrowRight size={13} /></Link>
+          </span>}>
+          <DecisionTable rows={testOnly.slice(0, 5)} />
+        </Card>
+      )}
+
+      {/* A bad [cost] table answers 400: say why instead of dropping the card. The query is off in cloud mode. */}
+      {money.error && (
+        <Card title="Estimated CI money saved"><ErrorBox error={money.error} title={<>
+          <strong>Could not estimate the cost.</strong> Check the <code>[cost]</code> table in <code>.codetwin.toml</code> (docs/cost.md).
+        </>} /></Card>
+      )}
+
+      {!money.error && money.data?.cost && money.data.decisions > 0 && (() => {
+        const c = money.data.cost;
+        const usd = (x: number) => `${x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c.currency}`;
+        return (
+          <Card title="Estimated CI money saved"
+            action={<Info align="end">{`An estimate, not a bill: saved test minutes priced at one runner type's rate. Shown with the miss rate, because skipped tests are only worth the money if they were not needed. Set [cost] in .codetwin.toml to change the runner or price (docs/cost.md).`}</Info>}>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div><div className="text-xs text-muted">So far ({money.data.decisions} decisions)</div><div className="text-2xl font-semibold">{usd(c.saved_total)}</div></div>
+              <div><div className="text-xs text-muted">Per month</div><div className="text-2xl font-semibold">{c.saved_per_month == null ? "–" : `≈ ${usd(c.saved_per_month)}`}</div>
+                <div className="text-xs text-muted">{c.saved_per_week == null ? "too few days to scale" : `≈ ${usd(c.saved_per_week)} per week`}</div></div>
+              <div><div className="text-xs text-muted">Observed miss rate</div><div className="text-2xl font-semibold">{c.labelled ? fmtPct(c.missed / c.labelled) : "–"}</div>
+                <div className="text-xs text-muted">{c.missed} of {c.labelled} checked changes missed a needed test</div></div>
+            </div>
+            <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-muted">{c.assumptions.map((a) => <li key={a}>Assumes {a}</li>)}</ul>
+          </Card>
+        );
+      })()}
 
       {heat.data && heat.data.files.length > 0 && (
         <Card title="Code health map"

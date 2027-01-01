@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml/badge.svg)](https://github.com/aaryagodbole/CodeTwin/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-red)
 
 **Evidence-aware, risk-calibrated change verification.**
 CodeTwin AI tells you which tests a code change needs, what its analysis cannot see, and how much risk is
@@ -69,11 +69,14 @@ mixed repositories (for example a Python service with a TypeScript front end) in
 in the study above; how well another language works depends on its test runner and coverage tool. See
 [docs/languages.md](docs/languages.md).
 
+The package is named `codetwin-ai` (`codetwin` on PyPI is an unrelated project); the import name and the command
+are `codetwin`. If you installed an earlier wheel named `codetwin`, run `pip uninstall codetwin` first.
+
 From a release (recommended): download the wheel and the `.vsix` from the
 [Releases](../../releases) page, then
 
 ```bash
-pip install "codetwin-X.Y.Z-py3-none-any.whl[mcp,server]"   # CLI, MCP server, dashboard (all languages)
+pip install "codetwin_ai-X.Y.Z-py3-none-any.whl[mcp,server]"   # CLI, MCP server, dashboard (all languages)
 code --install-extension codetwin-X.Y.Z.vsix                  # VS Code extension
 ```
 
@@ -128,13 +131,13 @@ selected 2 test files:
 | `codetwin learn` | run the full suite, record whether the last selection missed a test, update calibration |
 | `codetwin explain [--new-tests]` | the numbers and reasons behind the last decision; with `--new-tests` also what `codetwin newtests` reports |
 | `codetwin decisions [--limit N] [--json\|--csv]` | list stored decisions, newest first (table, JSON, or CSV) |
-| `codetwin savings [--json]` | test time saved by selection across stored decisions, and how often it missed |
+| `codetwin savings [--json] [--cost]` | test time saved by selection across stored decisions, and how often it missed; `--cost`: estimated money saved per week and month, see `docs/cost.md` |
 | `codetwin run [TEST...]` | run the last selection (or the given test files) with the project's own test runner |
 | `codetwin weakcheck` | changed functions that tests execute but do not check (extreme mutation) |
 | `codetwin newtests [--json]` | runs the change's new or edited test files on the base commit: a test that passes there too checks nothing the change did |
 | `codetwin gaps [--json]` | changed lines no recorded test ran (no decision stored); see `docs/output.md` `test_gaps` |
 | `codetwin review [--format markdown\|json\|sarif\|github] [--llm] [--new-tests] [--post-github]` | review the change like a reviewer: findings at file and line (untested changed functions, abstention, blind spots, breaking contracts, affected repositories), as a PR comment, inline comments or SARIF; see `docs/review.md` |
-| `codetwin kg stats\|blast\|export` | code knowledge graph of files, symbols and tests with typed evidence edges; blast radius of a change; GraphML/JSON export; see `docs/knowledge-graph.md` |
+| `codetwin kg stats\|blast\|export\|unreached` | code knowledge graph of files, symbols and tests with typed evidence edges; blast radius of a change; GraphML/JSON export; candidates for code nothing reaches (to review, not to delete); see `docs/knowledge-graph.md` |
 
 All commands accept `-C PATH` to run on another repository.
 
@@ -222,7 +225,7 @@ writes the decision and risk to the job summary and runs the selected tests:
 - uses: aaryagodbole/CodeTwin/action@main
   with:
     alpha: "0.10"
-    package: "codetwin"                        # or a wheel URL from a CodeTwin release
+    package: "codetwin-ai"                     # or a wheel URL from a CodeTwin release
     review: "true"                             # optional: post a review (needs `pull-requests: write`)
 ```
 
@@ -234,7 +237,7 @@ the time saving for that job). The job needs `permissions: id-token: write` (Git
 upload only warns, and what is sent is listed in [docs/data-policy.md](docs/data-policy.md).
 
 **AI coding agents (MCP)** – `codetwin-mcp` exposes `verify_change`, `get_impact`, `get_graph`,
-`recommend_tests`, `explain_decision` and `list_decisions`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
+`recommend_tests`, `explain_decision`, `list_decisions` and `get_flaky_tests`, so an agent can ask before it opens a pull request. Setup: [docs/mcp.md](docs/mcp.md).
 
 ## Project structure
 
@@ -546,4 +549,4 @@ Full plan: [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved; see [LICENSE](LICENSE). You may install and run the official, unmodified builds (the Python package, the GitHub Action and the VS Code extension) on your own projects, including at work. Copying, modifying, redistributing or reselling the code needs written permission from the CodeTwin team. Releases v0.1.0 and v0.2.0 remain under the MIT License.

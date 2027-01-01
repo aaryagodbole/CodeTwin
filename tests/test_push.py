@@ -863,3 +863,37 @@ def test_two_stored_decisions_with_the_same_values_get_two_cli_run_ids(
         unstored = push.build_report(eng, {**legacy, "decision_id": None}, env={}, repository="acme/shop")["run"]["id"]
     assert ids[0] != ids[1] and ids[0] == ids[2]          # retries of one file stay one report
     assert old == unstored                                # no id: the hash of the values, as before
+
+
+def test_run_timing_matches_the_full_run(tmp_path) -> None:
+    from codetwin import views
+    from codetwin.evidence.model import TestRun
+    from codetwin.store.db import Store
+    run = TestRun("c" * 40, durations={"t/a.py": 0.5, "t/b.py": 1.0}, wall=2.0,
+                  covered={"t/a.py": {"src/x.py": [1, 2]}, "t/c.py": {}})
+    with Store(tmp_path / "s.db") as st:
+        st.save_run(run)
+        full = st.get_run(run.sha)
+        timing = st.run_timing(run.sha)
+        assert timing is not None and timing["durations"] == full.durations
+        assert views.run_numbers(timing) == views.run_numbers(full)
+        assert st.run_timing("d" * 40) is None
+
+
+def test_push_does_not_build_an_engine(toy_repo, monkeypatch, capsys, tmp_path) -> None:
+    import json as _json
+
+    from codetwin import engine as engmod
+    main(["-C", str(toy_repo), "init"])
+    main(["-C", str(toy_repo), "record"])
+    p = toy_repo / "src/shop/price.py"
+    p.write_text(p.read_text().replace('i["price"]', 'i["price"] * 1'))
+    capsys.readouterr()
+    main(["-C", str(toy_repo), "select", "--json"])
+    d = tmp_path / "d.json"
+    d.write_text(capsys.readouterr().out)
+    monkeypatch.setattr(engmod.Engine, "__init__", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Engine built")))
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)      # CI sets it: this test is about a local push
+    assert main(["-C", str(toy_repo), "push", "--decision", str(d), "--dry-run", "--repository", "acme/shop"]) == 0
+    body = _json.loads(capsys.readouterr().out)
+    assert body["run"]["source"] == "cli" and body["decision"]["tests"]

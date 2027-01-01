@@ -3,12 +3,12 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "codetwin"
+name = "codetwin-ai"   # PyPI name; `codetwin` on PyPI is an unrelated project. Import and command stay `codetwin`.
 dynamic = ["version"]
 description = "Evidence-aware, risk-calibrated change verification: select the tests a change needs and state the risk left behind."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 authors = [{ name = "CodeTwin AI contributors" }]
 dependencies = [
   "networkx>=3.2",

@@ -14,7 +14,7 @@
   "extras": {
     "changed_files": {"files": {"src/shop/price.py": 1}, "summary": "1 source files, 1 changed lines"}
   },
-  "decision_id": 42                 // id of the stored decision; null when nothing was stored (a clean tree)
+  "decision_id": 42                 // id of the stored decision; null when nothing was stored (a clean tree; `run` and `learn` then refuse the older stored decision)
 }
 ```
 
@@ -27,6 +27,8 @@ Rules:
   `contracts` (`breaking`: each breaking contract change with `consumers` and `tests`; see `docs/contracts.md`) and
   `cross_repo` (`repos`: per connected repository its `consumers`, `tests` and `unknowns`; see `docs/crossrepo.md`) and
   `test_gaps` (`files`: changed lines that ran under no test, with `lines`, `changed_lines`, and enclosing `symbols`) and
+  `changed_tests` (`files`: each changed test file with a digest of it; `learn` uses it to notice a test edited again after
+  `select`; not uploaded) and
   `freshness` (`commits_behind`: commits since the recorded commit or `null` when unknown, `stale`, `stale_after`;
   see `src/codetwin/report/freshness.py`) and
   `trust` (`signals`: one entry per signal with `signal`, `status` ok | warning | unknown, `text` and `evidence`;

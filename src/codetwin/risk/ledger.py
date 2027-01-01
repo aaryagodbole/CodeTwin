@@ -84,6 +84,14 @@ class CalibrationLedger:
     def labelled(self, decision_id: int) -> bool:
         return self.store.has_outcome(decision_id)
 
+    def require_unlabelled(self, decision_id: int) -> None:
+        """The one rule and message for "this decision already has an outcome". `Engine.learn` calls it before the
+        expensive full run; `label` and `label_unscored` call it again, next to the write, so no caller can count a
+        change twice in the calibration set."""
+        if self.labelled(decision_id):
+            raise RuntimeError(f"decision {decision_id} already has an outcome; run `codetwin select` for a new "
+                               "change (learning twice from one change would count it twice in the calibration set)")
+
     def label(self, decision_id: int, mode: str, scores: dict[str, float], selected: Iterable[str],
               affected: set[str], forced: set[str], failing: Iterable[str] = ()) -> Label:
         """Store the outcome of a decision and learn from it, in one transaction.
@@ -92,9 +100,7 @@ class CalibrationLedger:
         reached, `forced` the tests that always run (added or changed tests): they carry no information about
         the model, so they are left out of calibration and recalibration, and `failing` are new failing test cases
         in missed (affected, unselected) test files."""
-        if self.labelled(decision_id):
-            raise RuntimeError(f"decision {decision_id} already has an outcome; run `codetwin select` for a new "
-                               "change (learning twice from one change would count it twice in the calibration set)")
+        self.require_unlabelled(decision_id)
         missed = bool(affected - set(selected))
         non_forced = [scores[t] for t in affected if t in scores and t not in forced]
         with self.store.transaction():
@@ -110,7 +116,6 @@ class CalibrationLedger:
 
     def label_unscored(self, decision_id: int) -> Label:
         """Store the outcome of a change that edited only tests: nothing missed, nothing learned."""
-        if self.labelled(decision_id):
-            raise RuntimeError(f"decision {decision_id} already has an outcome; run `codetwin select` for a new change")
+        self.require_unlabelled(decision_id)
         self.store.save_outcome(decision_id, False)
         return Label(missed=False, alpha_t=self.alpha_t(), calibration_size=self.size())

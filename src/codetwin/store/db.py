@@ -308,6 +308,22 @@ class Store:
             run.import_lines.setdefault(files[fid], []).append(line)
         return run
 
+    def run_timing(self, sha: str) -> dict | None:
+        """What `codetwin push` needs of a recorded run, without coverage or import lines: per-test durations (timed
+        tests only, as `get_run().durations`), the wall time, and the number of test files `views.run_numbers` counts
+        (timed or traced). One read snapshot, so a `record` committing in between cannot mix two runs."""
+        with self._tx(immediate=False):
+            row = self.con.execute("select t.id, t.wall from test_run t join revision r on r.id = t.revision_id "
+                                   "where r.repository_id=1 and r.sha=?", (sha,)).fetchone()
+            if not row:
+                return None
+            rows = self.con.execute(
+                "select e.path, tr.duration, tr.traced from test_result tr join code_entity e on e.id = tr.test_id "
+                "where tr.run_id=? order by tr.ordinal", (row[0],)).fetchall()
+        durations = {path: dur for path, dur, _ in rows if dur is not None}
+        files = sum(1 for _, dur, traced in rows if dur is not None or traced)
+        return {"durations": durations, "wall": row[1], "test_files": files}
+
     def run_shas(self) -> list[str]:
         return [r[0] for r in self.con.execute("select r.sha from test_run t join revision r on r.id = t.revision_id "
                                                "where r.repository_id=1 order by t.recorded, t.id")]
@@ -371,6 +387,11 @@ class Store:
             "failing_cases": failing_cases,
             "durations": durations,
         }
+
+    def latest_run(self) -> TestRun | None:
+        """The newest complete recorded run (the one `Engine.recorded_base` names), or None."""
+        sha = self.latest_run_sha()
+        return self.get_run(sha) if sha else None
 
     def latest_run_sha(self) -> str | None:
         """The newest run that completed: an incomplete one (timeout, interrupted) is never the default base."""
@@ -670,6 +691,26 @@ class Store:
             "select e.path, x.duration from test_result x join test_run t on t.id = x.run_id "
             "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
             "where r.repository_id=1 and r.sha=? and x.duration is not null", (sha,))}
+
+    def durations_many(self, shas: Iterable[str], chunk: int = 500) -> dict[str, dict[str, float]]:
+        """`durations(sha)` for many revisions in a few queries (one per `chunk` revisions), keyed by sha. Only
+        revisions with a recorded run are keys, so a missing key means no run (an empty dict: a run, nothing timed)."""
+        wanted = sorted(set(shas))
+        out: dict[str, dict[str, float]] = {}
+        for i in range(0, len(wanted), chunk):
+            part = wanted[i:i + chunk]
+            marks = ",".join("?" * len(part))
+            # Constant SQL with one bound `?` per sha; only the placeholder count varies.
+            runs = ("select r.sha from test_run t join revision r on r.id = t.revision_id "  # noqa: S608
+                    f"where r.repository_id=1 and r.sha in ({marks})")
+            times = ("select r.sha, e.path, x.duration from test_result x join test_run t on t.id = x.run_id "  # noqa: S608
+                     "join revision r on r.id = t.revision_id join code_entity e on e.id = x.test_id "
+                     f"where r.repository_id=1 and r.sha in ({marks}) and x.duration is not null")
+            for (sha,) in self.con.execute(runs, part):
+                out[sha] = {}
+            for sha, path, dur in self.con.execute(times, part):
+                out[sha][path] = dur
+        return out
 
     def counts(self) -> dict[str, int]:
         # A change that edits only tests teaches calibration nothing, so it is not counted as labelled.

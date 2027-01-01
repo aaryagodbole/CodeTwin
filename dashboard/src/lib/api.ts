@@ -177,6 +177,16 @@ export interface KnowledgeGraph {
   };
 }
 
+/** `GET /api/savings?cost=true` (live and demo): an estimate with its assumptions, always with the miss rate (#158). */
+export interface Savings {
+  decisions: number; seconds_full: number; seconds_saved: number; percent_saved: number; skipped: number;
+  cost?: {
+    currency: string; runner: string; price_per_minute: number; source: string; saved_total: number;
+    saved_per_week: number | null; saved_per_month: number | null; days_observed: number;
+    assumptions: string[]; missed: number; labelled: number;
+  };
+}
+
 export interface Calibration {
   points: { n: number; decision_id: number; alpha: number; alpha_t: number; observed_miss_rate: number }[];
   labelled: number;

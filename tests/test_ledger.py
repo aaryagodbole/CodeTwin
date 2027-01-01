@@ -62,3 +62,27 @@ def test_state_reaches_the_level_before_using_a_threshold(tmp_path: Path) -> Non
         for _ in range(10):
             led.label(_decision(st), "calibrated", {"a": 0.9, "b": 0.2}, ["a", "b"], affected={"a"}, forced=set())
         assert led.state().threshold is not None
+
+
+def test_both_label_paths_use_the_one_guard(tmp_path: Path) -> None:
+    with Store(tmp_path / "g.db") as st:
+        led = CalibrationLedger(st, alpha=0.1, gamma=0.02)
+        did = _decision(st)
+        led.require_unlabelled(did)                               # nothing stored yet: passes
+        led.label_unscored(did)
+        msgs = []
+        for call in (lambda: led.require_unlabelled(did), lambda: led.label_unscored(did),
+                     lambda: led.label(did, "calibrated", {"a": 0.9}, ["a"], {"a"}, set())):
+            with pytest.raises(RuntimeError, match="already has an outcome") as e:
+                call()
+            msgs.append(str(e.value))
+        assert len(set(msgs)) == 1                                 # one message, one place
+
+
+def test_latest_run_is_the_run_of_latest_run_sha(tmp_path: Path) -> None:
+    from codetwin.evidence.model import TestRun
+    with Store(tmp_path / "r.db") as st:
+        assert st.latest_run() is None
+        st.save_run(TestRun("a" * 40, durations={"t.py": 0.1}, covered={"t.py": {"x.py": [1]}}))
+        run = st.latest_run()
+        assert run is not None and run.sha == st.latest_run_sha() and run.covered == {"t.py": {"x.py": [1]}}

@@ -4,7 +4,7 @@
   "description": "See which tests your change needs, what the analysis cannot see, and the risk left behind.",
   "version": "0.2.0",
   "publisher": "codetwin",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -69,8 +69,8 @@
         },
         "codetwin.installCommand": {
           "type": "string",
-          "default": "pip install codetwin",
-          "description": "Command run in a terminal when the CLI is missing (until codetwin is on PyPI, use the wheel from a GitHub release).",
+          "default": "pip install codetwin-ai",
+          "description": "Command run in a terminal when the CLI is missing (the package is `codetwin-ai`; until it is on PyPI, use the wheel from a GitHub release).",
           "scope": "machine"
         },
         "codetwin.graph.hover": {
