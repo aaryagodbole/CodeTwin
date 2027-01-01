@@ -116,7 +116,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
-      - run: pip install -e ".[test]" codetwin
+      - run: pip install -e ".[test]" codetwin-ai
       - run: "[ -f .codetwin.toml ] || codetwin init"
       - run: codetwin newtests --json > new-tests.json
       - uses: actions/upload-artifact@v7

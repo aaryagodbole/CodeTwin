@@ -16,7 +16,7 @@ def run(args) -> int:
     try:
         from ..llm import LLMError, client_from_config
     except ImportError:
-        print('LLM features need httpx: pip install "codetwin[llm]"')
+        print('LLM features need httpx: pip install "codetwin-ai[llm]"')
         return 2
     client = client_from_config(config.load(args.root))
     status = client.status()

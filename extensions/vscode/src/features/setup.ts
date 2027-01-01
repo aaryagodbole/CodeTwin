@@ -51,7 +51,7 @@ export const setup: Feature = {
       if (choice === "Install with pip") {
         const term = vscode.window.createTerminal("CodeTwin setup");
         term.show();
-        term.sendText(cfg.get<string>("installCommand", "pip install codetwin"));
+        term.sendText(cfg.get<string>("installCommand", "pip install codetwin-ai"));
       } else if (choice === "Set path") {
         await vscode.commands.executeCommand("workbench.action.openSettings", "codetwin.cliPath");
       }

@@ -93,7 +93,7 @@ def parser_for(grammar: str):
     try:
         from tree_sitter_language_pack import get_parser
     except ImportError as e:  # pragma: no cover - depends on the environment
-        raise TreeSitterMissing("languages other than Python need tree-sitter: pip install 'codetwin[languages]'") from e
+        raise TreeSitterMissing("languages other than Python need tree-sitter: pip install 'codetwin-ai[languages]'") from e
     return get_parser(grammar)
 
 

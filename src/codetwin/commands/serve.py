@@ -1,7 +1,7 @@
 """`codetwin serve`: read-only API (and optionally the built dashboard) on localhost."""
 from __future__ import annotations
 
-NAME, HELP, ORDER = "serve", "start the dashboard API on localhost (needs codetwin[server])", 70
+NAME, HELP, ORDER = "serve", "start the dashboard API on localhost (needs codetwin-ai[server])", 70
 
 
 def add_arguments(p) -> None:
@@ -19,7 +19,7 @@ def run(args) -> int:
 
         from ..server.app import create_app
     except ImportError:
-        print('codetwin serve needs the server extra: pip install "codetwin[server]"')
+        print('codetwin serve needs the server extra: pip install "codetwin-ai[server]"')
         return 2
     from pathlib import Path
 
