@@ -407,14 +407,14 @@ def test_concurrent_fetches_do_not_clobber_staging_or_cache(
     monkeypatch.setattr(github_url, "_publish_checkout", pause_first_publish)
 
     results: list[github_url.FetchedRepo] = []
-    errors: list[BaseException] = []
+    errors: list[Exception] = []
 
     def worker(url: str, wait_first: bool) -> None:
         try:
             if wait_first:
                 assert ready_a.wait(timeout=15)
             results.append(fetch_github_target(url, cache, remote_url=remote))
-        except BaseException as e:  # noqa: BLE001
+        except Exception as e:
             errors.append(e)
 
     t1 = threading.Thread(target=worker, args=("https://github.com/acme/app/tree/main", False))
@@ -574,3 +574,91 @@ def test_run_bounded_git_kills_process_inflight_on_size_or_timeout(tmp_path: Pat
             max_bytes=1024 * 1024,
         )
     assert time.monotonic() - t1 < 5.0
+
+
+def test_abbreviated_commit_sha_beats_same_named_branch(tmp_path: Path) -> None:
+    """`/commit/<7hex>` resolves the matching commit even if a branch has the same 7-hex name (#142)."""
+    fx = _make_upstream_repo(tmp_path)
+    remote = fx["remote"]
+    assert isinstance(remote, Path)
+    short_c0 = str(fx["c0"])[:7]
+
+    # Push a branch literally named `<short_c0>` pointing to `c2` (different commit than `c0`).
+    branch_repo = tmp_path / "branch_collide"
+    _git(tmp_path, "clone", "-q", remote.as_uri(), str(branch_repo))
+    _git(branch_repo, "checkout", "-q", "-B", short_c0, str(fx["c2"]))
+    _git(branch_repo, "push", "-q", "origin", f"{fx['c2']}:refs/heads/{short_c0}")
+
+    fetched_commit = fetch_github_target(
+        f"https://github.com/acme/app/commit/{short_c0}", tmp_path / "c1", remote_url=remote
+    )
+    assert fetched_commit.head_sha == fx["c0"]
+
+    # Hex-named branches on `tree` / `blob` still resolve the branch itself.
+    fetched_tree = fetch_github_target(
+        f"https://github.com/acme/app/tree/{short_c0}", tmp_path / "c2", remote_url=remote
+    )
+    assert fetched_tree.head_sha == fx["c2"]
+
+
+def test_shallow_merge_base_deepens_past_older_ancestor_and_publish_lock_respects_deadline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Shallow merge-base does not stop at older `Y` when a deeper graft hides newer `X`, and lock wait times out."""
+    bare = tmp_path / "dag.git"
+    _git(tmp_path, "init", "--bare", "-q", "-b", "main", str(bare))
+    work = tmp_path / "dag_work"
+    _git(tmp_path, "clone", "-q", bare.as_uri(), str(work))
+    _git(work, "checkout", "-q", "-B", "main")
+    (work / "f.txt").write_text("Y\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "Y")
+    y_sha = _git(work, "rev-parse", "HEAD")
+
+    # Branch off Y: 1 commit on side_y, and advance main to X (2 commits from Y).
+    _git(work, "checkout", "-q", "-b", "side_y", y_sha)
+    (work / "side_y.txt").write_text("from Y\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "side_y")
+    side_y_sha = _git(work, "rev-parse", "HEAD")
+
+    _git(work, "checkout", "-q", "main")
+    (work / "x1.txt").write_text("x1\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "x1")
+    (work / "x2.txt").write_text("X\n")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "X")
+    x_sha = _git(work, "rev-parse", "HEAD")
+
+    # Long branch off X (4 commits so depth step 2 hits shallow boundary on X-branch while side_y reaches Y).
+    _git(work, "checkout", "-q", "-b", "feat", x_sha)
+    for i in range(4):
+        (work / f"p{i}.txt").write_text(f"{i}\n")
+        _git(work, "add", "-A")
+        _git(work, "commit", "-qm", f"p{i}")
+    _git(work, "merge", "--no-ff", "-qm", "merge side_y and feat", side_y_sha)
+    head_sha = _git(work, "rev-parse", "HEAD")
+    _git(work, "push", "-q", "origin", "main", f"{head_sha}:refs/pull/9/head")
+
+    monkeypatch.setattr(github_url, "_FETCH_DEPTH_STEP", 2)
+    fetched = fetch_github_target(
+        "https://github.com/acme/dag/pull/9", tmp_path / "cache", remote_url=bare, base_ref="main"
+    )
+    assert fetched.head_sha == head_sha
+    assert fetched.base_sha == x_sha  # must NOT return older ancestor Y
+
+    # Bound lock wait in _publish_checkout by remaining deadline.
+    dest = tmp_path / "lock_test" / "dest"
+    dest.parent.mkdir(parents=True)
+    tmp_src = dest.parent / "staging"
+    tmp_src.mkdir()
+    lock = github_url._dest_lock(dest)
+    assert lock.acquire()
+    try:
+        t0 = time.monotonic()
+        with pytest.raises(GitHubFetchError, match="timed out"):
+            github_url._publish_checkout(tmp_src, dest, deadline=t0 + 0.05)
+        assert time.monotonic() - t0 < 0.5
+    finally:
+        lock.release()

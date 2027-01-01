@@ -514,6 +514,25 @@ def _fetch_into(
     _enforce_size(repo, max_bytes, deadline=deadline)
 
 
+def _resolve_commit_prefix(repo: Path, prefix: str, deadline: float) -> str:
+    r = _safe_git(["rev-parse", f"--disambiguate={prefix}"], cwd=repo, timeout=_remaining(deadline))
+    if r.returncode != 0:
+        raise GitHubFetchError(f"could not resolve commit {prefix!r}: {sources._last_line(r, 'rev-parse')}")
+    commits: list[str] = []
+    for line in r.stdout.splitlines():
+        oid = line.strip()
+        if not oid:
+            continue
+        t = _safe_git(["cat-file", "-t", oid], cwd=repo, timeout=_remaining(deadline))
+        if t.returncode == 0 and t.stdout.strip() == "commit":
+            commits.append(oid)
+    if not commits:
+        raise GitHubFetchError(f"could not resolve commit {prefix!r}: not found")
+    if len(commits) > 1:
+        raise GitHubFetchError(f"ambiguous commit SHA {prefix!r}")
+    return commits[0]
+
+
 def _fetch_ref_or_oid(
     repo: Path,
     spec: str,
@@ -521,10 +540,13 @@ def _fetch_ref_or_oid(
     depth: int | None,
     deadline: float,
     max_bytes: int,
+    commit_only: bool = False,
 ) -> str:
     """Fetch a ref name or full/abbreviated commit SHA into ``repo`` and return its full commit OID."""
     try:
         _fetch_into(repo, [spec], depth=depth, deadline=deadline, max_bytes=max_bytes)
+        if commit_only:
+            return _resolve_commit_prefix(repo, spec, deadline)
         return _rev_parse(repo, "FETCH_HEAD", deadline)
     except _SizeLimitError:
         raise
@@ -535,7 +557,7 @@ def _fetch_ref_or_oid(
     # Short SHAs (and raw unadvertised SHAs on strict remotes) need advertised history fetched locally.
     _fetch_into(repo, ["HEAD"], depth=None, deadline=deadline, max_bytes=max_bytes)
     try:
-        return _rev_parse(repo, spec, deadline)
+        return _resolve_commit_prefix(repo, spec, deadline) if commit_only else _rev_parse(repo, spec, deadline)
     except GitHubFetchError:
         _fetch_into(
             repo,
@@ -544,7 +566,7 @@ def _fetch_ref_or_oid(
             deadline=deadline,
             max_bytes=max_bytes,
         )
-        return _rev_parse(repo, spec, deadline)
+        return _resolve_commit_prefix(repo, spec, deadline) if commit_only else _rev_parse(repo, spec, deadline)
 
 
 def _init_staging(tmp: Path, remote: str, deadline: float) -> None:
@@ -570,6 +592,34 @@ def _checkout_oid(repo: Path, oid: str, deadline: float, max_bytes: int) -> int:
     return _enforce_size(repo, max_bytes, deadline=deadline)
 
 
+def _is_ancestor(repo: Path, ancestor: str, descendant: str, deadline: float) -> bool:
+    r = _safe_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=repo, timeout=_remaining(deadline))
+    return r.returncode == 0
+
+
+def _has_unverified_shallow_boundary(
+    repo: Path,
+    base_oid: str,
+    head_oid: str,
+    mb: str | None,
+    deadline: float,
+) -> bool:
+    shallow_file = repo / ".git" / "shallow"
+    if not shallow_file.exists():
+        return False
+    try:
+        boundaries = [line.strip() for line in shallow_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except OSError:
+        return True
+    for graft in boundaries:
+        # A shallow boundary already behind `mb` cannot hide a newer common ancestor above `mb`.
+        if mb is not None and _is_ancestor(repo, graft, mb, deadline):
+            continue
+        if _is_ancestor(repo, graft, base_oid, deadline) or _is_ancestor(repo, graft, head_oid, deadline):
+            return True
+    return False
+
+
 def _deepen_until_merge_base(
     repo: Path,
     base_oid: str,
@@ -580,11 +630,11 @@ def _deepen_until_merge_base(
     max_bytes: int,
 ) -> str:
     mb = _merge_base(repo, base_oid, head_oid, deadline)
-    if mb is not None:
+    if mb is not None and not _has_unverified_shallow_boundary(repo, base_oid, head_oid, mb, deadline):
         return mb
 
     for _ in range(_MAX_DEEPEN_STEPS):
-        # Shallow clones of long-lived branches may need extra history to uncover the common ancestor.
+        # Shallow clones of long-lived branches may hide a newer common ancestor behind a shallow graft.
         r = _safe_git(
             ["fetch", "--no-tags", "--deepen", str(_FETCH_DEPTH_STEP), "origin", "--", *deepen_specs],
             cwd=repo,
@@ -597,7 +647,7 @@ def _deepen_until_merge_base(
             break
         _enforce_size(repo, max_bytes, deadline=deadline)
         mb = _merge_base(repo, base_oid, head_oid, deadline)
-        if mb is not None:
+        if mb is not None and not _has_unverified_shallow_boundary(repo, base_oid, head_oid, mb, deadline):
             return mb
 
     # Final fallback within size & timeout limits when history exceeds the shallow-step cap.
@@ -612,7 +662,7 @@ def _deepen_until_merge_base(
     if r.returncode == 0:
         _enforce_size(repo, max_bytes, deadline=deadline)
         mb = _merge_base(repo, base_oid, head_oid, deadline)
-        if mb is not None:
+        if mb is not None and not _has_unverified_shallow_boundary(repo, base_oid, head_oid, mb, deadline):
             return mb
 
     raise GitHubFetchError(f"could not find merge base between {base_oid[:12]} and {head_oid[:12]}")
@@ -677,11 +727,17 @@ def _fetch_pull_merge_base(
 
 
 def _publish_checkout(tmp: Path, dest: Path, deadline: float) -> None:
-    with _dest_lock(dest):
+    lock = _dest_lock(dest)
+    wait_s = deadline - time.monotonic()
+    if wait_s <= 0 or not lock.acquire(timeout=wait_s):
+        raise GitHubFetchError("operation timed out")
+    try:
         _remaining(deadline)
         if dest.exists():
             sources._rmtree(dest)
         tmp.replace(dest)
+    finally:
+        lock.release()
 
 
 def fetch_github_target(
@@ -732,7 +788,9 @@ def fetch_github_target(
                 head_sha = _fetch_ref_or_oid(tmp, spec, depth=1, deadline=deadline, max_bytes=max_bytes)
                 size_bytes = _checkout_oid(tmp, head_sha, deadline, max_bytes)
             elif resolved.kind == "commit":
-                head_sha = _fetch_ref_or_oid(tmp, resolved.refs[0], depth=1, deadline=deadline, max_bytes=max_bytes)
+                head_sha = _fetch_ref_or_oid(
+                    tmp, resolved.refs[0], depth=1, deadline=deadline, max_bytes=max_bytes, commit_only=True
+                )
                 size_bytes = _checkout_oid(tmp, head_sha, deadline, max_bytes)
             elif resolved.kind == "pull":
                 if resolved.pull_number is None:
