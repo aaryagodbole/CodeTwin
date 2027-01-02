@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `codetwin.github_url` (`#142`): parse GitHub repository, `tree`, `blob`, `pull/<n>`, `commit`, and `compare` `https://github.com/` URLs into typed targets (resolving slash-containing refs against the remote), and safely fetch into a single-slot cache per repository (including PR head + merge base) with hooks disabled, live size-limit termination, and timeouts.
 - `codetwin savings --cost`, `GET /api/savings?cost=true` and the overview card *Estimated CI money saved*: saved test minutes priced per runner type (GitHub-hosted rates by default, `[cost]` in `.codetwin.toml`), per week and month, with the assumptions and always next to the observed miss rate (`docs/cost.md`, #158).
 - `codetwin kg unreached`: source files that no import, test run, co-change or dynamic call reaches, each with the links checked. A candidate list to review, never a verdict: unknown is not dead (#127).
 - MCP tool `get_flaky_tests(test=None)` (`src/codetwin/mcp_tools/get_flaky_tests.py`): returns tests that both passed and failed on the same commit (excluding `working-tree` outcomes), grouped by test and sorted by failure count, so agents can avoid fixing code on flaky failures; `test` accepts a file path or a `file::case` node id.
